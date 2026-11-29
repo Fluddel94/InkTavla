@@ -749,6 +749,7 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
 }  // namespace
 
 Greeting greetingFor(int hour) {
+  if (hour < kNightEndHour) return Greeting::kNight;
   if (hour < 11) return Greeting::kMorning;
   if (hour < 18) return Greeting::kDay;
   return Greeting::kEvening;
@@ -787,6 +788,8 @@ const char* greetingText(Greeting greeting, ui::Language language) {
       return de ? "Guten Tag." : "Good afternoon.";
     case Greeting::kEvening:
       return de ? "Guten Abend." : "Good evening.";
+    case Greeting::kNight:
+      return de ? "Ruhige Nacht." : "Have a good night.";
   }
   return "";
 }
@@ -890,6 +893,7 @@ std::string lookAhead(const Forecast& f, int64_t now_s, Greeting period, ui::Lan
   const bool de = lang == ui::Language::kGerman;
   Values v;
   switch (period) {
+    case Greeting::kNight:  // not a weather period (see weatherPeriod())
     case Greeting::kMorning:
       if (!temperatureAt(f, now_s, kEveningHour, v.eve)) return "";
       return fill(de ? "Am Abend noch\u00a0{eve}°." : "Still {eve}° in the evening.", v);
@@ -933,6 +937,7 @@ std::string weatherSentence(const Forecast& forecast, int64_t now_s, ui::Languag
   if (core::isValidUnixTime(now_s) && core::toLocalTime(now_s, now)) {
     const Greeting period = weatherPeriod(forecast, now_s);
     switch (period) {
+      case Greeting::kNight:  // not a weather period (see weatherPeriod())
       case Greeting::kMorning:
         morning(forecast, now_s, now, language, full, short_form);
         break;
@@ -1251,6 +1256,7 @@ std::vector<std::string> partForms(const Part& part) {
 }
 
 std::string greetingAlone(Greeting greeting, int weekday, ui::Language language) {
+  if (greeting == Greeting::kNight) return greetingText(greeting, language);
   const std::string day = ui::weekdayName(language, weekday);
   if (day.empty()) return greetingText(greeting, language);
   if (language == ui::Language::kGerman) {
@@ -1261,6 +1267,8 @@ std::string greetingAlone(Greeting greeting, int weekday, ui::Language language)
         return "Guten Tag und noch einen schönen " + day + ".";
       case Greeting::kEvening:
         return "Guten Abend und einen schönen " + day + "abend.";
+      case Greeting::kNight:
+        break;
     }
   }
   switch (greeting) {
@@ -1270,6 +1278,8 @@ std::string greetingAlone(Greeting greeting, int weekday, ui::Language language)
       return "Good afternoon, enjoy the rest of your " + day + ".";
     case Greeting::kEvening:
       return "Good evening, have a nice " + day + " evening.";
+    case Greeting::kNight:
+      break;
   }
   return "";
 }

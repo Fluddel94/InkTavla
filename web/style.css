@@ -70,9 +70,7 @@ button.pillbtn { min-height: 44px; padding: 0 14px; border-radius: 22px; border-
 .ph { padding: 8px 16px 2px; }
 .ph a.back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -6px; padding-right: 8px; font-size: 15px; text-decoration: none; }
 .ph a.back svg { width: 20px; height: 20px; }
-.ph div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .ph h1 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
-.ph small { flex: none; font-size: 13px; color: var(--muted); }
 
 /* Groups and cards */
 h2 { margin: 0; padding: 18px 20px 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }

@@ -189,11 +189,15 @@ void tearDown() {}
 // --- Sentence ---------------------------------------------------------------------
 
 void test_greeting_by_time_of_day() {
+  TEST_ASSERT_TRUE(br::greetingFor(0) == br::Greeting::kNight);
+  TEST_ASSERT_TRUE(br::greetingFor(3) == br::Greeting::kNight);
+  TEST_ASSERT_TRUE(br::greetingFor(4) == br::Greeting::kMorning);
   TEST_ASSERT_TRUE(br::greetingFor(5) == br::Greeting::kMorning);
   TEST_ASSERT_TRUE(br::greetingFor(10) == br::Greeting::kMorning);
   TEST_ASSERT_TRUE(br::greetingFor(11) == br::Greeting::kDay);
   TEST_ASSERT_TRUE(br::greetingFor(17) == br::Greeting::kDay);
   TEST_ASSERT_TRUE(br::greetingFor(18) == br::Greeting::kEvening);
+  TEST_ASSERT_TRUE(br::greetingFor(23) == br::Greeting::kEvening);
   TEST_ASSERT_EQUAL_STRING("Guten Abend.",
                            br::greetingText(br::Greeting::kEvening, ui::Language::kGerman));
   TEST_ASSERT_EQUAL_STRING("Good afternoon.",
@@ -1786,6 +1790,50 @@ void test_sentence_lengths() {
                            br::greetingAlone(br::Greeting::kEvening, 0, en).c_str());
 }
 
+// The night greeting (F1, 2026-11-29): 00:00 to 03:59 "Ruhige Nacht." without
+// the weekday, from 04:00 the morning, the evening up to 23:59.
+void test_night_greeting() {
+  struct Case {
+    int64_t now;
+    const char* de_alone;
+    const char* en_alone;
+    const char* de_greeting;
+    const char* en_greeting;
+  };
+  const Case cases[] = {
+      {kMidnight - 60, "Guten Abend und einen schönen Montagabend.",
+       "Good evening, have a nice Monday evening.", "Guten Abend.", "Good evening."},
+      {kMidnight, "Ruhige Nacht.", "Have a good night.", "Ruhige Nacht.", "Have a good night."},
+      {kMidnight + 3 * 3600 + 59 * 60, "Ruhige Nacht.", "Have a good night.", "Ruhige Nacht.",
+       "Have a good night."},
+      {kMidnight + 4 * 3600, "Guten Morgen und einen schönen Dienstag.",
+       "Good morning, have a nice Tuesday.", "Guten Morgen.", "Good morning."},
+  };
+  br::BandData offline;
+  offline.as_of = "23:40";
+  for (const Case& c : cases) {
+    widgets::DrawContext context;
+    context.now_s = c.now;
+    context.network_connected = true;
+    context.language = ui::Language::kGerman;
+    TEST_ASSERT_EQUAL_STRING(c.de_alone, br::bandSentence(context, br::BandData{}).c_str());
+    context.language = ui::Language::kEnglish;
+    TEST_ASSERT_EQUAL_STRING(c.en_alone, br::bandSentence(context, br::BandData{}).c_str());
+    // With a part: the short greeting, followed by the part.
+    context.network_connected = false;
+    context.language = ui::Language::kGerman;
+    TEST_ASSERT_EQUAL_STRING((std::string(c.de_greeting) +
+                              " Keine Verbindung zum WLAN \u2013 die Angaben sind von 23:40.")
+                                 .c_str(),
+                             br::bandSentence(context, offline).c_str());
+    context.language = ui::Language::kEnglish;
+    TEST_ASSERT_EQUAL_STRING(
+        (std::string(c.en_greeting) + " No Wi-Fi connection \u2013 the data is from 23:40.")
+            .c_str(),
+        br::bandSentence(context, offline).c_str());
+  }
+}
+
 // The three forms of the parts (2026-11-24, 1a).
 void test_part_forms() {
   const auto de = ui::Language::kGerman, en = ui::Language::kEnglish;
@@ -2486,6 +2534,7 @@ void test_wind_sentence() {
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_greeting_by_time_of_day);
+  RUN_TEST(test_night_greeting);
   RUN_TEST(test_morning_sentence);
   RUN_TEST(test_snow_thunder_heat_and_english);
   RUN_TEST(test_slippery_joins_the_sentence);

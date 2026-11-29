@@ -38,8 +38,7 @@
 <!-- One page is shown at a time (the overview or one of its pages, chosen by
      the address: #/, #/mvg, #/wifi ...). All pages stay in the document, so
      the forms keep their entries when the page changes. The heading of each
-     page (back link, title, origin) is added by app.js from data-title and
-     data-from. -->
+     page (back link, title) is added by app.js from data-title. -->
 <main id="main" hidden>
 
   <!-- Overview -->
@@ -55,7 +54,7 @@
   </section>
 
   <!-- Layout and display -->
-  <section id="secLayout" class="page" data-page="layout" data-title="p_layout" data-from="g_display">
+  <section id="secLayout" class="page" data-page="layout" data-title="p_layout">
     <h2 data-t="arrangement"></h2>
     <div class="layouts" id="layouts"></div>
     <h2 data-t="yourDisplay"></h2>
@@ -80,7 +79,7 @@
   </section>
 
   <!-- Departures (MVG) -->
-  <section id="secMvg" class="page" data-page="mvg" data-title="widgetMvg" data-from="MVG">
+  <section id="secMvg" class="page" data-page="mvg" data-title="widgetMvg">
     <div class="card" data-band="mvg" hidden>
       <div class="sw"><label for="bandMvg" data-t="bandMvg"></label><input id="bandMvg" type="checkbox" role="switch"></div>
     </div>
@@ -117,7 +116,7 @@
   </section>
 
   <!-- Weather -->
-  <section id="secWeather" class="page" data-page="weather" data-title="widgetWeather" data-from="Open-Meteo">
+  <section id="secWeather" class="page" data-page="weather" data-title="widgetWeather">
     <div class="card" data-band="weather" hidden>
       <div class="sw"><label for="bandWeather" data-t="bandWeather"></label><input id="bandWeather" type="checkbox" role="switch"></div>
       <p class="hint" data-band="weather" hidden data-t="bandWeatherHint"></p>
@@ -140,7 +139,7 @@
   </section>
 
   <!-- Calendar -->
-  <section id="secCalendar" class="page" data-page="calendar" data-title="widgetCalendar" data-from="Google">
+  <section id="secCalendar" class="page" data-page="calendar" data-title="widgetCalendar">
     <div class="card" data-band="calendar" hidden>
       <div class="sw"><label for="bandCalendar" data-t="bandCalendar"></label><input id="bandCalendar" type="checkbox" role="switch"></div>
     </div>
@@ -180,7 +179,7 @@
   </section>
 
   <!-- Wi-Fi -->
-  <section id="secWifi" class="page" data-page="wifi" data-title="wifi" data-from="device">
+  <section id="secWifi" class="page" data-page="wifi" data-title="wifi">
     <div class="card list"><dl class="kv" id="wifiInfo"></dl></div>
     <div class="card">
       <details id="wifiChange">
@@ -199,7 +198,7 @@
   </section>
 
   <!-- Firmware -->
-  <section id="secFirmware" class="page" data-page="firmware" data-title="firmware" data-from="device">
+  <section id="secFirmware" class="page" data-page="firmware" data-title="firmware">
     <div class="card">
       <p id="firmwareVersion" class="lead"></p>
       <p class="hint" data-t="updateHint"></p>
@@ -222,7 +221,7 @@
   </section>
 
   <!-- Backup -->
-  <section id="secBackup" class="page" data-page="backup" data-title="backup" data-from="device">
+  <section id="secBackup" class="page" data-page="backup" data-title="backup">
     <div class="card">
       <p class="hint" data-t="backupHint"></p>
       <div class="actions">
@@ -235,7 +234,7 @@
   </section>
 
   <!-- Time -->
-  <section id="secTime" class="page" data-page="time" data-title="time" data-from="device">
+  <section id="secTime" class="page" data-page="time" data-title="time">
     <div class="card">
       <label for="timeZone" data-t="timeZone"></label>
       <select id="timeZone"></select>
@@ -247,7 +246,7 @@
   </section>
 
   <!-- Restart and reset -->
-  <section id="secRestart" class="page" data-page="restart" data-title="p_restart" data-from="device">
+  <section id="secRestart" class="page" data-page="restart" data-title="p_restart">
     <div class="card">
       <h3 data-t="restartTitle"></h3>
       <p class="hint" data-t="restartHint"></p>
@@ -266,7 +265,7 @@
 
   <!-- System: state of the device and its log (KEY2 shows the same on the
        display); always English -->
-  <section id="secSystem" class="page" data-page="system" data-title="system" data-from="g_diag" lang="en">
+  <section id="secSystem" class="page" data-page="system" data-title="system" lang="en">
     <div class="card list"><dl class="kv" id="sysInfo"></dl></div>
     <h2 data-t="sysSources"></h2>
     <div class="card list"><dl class="kv" id="sysSources"></dl></div>

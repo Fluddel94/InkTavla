@@ -172,7 +172,6 @@ const TEXTS = {
     wifiOk: "Verbunden. Das Display startet neu; die neue Adresse steht dann auf dem Display.",
     wifiNameMissing: "Bitte den Namen des WLANs angeben.",
     good: "gut", fair: "mittel", weak: "schwach",
-    device: "Gerät",
     backup: "Sicherung",
     backupHint: "Die Einstellungen als Datei config.json. Kalender-Adresse und WLAN-Passwort sind nie darin.",
     download: "Herunterladen",
@@ -401,7 +400,6 @@ const TEXTS = {
     wifiOk: "Connected. The display restarts; the new address then appears on the display.",
     wifiNameMissing: "Please enter the name of the Wi-Fi.",
     good: "good", fair: "fair", weak: "weak",
-    device: "Device",
     backup: "Backup",
     backupHint: "The settings as the file config.json. The calendar address and the Wi-Fi password are never in it.",
     download: "Download",
@@ -561,11 +559,11 @@ function brand(h) {
   h.replaceChildren(s, "InkTavla");
 }
 document.querySelectorAll(".brand").forEach(brand);
-// Head of every page but the overview: back link, title and origin.
+// Head of every page but the overview: back link and title.
 document.querySelectorAll("main .page[data-title]").forEach((p) => {
   p.prepend(el("header", { class: "ph" },
     el("a", { class: "back", href: "#/", onclick: back }, icon("left"), el("span", { "data-t": "overview" })),
-    el("div", {}, el("h1", { tabindex: "-1", "data-t": p.dataset.title }), el("small", { "data-t": p.dataset.from }))));
+    el("h1", { tabindex: "-1", "data-t": p.dataset.title })));
 });
 
 function applyTexts() {

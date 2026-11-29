@@ -75,8 +75,8 @@ steps M and L follow from them (S stays 214 px).
 At the top a band with the date and time, a sentence and a weather picture
 with the temperature of now ("Jetzt 8°"); below two or three columns without frames
 that are filled down to the bottom edge. The sentence follows fixed rules
-(no AI): a greeting by the time of day ("Guten Morgen" until 11:00, "Guten
-Tag" until 18:00, then "Guten Abend"), then
+(no AI): a greeting by the time of day ("Ruhige Nacht" until 04:00, "Guten
+Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
 
 1. without Wi-Fi for 60 s: "Keine Verbindung zum WLAN – die Angaben sind
    von 07:12." (shorter "Kein WLAN – Stand 07:12." if that makes room for
@@ -169,7 +169,8 @@ when much comes together, e.g. no Wi-Fi, a cancellation, a storm and an
 event. With nothing else to say the greeting names the weekday: "Guten
 Morgen und einen schönen Dienstag.", "Guten Tag und noch einen schönen
 Dienstag.", "Guten Abend und einen schönen Dienstagabend." ("Good morning,
-have a nice Tuesday."). Parts of sources without fresh data are left
+have a nice Tuesday."); at night only "Ruhige Nacht." ("Have a good
+night."). Parts of sources without fresh data are left
 out. The band reads the weather section (`widgets.weather`) even if the
 weather column is not on the screen, the departures and the calendar only
 if they are on the screen. Every widget has a switch `band` in its section

@@ -12,6 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The case is on MakerWorld, with print profiles for Bambu Lab printers;
   the README, `docs/case.md` and `case/README.md` link to it.
 
+### Removed
+
+- The grey note on the right of the heading of each page of the settings
+  page ("Display", "MVG", "Device" …); it said little and looked like an
+  advertisement.
+
+### Fixed
+
+- The band no longer says "Guten Morgen" right after midnight: from 00:00
+  to 03:59 it greets with "Ruhige Nacht." ("Have a good night."), without
+  the weekday; "Guten Morgen" starts at 04:00.
+
 ## [1.0.0] - 2026-11-28
 
 InkTavla 1.0.0 is the first stable version. It is a firmware for the Seeed

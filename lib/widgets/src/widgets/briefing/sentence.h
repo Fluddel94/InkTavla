@@ -84,10 +84,13 @@ inline constexpr int kEveningSummerHour = 19;
 // Snow, or rain at or below this temperature: "Es kann glatt werden."
 inline constexpr int kSlipperyDegrees = 1;
 
-enum class Greeting { kMorning, kDay, kEvening };
+// kNight is only a greeting, never a period of the weather sentence (F1).
+enum class Greeting { kMorning, kDay, kEvening, kNight };
 
-// Before 11 h morning, before 18 h day, then evening (the greeting only; the
+// The greeting (F1, 2026-11-29): before kNightEndHour night, before 11 h
+// morning, before 18 h day, then evening up to 23:59 (the greeting only; the
 // weather sentence follows weatherPeriod()).
+inline constexpr int kNightEndHour = 4;
 Greeting greetingFor(int hour);
 
 // Hour from which the weather sentence is about tomorrow (see above).
@@ -204,7 +207,8 @@ struct Part {
 std::vector<std::string> partForms(const Part& part);
 
 // The greeting when the sentence has nothing else to say (2026-11-24):
-// "Guten Morgen und einen schönen Dienstag." (weekday 0 = Sunday).
+// "Guten Morgen und einen schönen Dienstag." (weekday 0 = Sunday). At night
+// without the weekday (F1): "Ruhige Nacht.".
 std::string greetingAlone(Greeting greeting, int weekday, ui::Language language);
 
 // What the sentence is built from; nullptr for a source without fresh data.
