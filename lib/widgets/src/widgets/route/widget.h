@@ -1,0 +1,70 @@
+#pragma once
+
+// The drive time widget ("Fahrzeit", R1/R2, 2026-12-04): the travel time by
+// car from a start to a goal with the traffic of now, TomTom's suggested
+// route with its jams on a small map and up to two alternatives. Data from
+// the TomTom Routing API (each user with an own key, core/secrets.h).
+
+#include <ArduinoJson.h>
+
+#include <cstdint>
+
+#include "widgets/route/config.h"
+#include "widgets/route/trip.h"
+#include "widgets/widget.h"
+
+namespace widgets::route {
+
+enum class FetchError : uint8_t {
+  kNone,
+  kNetwork,  // no connection, timeout, server error: tried again
+  kKey,      // key rejected (401/403): wrong, or Routing not enabled for it
+  kQuota,    // 429: requests used up (month or per second)
+  kPlaces,   // 400/404 or an answer without route: start or goal unusable
+};
+
+FetchError errorForStatus(int status);
+
+// Where the routes come from: the TomTom API on the device, saved answers in
+// tests.
+class Source {
+ public:
+  virtual ~Source() = default;
+  // True if a key is set.
+  virtual bool configured() const = 0;
+  // Reads the answer for start and goal into doc (filtered with
+  // responseFilter()). False if the request failed.
+  virtual bool fetchRoutes(const Config& config, JsonDocument& doc) = 0;
+  virtual FetchError lastError() const { return FetchError::kNetwork; }
+};
+
+class RouteSource : public DataSource {
+ public:
+  // api must outlive the source.
+  RouteSource(Config config, Source& api);
+
+  const char* id() const override { return "route"; }
+  SetupMessage setupMessage(ui::Language language) const override;
+  Problem problem(ui::Language language) const override;
+
+  bool fetches() const override { return true; }
+  // Every 2 minutes in the window (3 if it is (nearly) the whole day), at a
+  // random second (spread), retries after a minute.
+  core::Schedule schedule() const override;
+  bool isSetUp() const override { return api_.configured() && config_.from.set && config_.to.set; }
+  bool fetch(int64_t wall_s) override;
+  // New times are shown with the next minute, like the departures.
+  bool drawsAtOnce() const override { return false; }
+
+  const Config& config() const { return config_; }
+  const Trip& trip() const { return trip_; }
+  FetchError lastError() const { return error_; }
+
+ private:
+  Config config_;
+  Source& api_;
+  Trip trip_;
+  FetchError error_ = FetchError::kNone;
+};
+
+}  // namespace widgets::route

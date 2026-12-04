@@ -87,5 +87,49 @@ class GetTest(unittest.TestCase):
         self.assertIn("no configuration file", out)
 
 
+class SecretLink:
+    """Records what is sent and answers OK."""
+
+    def __init__(self):
+        self.sent = b""
+        self.pending = b""
+
+    def write(self, data):
+        self.sent += data
+        self.pending += b"INKTAVLA OK\n"
+
+    def flush(self):
+        pass
+
+    def read(self, count=1):
+        data, self.pending = self.pending[:count], self.pending[count:]
+        return data
+
+    def reset_input_buffer(self):
+        self.pending = b""
+
+
+class SecretTest(unittest.TestCase):
+    def test_tomtom_key_is_sent_with_its_checksum(self):
+        link = SecretLink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, inktavla_config.command_secret(link, "tomtom_key", False, "abc"))
+        self.assertIn(b"SECRET SET tomtom_key 3 %08x\nabc" % zlib.crc32(b"abc"), link.sent)
+
+    def test_clear(self):
+        link = SecretLink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            inktavla_config.command_secret(link, "tomtom_key", True, None)
+        self.assertIn(b"SECRET CLEAR tomtom_key\n", link.sent)
+
+    def test_key_is_checked_before_sending(self):
+        with mock.patch.object(inktavla_config.getpass, "getpass", return_value="a b"), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(inktavla_config.read_tomtom_key())
+        with mock.patch.object(inktavla_config.getpass, "getpass", return_value=" k3y "), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual("k3y", inktavla_config.read_tomtom_key())
+
+
 if __name__ == "__main__":
     unittest.main()

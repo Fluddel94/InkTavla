@@ -47,6 +47,7 @@ enum class TitleIcon {
   kArrow,    // direction ("IN DIE STADT")
   kPin,      // place ("PASING" in the weather column)
   kStation,  // station of the departure column, round stop sign
+  kCar,      // drive time column
 };
 
 // Column or section title with its baseline at `baseline`: optional icon,

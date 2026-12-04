@@ -1,0 +1,545 @@
+// Tests of the drive time widget (widgets/route, R1/R2, 2026-12-04):
+// configuration, URL, building the trip from a TomTom answer (order, jams,
+// names, duplicates, stable names), errors and the column view with
+// reference images (update with INKTAVLA_UPDATE_PREVIEWS=1).
+//
+// The answers are invented here (shape and fields of TomTom's
+// calculateRoute, made-up places and roads); real answers are never stored
+// (TomTom terms, clause 11.4).
+
+#include <unity.h>
+
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "core/config.h"
+#include "core/time.h"
+#include "hal/png.h"
+#include "ui/bitmap.h"
+#include "ui/layout.h"
+#include "widgets/route/api.h"
+#include "widgets/route/column_view.h"
+#include "widgets/route/config.h"
+#include "widgets/route/trip.h"
+#include "widgets/route/widget.h"
+
+namespace route = widgets::route;
+
+namespace {
+
+// Tuesday 2026-12-01 07:45 CET.
+constexpr int64_t kMorning = 1796107500;
+// Tuesday 2026-12-01 20:00 CET (outside the default window).
+constexpr int64_t kEvening = 1796151600;
+
+// --- Invented answers ----------------------------------------------------------
+
+struct Section {
+  const char* type;  // "TRAFFIC" or "IMPORTANT_ROAD_STRETCH"
+  double from, to;   // share of the points (0..1)
+  const char* category = "";
+  int magnitude = 0;
+  int delay_s = 0;
+  const char* number = nullptr;  // road number, e.g. "A7"
+  const char* street = nullptr;
+};
+
+struct Fake {
+  std::vector<std::pair<double, double>> corners;  // km east, km north of the start
+  int travel_s = 0;
+  int delay_s = 0;
+  int no_traffic_s = 0;
+  std::vector<Section> sections;
+};
+
+constexpr double kLat0 = 50.0;
+constexpr double kLon0 = 10.0;
+
+// A point about every 200 m along the corners.
+std::vector<std::pair<double, double>> densify(const std::vector<std::pair<double, double>>& c) {
+  std::vector<std::pair<double, double>> out;
+  for (size_t i = 1; i < c.size(); i++) {
+    const double len = std::hypot(c[i].first - c[i - 1].first, c[i].second - c[i - 1].second);
+    const int steps = std::max(1, static_cast<int>(len / 0.2));
+    for (int s = 0; s < steps; s++) {
+      const double t = static_cast<double>(s) / steps;
+      out.push_back({c[i - 1].first + t * (c[i].first - c[i - 1].first),
+                     c[i - 1].second + t * (c[i].second - c[i - 1].second)});
+    }
+  }
+  out.push_back(c.back());
+  return out;
+}
+
+void addRoute(JsonArray routes, const Fake& fake) {
+  JsonObject r = routes.add<JsonObject>();
+  const auto points = densify(fake.corners);
+  double length = 0;
+  for (size_t i = 1; i < points.size(); i++) {
+    length +=
+        std::hypot(points[i].first - points[i - 1].first, points[i].second - points[i - 1].second);
+  }
+  JsonObject summary = r["summary"].to<JsonObject>();
+  summary["lengthInMeters"] = static_cast<int>(length * 1000);
+  summary["travelTimeInSeconds"] = fake.travel_s;
+  summary["trafficDelayInSeconds"] = fake.delay_s;
+  summary["noTrafficTravelTimeInSeconds"] = fake.no_traffic_s;
+  JsonArray pts = r["legs"][0]["points"].to<JsonArray>();
+  for (const auto& p : points) {
+    JsonObject o = pts.add<JsonObject>();
+    o["latitude"] = kLat0 + p.second / 111.195;
+    o["longitude"] = kLon0 + p.first / (111.195 * std::cos(kLat0 * 3.14159265358979 / 180));
+  }
+  JsonArray sections = r["sections"].to<JsonArray>();
+  const int last = static_cast<int>(points.size()) - 1;
+  for (const Section& s : fake.sections) {
+    JsonObject o = sections.add<JsonObject>();
+    o["startPointIndex"] = static_cast<int>(s.from * last);
+    o["endPointIndex"] = static_cast<int>(s.to * last);
+    o["sectionType"] = s.type;
+    if (std::string(s.type) == "TRAFFIC") {
+      o["simpleCategory"] = s.category;
+      o["magnitudeOfDelay"] = s.magnitude;
+      o["delayInSeconds"] = s.delay_s;
+    } else {
+      if (s.number != nullptr) {
+        JsonArray numbers = o["roadNumbers"].to<JsonArray>();
+        numbers.add<JsonObject>()["text"] = "E99";
+        numbers.add<JsonObject>()["text"] = s.number;
+      }
+      if (s.street != nullptr) o["streetName"]["text"] = s.street;
+    }
+  }
+}
+
+// TomTom's suggestion over the north (A7, 41 min with 6 min of jams), an
+// alternative in the south (B19, 47 min) and one in the middle that is a
+// minute faster than the suggestion (St2290, 40 min).
+Fake northA7() {
+  return {{{0, 0}, {3, 4}, {10, 6}, {17, 4}, {20, 0}},
+          41 * 60,
+          390,
+          26 * 60,
+          {{"IMPORTANT_ROAD_STRETCH", 0.1, 0.9, "", 0, 0, "A7"},
+           {"TRAFFIC", 0.2, 0.25, "ROAD_WORK", 4, 0},
+           {"TRAFFIC", 0.4, 0.5, "JAM", 2, 300},
+           {"TRAFFIC", 0.6, 0.66, "JAM", 1, 150},
+           {"TRAFFIC", 0.7, 0.72, "JAM", 1, 60},
+           {"TRAFFIC", 0.8, 0.82, "OTHER", 4, 0}}};
+}
+
+Fake southB19() {
+  return {{{0, 0}, {4, -5}, {12, -6}, {20, 0}},
+          47 * 60,
+          600,
+          30 * 60,
+          {{"IMPORTANT_ROAD_STRETCH", 0.05, 0.95, "", 0, 0, "B19"},
+           {"TRAFFIC", 0.5, 0.6, "JAM", 2, 600}}};
+}
+
+Fake middleSt2290() {
+  return {{{0, 0}, {6, 1.5}, {14, -1.5}, {20, 0}},
+          40 * 60,
+          0,
+          29 * 60,
+          {{"IMPORTANT_ROAD_STRETCH", 0.1, 0.6, "", 0, 0, "St2290"},
+           {"IMPORTANT_ROAD_STRETCH", 0.6, 0.9, "", 0, 0, nullptr, "Hauptstraße"}}};
+}
+
+JsonDocument answer(const std::vector<Fake>& fakes) {
+  JsonDocument doc;
+  JsonArray routes = doc["routes"].to<JsonArray>();
+  for (const Fake& f : fakes) addRoute(routes, f);
+  return doc;
+}
+
+route::Trip build(const std::vector<Fake>& fakes, int alternatives = 2,
+                  const route::Trip& previous = {}) {
+  JsonDocument doc = answer(fakes);
+  route::Trip trip;
+  TEST_ASSERT_TRUE(
+      route::buildTrip(doc.as<JsonObjectConst>(), alternatives, previous, kMorning, trip));
+  return trip;
+}
+
+// --- Fake API -------------------------------------------------------------------
+
+class FakeApi : public route::Source {
+ public:
+  bool configured() const override { return key; }
+  bool fetchRoutes(const route::Config& config, JsonDocument& doc) override {
+    (void)config;
+    if (status != 200) {
+      error = route::errorForStatus(status);
+      return false;
+    }
+    doc = answer(fakes);
+    return true;
+  }
+  route::FetchError lastError() const override { return error; }
+
+  bool key = true;
+  int status = 200;
+  std::vector<Fake> fakes = {northA7(), southB19(), middleSt2290()};
+  route::FetchError error = route::FetchError::kNone;
+};
+
+route::Config placesSet() {
+  route::Config c;
+  c.from = {"Zuhause", kLat0, kLon0, true};
+  c.to = {"Arbeit", kLat0, kLon0 + 0.28, true};
+  return c;
+}
+
+core::ConfigIssues parse(const char* json, route::Config& out) {
+  JsonDocument doc;
+  deserializeJson(doc, json);
+  core::ConfigIssues issues;
+  out = route::parseConfig(doc.as<JsonObjectConst>(), issues);
+  return issues;
+}
+
+// --- Reference images ---------------------------------------------------------
+
+std::string readFile(const std::string& path) {
+  std::ifstream file(path, std::ios::binary);
+  std::stringstream buffer;
+  buffer << file.rdbuf();
+  return buffer.str();
+}
+
+void writeFile(const std::string& path, const std::string& data) {
+  std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+  std::ofstream(path, std::ios::binary) << data;
+}
+
+void check(const ui::Bitmap& bitmap, const char* name) {
+  const std::string png =
+      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride());
+  writeFile(std::string(".pio/preview/") + name + ".png", png);
+  const std::string reference = std::string("test/fixtures/ui/") + name + ".png";
+  if (std::getenv("INKTAVLA_UPDATE_PREVIEWS") != nullptr) {
+    writeFile(reference, png);
+    return;
+  }
+  const std::string expected = readFile(reference);
+  TEST_ASSERT_TRUE_MESSAGE(!expected.empty(), ("missing reference " + reference).c_str());
+  TEST_ASSERT_TRUE_MESSAGE(hal::png::criticalChunks(expected) == png,
+                           ("differs from " + reference + ", see .pio/preview/").c_str());
+}
+
+// Columns of the steps M and L side by side (gap 26 px like the screen).
+void drawColumns(route::RouteSource& source, int64_t now, ui::Language language, const char* name,
+                 const char* note = "", bool alert = false) {
+  const int m = ui::stepWidth(ui::SizeStep::kM), l = ui::stepWidth(ui::SizeStep::kL);
+  ui::Bitmap bitmap(m + 26 + l, 260);
+  widgets::DrawContext context;
+  context.now_s = now;
+  context.language = language;
+  context.note = note;
+  context.note_alert = alert;
+  {
+    ui::BitmapCanvas canvas(bitmap, 0, 0, m, 260);
+    route::DriveTimeColumnView(source, ui::SizeStep::kM).draw(canvas, context);
+  }
+  {
+    ui::BitmapCanvas canvas(bitmap, m + 26, 0, l, 260);
+    route::DriveTimeColumnView(source, ui::SizeStep::kL).draw(canvas, context);
+  }
+  check(bitmap, name);
+}
+
+}  // namespace
+
+void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
+void tearDown() {}
+
+// --- Configuration ---------------------------------------------------------------
+
+void test_config_defaults() {
+  route::Config c;
+  TEST_ASSERT_TRUE(parse("{}", c).empty());
+  TEST_ASSERT_FALSE(c.from.set);
+  TEST_ASSERT_EQUAL(2, c.alternatives);
+  TEST_ASSERT_EQUAL_HEX8(0x3E, c.window.days);
+  TEST_ASSERT_EQUAL(360, c.window.from_min);
+  TEST_ASSERT_EQUAL(570, c.window.to_min);
+  TEST_ASSERT_EQUAL_UINT32(120, route::intervalSeconds(c.window));
+}
+
+void test_config_full() {
+  route::Config c;
+  const auto issues = parse(
+      R"({"from":{"name":"Zuhause","latitude":48.1,"longitude":11.5},
+          "to":{"name":"Arbeit","latitude":48.2,"longitude":11.6},
+          "alternatives":1,"window":{"days":"sat-sun","from":"08:15","to":"12:00"}})",
+      c);
+  TEST_ASSERT_TRUE(issues.empty());
+  TEST_ASSERT_TRUE(c.from.set && c.to.set);
+  TEST_ASSERT_EQUAL_STRING("Arbeit", c.to.name.c_str());
+  TEST_ASSERT_EQUAL(1, c.alternatives);
+  TEST_ASSERT_EQUAL_HEX8(0x41, c.window.days);
+  TEST_ASSERT_EQUAL(495, c.window.from_min);
+  TEST_ASSERT_EQUAL(720, c.window.to_min);
+}
+
+void test_config_always_and_long_windows_every_3_minutes() {
+  route::Config c;
+  TEST_ASSERT_TRUE(parse(R"({"window":"always"})", c).empty());
+  TEST_ASSERT_TRUE(c.window.always());
+  TEST_ASSERT_EQUAL_UINT32(180, route::intervalSeconds(c.window));
+  TEST_ASSERT_TRUE(parse(R"({"window":{"days":"daily","from":"00:00","to":"24:00"}})", c).empty());
+  TEST_ASSERT_TRUE(c.window.always());
+  TEST_ASSERT_TRUE(parse(R"({"window":{"from":"03:00","to":"23:30"}})", c).empty());
+  TEST_ASSERT_EQUAL_UINT32(180, route::intervalSeconds(c.window));
+  TEST_ASSERT_TRUE(parse(R"({"window":{"from":"05:00","to":"20:00"}})", c).empty());
+  TEST_ASSERT_EQUAL_UINT32(120, route::intervalSeconds(c.window));
+}
+
+void test_config_errors() {
+  route::Config c;
+  auto issues = parse(R"({"from":{"latitude":95,"longitude":11},"alternatives":5,
+                          "window":{"from":"10:00","to":"09:00"},"colour":1})",
+                      c);
+  TEST_ASSERT_FALSE(c.from.set);
+  TEST_ASSERT_EQUAL(2, c.alternatives);
+  TEST_ASSERT_EQUAL_HEX8(0x3E, c.window.days);  // default kept
+  TEST_ASSERT_EQUAL(4, static_cast<int>(issues.size()));
+  issues = parse(R"({"window":{"days":"weekdays"}})", c);
+  TEST_ASSERT_EQUAL(1, static_cast<int>(issues.size()));
+  TEST_ASSERT_EQUAL_STRING("widgets.route.window.days", issues[0].path.c_str());
+}
+
+void test_key_never_stays_in_the_file() {
+  JsonDocument doc;
+  deserializeJson(doc, R"({"widgets":{"route":{"key":"abc","api_key":"x","window":"always"}}})");
+  TEST_ASSERT_TRUE(core::stripSecrets(doc.as<JsonObject>()));
+  TEST_ASSERT_TRUE(doc["widgets"]["route"]["key"].isNull());
+  TEST_ASSERT_TRUE(doc["widgets"]["route"]["api_key"].isNull());
+  TEST_ASSERT_EQUAL_STRING("always", doc["widgets"]["route"]["window"]);
+}
+
+void test_url() {
+  route::Config c = placesSet();
+  c.alternatives = 1;
+  const std::string url = route::routeUrl(c, "k y&");
+  TEST_ASSERT_EQUAL_STRING(
+      "https://api.tomtom.com/routing/1/calculateRoute/50.00000,10.00000:50.00000,10.28000/"
+      "json?key=k%20y%26&traffic=true&travelMode=car&routeType=fastest&departAt=now"
+      "&routeRepresentation=polyline&computeTravelTimeFor=all&sectionType=traffic"
+      "&sectionType=importantRoadStretch&maxAlternatives=1",
+      url.c_str());
+}
+
+// --- Trip ---------------------------------------------------------------------------
+
+void test_suggestion_first_alternatives_by_time() {
+  const route::Trip trip = build({northA7(), southB19(), middleSt2290()});
+  TEST_ASSERT_EQUAL(3, static_cast<int>(trip.routes.size()));
+  // TomTom's suggestion stays first although the St2290 is a minute faster.
+  TEST_ASSERT_EQUAL(41 * 60, trip.routes[0].travel_s);
+  TEST_ASSERT_EQUAL(40 * 60, trip.routes[1].travel_s);
+  TEST_ASSERT_EQUAL(47 * 60, trip.routes[2].travel_s);
+  TEST_ASSERT_EQUAL(390, trip.routes[0].delay_s);
+  TEST_ASSERT_EQUAL(26 * 60, trip.routes[0].no_traffic_s);
+  TEST_ASSERT_EQUAL_INT64(kMorning, trip.fetched_s);
+}
+
+void test_alternatives_limit() {
+  TEST_ASSERT_EQUAL(
+      1, static_cast<int>(build({northA7(), southB19(), middleSt2290()}, 0).routes.size()));
+  const route::Trip one = build({northA7(), southB19(), middleSt2290()}, 1);
+  TEST_ASSERT_EQUAL(2, static_cast<int>(one.routes.size()));
+  TEST_ASSERT_EQUAL(40 * 60, one.routes[1].travel_s);
+}
+
+void test_jams_from_two_minutes_road_works_never() {
+  const route::Trip trip = build({northA7()});
+  const auto& jams = trip.routes[0].jams;
+  TEST_ASSERT_EQUAL(2, static_cast<int>(jams.size()));  // 300 s and 150 s; not 60 s, 0 s
+  TEST_ASSERT_TRUE(jams[0].full);                       // JAM, magnitude 2
+  TEST_ASSERT_FALSE(jams[1].full);                      // magnitude 1: hollow
+  TEST_ASSERT_TRUE(jams[0].from_m < jams[0].to_m);
+  TEST_ASSERT_TRUE(jams[0].to_m <= jams[1].from_m);
+}
+
+void test_shape_is_simplified() {
+  const route::Trip trip = build({northA7()});
+  const auto& shape = trip.routes[0].shape;
+  TEST_ASSERT_TRUE(shape.size() >= 5);
+  TEST_ASSERT_TRUE(shape.size() <= route::kMaxShapePoints);
+  TEST_ASSERT_FLOAT_WITHIN(1, 0, shape.front().x);
+  TEST_ASSERT_FLOAT_WITHIN(60, 20000, shape.back().x);  // ~20 km east
+  TEST_ASSERT_FLOAT_WITHIN(60, 0, shape.back().y);
+}
+
+void test_names_from_the_own_part() {
+  const route::Trip trip = build({northA7(), southB19(), middleSt2290()});
+  TEST_ASSERT_EQUAL_STRING("A7", route::routeName(trip.routes[0], ui::Language::kGerman).c_str());
+  // The Hauptstraße is longer on its own part, but a number ranks first.
+  TEST_ASSERT_EQUAL_STRING("St2290",
+                           route::routeName(trip.routes[1], ui::Language::kGerman).c_str());
+  TEST_ASSERT_EQUAL_STRING("B19", route::routeName(trip.routes[2], ui::Language::kGerman).c_str());
+  TEST_ASSERT_EQUAL(static_cast<int>(route::Side::kNorth), static_cast<int>(trip.routes[0].side));
+  TEST_ASSERT_EQUAL(static_cast<int>(route::Side::kSouth), static_cast<int>(trip.routes[2].side));
+}
+
+void test_side_when_no_road_and_equal_names() {
+  // Two routes on the same road number, one north and one south.
+  Fake north = northA7();
+  Fake south = southB19();
+  south.sections[0].number = "A7";
+  const route::Trip trip = build({north, south});
+  TEST_ASSERT_EQUAL_STRING("A7 Nord",
+                           route::routeName(trip.routes[0], ui::Language::kGerman).c_str());
+  TEST_ASSERT_EQUAL_STRING("A7 South",
+                           route::routeName(trip.routes[1], ui::Language::kEnglish).c_str());
+  // Without important stretches only the side names the route.
+  Fake plain = southB19();
+  plain.sections.clear();
+  const route::Trip sides = build({northA7(), plain});
+  TEST_ASSERT_EQUAL_STRING("Süd", route::routeName(sides.routes[1], ui::Language::kGerman).c_str());
+}
+
+void test_same_corridor_twice_is_dropped() {
+  Fake copy = southB19();
+  for (auto& c : copy.corners) c.second += 0.005;  // 5 m beside
+  copy.travel_s += 60;
+  const route::Trip trip = build({northA7(), southB19(), copy});
+  TEST_ASSERT_EQUAL(2, static_cast<int>(trip.routes.size()));
+  TEST_ASSERT_EQUAL(47 * 60, trip.routes[1].travel_s);
+}
+
+void test_route_keeps_its_name() {
+  const route::Trip first = build({northA7(), southB19(), middleSt2290()});
+  // Next update: the St2290 is gone, so the B19 alone would be named after
+  // a different part; it keeps "B19" anyway. A renamed previous trip shows it.
+  route::Trip previous = first;
+  previous.routes[2].road = "B19 alt";
+  const route::Trip next = build({northA7(), southB19()}, 2, previous);
+  TEST_ASSERT_EQUAL_STRING("B19 alt", next.routes[1].road.c_str());
+  // Not if another route has that name now.
+  previous.routes[2].road = "A7";
+  const route::Trip clash = build({northA7(), southB19()}, 2, previous);
+  TEST_ASSERT_EQUAL_STRING("B19", clash.routes[1].road.c_str());
+}
+
+void test_answer_without_route() {
+  JsonDocument doc;
+  doc["routes"].to<JsonArray>();
+  route::Trip trip;
+  TEST_ASSERT_FALSE(route::buildTrip(doc.as<JsonObjectConst>(), 2, {}, kMorning, trip));
+}
+
+// --- Source ------------------------------------------------------------------------------
+
+void test_source_schedule_setup_and_errors() {
+  FakeApi api;
+  route::RouteSource source(placesSet(), api);
+  const core::Schedule s = source.schedule();
+  TEST_ASSERT_EQUAL_UINT32(120, s.interval_s);
+  TEST_ASSERT_EQUAL_HEX8(0x3E, s.window.days);
+  TEST_ASSERT_TRUE(source.isSetUp());
+  TEST_ASSERT_TRUE(source.fetch(kMorning));
+  TEST_ASSERT_EQUAL(3, static_cast<int>(source.trip().routes.size()));
+
+  api.status = 403;
+  TEST_ASSERT_FALSE(source.fetch(kMorning));
+  TEST_ASSERT_EQUAL(3, static_cast<int>(source.trip().routes.size()));  // old data kept
+  widgets::Problem p = source.problem(ui::Language::kGerman);
+  TEST_ASSERT_EQUAL_STRING("TomTom-Schlüssel prüfen", p.message.c_str());
+  TEST_ASSERT_TRUE(p.settings);
+  api.status = 429;
+  source.fetch(kMorning);
+  TEST_ASSERT_EQUAL_STRING("TomTom-Kontingent aufgebraucht",
+                           source.problem(ui::Language::kGerman).message.c_str());
+  api.status = 500;
+  source.fetch(kMorning);
+  TEST_ASSERT_TRUE(source.problem(ui::Language::kGerman).message.empty());
+
+  api.key = false;
+  TEST_ASSERT_FALSE(source.isSetUp());
+  TEST_ASSERT_EQUAL_STRING("TomTom-Schlüssel fehlt",
+                           source.setupMessage(ui::Language::kGerman).message.c_str());
+  FakeApi keyed;
+  route::RouteSource no_places(route::Config{}, keyed);
+  TEST_ASSERT_FALSE(no_places.isSetUp());
+  TEST_ASSERT_EQUAL_STRING("Start und Ziel fehlen",
+                           no_places.setupMessage(ui::Language::kGerman).message.c_str());
+}
+
+void test_jam_text() {
+  TEST_ASSERT_EQUAL_STRING("Stau: 6min", route::jamText(360, ui::Language::kGerman).c_str());
+  TEST_ASSERT_EQUAL_STRING("Jam: 99min", route::jamText(7200, ui::Language::kEnglish).c_str());
+}
+
+// --- Reference images -------------------------------------------------------------------
+
+void test_view_morning() {
+  FakeApi api;
+  route::RouteSource source(placesSet(), api);
+  source.fetch(kMorning);
+  drawColumns(source, kMorning + 60, ui::Language::kGerman, "route_columns");
+}
+
+void test_view_free_road_one_alternative_long_name_english() {
+  FakeApi api;
+  Fake free_road = northA7();
+  free_road.delay_s = 0;
+  free_road.sections = {
+      {"IMPORTANT_ROAD_STRETCH", 0.1, 0.9, "", 0, 0, nullptr, "Mittlerer-Ring-Tangente"}};
+  api.fakes = {free_road, southB19()};
+  route::Config c = placesSet();
+  c.window = core::TimeWindow{};
+  route::RouteSource source(c, api);
+  source.fetch(kMorning);
+  drawColumns(source, kMorning + 60, ui::Language::kEnglish, "route_columns_free_en");
+}
+
+void test_view_without_alternatives_and_stale() {
+  FakeApi api;
+  route::Config c = placesSet();
+  c.alternatives = 0;
+  route::RouteSource source(c, api);
+  source.fetch(kMorning);
+  drawColumns(source, kMorning + 600, ui::Language::kGerman, "route_columns_single", "Stand 7:45",
+              true);
+}
+
+void test_view_outside_window() {
+  FakeApi api;
+  route::RouteSource source(placesSet(), api);
+  source.fetch(kMorning);
+  drawColumns(source, kEvening, ui::Language::kGerman, "route_columns_evening");
+}
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(test_config_defaults);
+  RUN_TEST(test_config_full);
+  RUN_TEST(test_config_always_and_long_windows_every_3_minutes);
+  RUN_TEST(test_config_errors);
+  RUN_TEST(test_key_never_stays_in_the_file);
+  RUN_TEST(test_url);
+  RUN_TEST(test_suggestion_first_alternatives_by_time);
+  RUN_TEST(test_alternatives_limit);
+  RUN_TEST(test_jams_from_two_minutes_road_works_never);
+  RUN_TEST(test_shape_is_simplified);
+  RUN_TEST(test_names_from_the_own_part);
+  RUN_TEST(test_side_when_no_road_and_equal_names);
+  RUN_TEST(test_same_corridor_twice_is_dropped);
+  RUN_TEST(test_route_keeps_its_name);
+  RUN_TEST(test_answer_without_route);
+  RUN_TEST(test_source_schedule_setup_and_errors);
+  RUN_TEST(test_jam_text);
+  RUN_TEST(test_view_morning);
+  RUN_TEST(test_view_free_road_one_alternative_long_name_english);
+  RUN_TEST(test_view_without_alternatives_and_stale);
+  RUN_TEST(test_view_outside_window);
+  return UNITY_END();
+}

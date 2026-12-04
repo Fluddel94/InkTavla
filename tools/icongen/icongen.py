@@ -419,6 +419,22 @@ def station(size):
     return mask(size, painter)
 
 
+def car(size):
+    """Car from the side (the title of the drive time column, 2026-12-04)."""
+    def painter(d, n):
+        d.rounded_rectangle((n * 0.02, n * 0.42, n * 0.98, n * 0.76), radius=n * 0.1, fill=255)
+        d.polygon([(n * 0.2, n * 0.44), (n * 0.32, n * 0.18), (n * 0.68, n * 0.18),
+                   (n * 0.82, n * 0.44)], fill=255)
+        d.polygon([(n * 0.3, n * 0.42), (n * 0.37, n * 0.27), (n * 0.48, n * 0.27),
+                   (n * 0.48, n * 0.42)], fill=0)
+        d.polygon([(n * 0.54, n * 0.42), (n * 0.54, n * 0.27), (n * 0.64, n * 0.27),
+                   (n * 0.72, n * 0.42)], fill=0)
+        for cx in (0.26, 0.74):
+            d.ellipse((n * (cx - 0.15), n * 0.6, n * (cx + 0.15), n * 0.9), fill=255)
+            d.ellipse((n * (cx - 0.06), n * 0.69, n * (cx + 0.06), n * 0.81), fill=0)
+    return mask(size, painter)
+
+
 def pack(img):
     w, h = img.size
     data = bytearray()
@@ -465,6 +481,7 @@ def main():
     lines += array("kCalendar15", calendar_icon(15)) + [""]
     lines += array("kPin16", pin(16)) + [""]
     lines += array("kStation16", station(16)) + [""]
+    lines += array("kCar16", car(16)) + [""]
     band_table = []
     for enum, kind in WEATHER + BAND_EXTRA:
         name = f"kBand{kind.title().replace('_', '')}"
@@ -484,13 +501,14 @@ def main():
         "const Icon kCalendarIcon = {15, 15, kCalendar15};",
         "const Icon kPinIcon = {16, 16, kPin16};",
         "const Icon kStationIcon = {16, 16, kStation16};",
+        "const Icon kCarIcon = {16, 16, kCar16};",
         "",
         "}  // namespace ui",
         "",
     ]
     OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print(f"{OUT.relative_to(ROOT)}: {len(table)} weather symbols, {len(band_table)} band "
-          "pictures, calendar, pin, station")
+          "pictures, calendar, pin, station, car")
     return 0
 
 

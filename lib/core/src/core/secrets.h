@@ -1,6 +1,7 @@
 #pragma once
 
-// Secrets of widgets (e.g. the private iCal address of a calendar): entered
+// Secrets of widgets (the private iCal address of a calendar, the TomTom
+// key of the drive time widget): entered
 // over USB (INKTAVLA SECRET SET, see core/config_command.h), kept only in
 // the device's protected storage (NVS, like the Wi-Fi credentials), never
 // part of /config.json, never sent back and never printed.
@@ -13,6 +14,8 @@ namespace core {
 
 // Private iCal address of the calendar widget.
 inline constexpr char kSecretCalendarUrl[] = "calendar_url";
+// Own TomTom API key of the drive time widget (widgets/route, 2026-12-04).
+inline constexpr char kSecretTomtomKey[] = "tomtom_key";
 
 inline constexpr size_t kMaxSecretBytes = 1024;
 

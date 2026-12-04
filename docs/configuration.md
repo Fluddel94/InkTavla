@@ -114,8 +114,9 @@ Each widget reads its own section under `widgets`, named by its ID.
 | `widgets.mvg` | Departures | [departures.md](widgets/departures.md#settings) |
 | `widgets.weather` | Weather | [weather.md](widgets/weather.md#settings) |
 | `widgets.calendar` | Calendar | [calendar.md](widgets/calendar.md#settings) |
+| `widgets.route` | TomTom Fahrzeit (drive time) | [route.md](widgets/route.md#settings) |
 
-Every widget has a setting `band` (`true` by default) that takes its part
+Every widget with something for the band has a setting `band` (`true` by default) that takes its part
 out of the sentence of the band ([the band](screen.md#the-band)).
 
 ## Over the USB cable

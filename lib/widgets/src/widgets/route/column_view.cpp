@@ -1,0 +1,346 @@
+#include "widgets/route/column_view.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+#include "core/scheduler.h"
+#include "core/time.h"
+#include "ui/elements.h"
+#include "ui/fonts.h"
+#include "ui/text.h"
+
+namespace widgets::route {
+
+namespace {
+
+namespace f = ui::fonts;
+using ui::Color;
+using ui::PointF;
+
+// Layout (pixels in the column, 260 high).
+constexpr int kLeftM = 128;  // text block on the left, map right of it
+constexpr int kLeftL = 150;
+constexpr int kNameBaseline = 64;
+constexpr int kTimeBaseline = 108;
+constexpr int kJamBaseline = 139;
+constexpr int kArrivalBaseline = 166;
+constexpr int kArrivalNoJamBaseline = 136;
+constexpr int kMapTop = 38;
+constexpr int kMapBottom = 188;
+constexpr int kMapPadding = 11;
+constexpr int kRuleY = 196;
+constexpr int kHeadingBaseline = 213;
+constexpr int kRowBaseline = 234;
+constexpr int kRowStep = 21;
+constexpr int kMarkRadius = 8;
+constexpr double kMainWidth = 3;
+constexpr double kJamWidth = 9;
+constexpr double kHollowInner = 5;
+constexpr double kDotStep = 3;
+constexpr int kMaxMinutes = 99;  // "Stau: 99min" is the widest badge
+
+int minutes(int seconds) { return (seconds + 30) / 60; }
+
+// Map transform: turned so that start -> goal points right, the same scale
+// for x and y, centred in the box.
+struct MapFit {
+  double c = 1, s = 0, x0 = 0, y0 = 0;
+  double min_u = 1e18, max_u = -1e18, min_v = 1e18, max_v = -1e18;
+  double k = 1, ox = 0, oy = 0;
+
+  void turn(double x, double y, double& u, double& v) const {
+    x -= x0;
+    y -= y0;
+    u = x * c + y * s;
+    v = -x * s + y * c;
+  }
+  PointF map(double x, double y) const {
+    double u, v;
+    turn(x, y, u, v);
+    return {static_cast<float>(ox + (u - min_u) * k), static_cast<float>(oy + (max_v - v) * k)};
+  }
+};
+
+MapFit fitMap(const std::vector<const Route*>& routes, int x, int y, int w, int h) {
+  MapFit fit;
+  const auto& main = routes[0]->shape;
+  const double a = std::atan2(main.back().y - main.front().y, main.back().x - main.front().x);
+  fit.c = std::cos(a);
+  fit.s = std::sin(a);
+  fit.x0 = main.front().x;
+  fit.y0 = main.front().y;
+  for (const Route* r : routes) {
+    for (const ShapePoint& p : r->shape) {
+      double u, v;
+      fit.turn(p.x, p.y, u, v);
+      fit.min_u = std::min(fit.min_u, u);
+      fit.max_u = std::max(fit.max_u, u);
+      fit.min_v = std::min(fit.min_v, v);
+      fit.max_v = std::max(fit.max_v, v);
+    }
+  }
+  const double bw = std::max(1.0, fit.max_u - fit.min_u);
+  const double bh = std::max(1.0, fit.max_v - fit.min_v);
+  const double inner_w = w - 2 * kMapPadding, inner_h = h - 2 * kMapPadding;
+  fit.k = std::min(inner_w / bw, inner_h / bh);
+  fit.ox = x + kMapPadding + (inner_w - bw * fit.k) / 2;
+  fit.oy = y + kMapPadding + (inner_h - bh * fit.k) / 2;
+  return fit;
+}
+
+std::vector<PointF> screenShape(const Route& r, const MapFit& fit) {
+  std::vector<PointF> out;
+  out.reserve(r.shape.size());
+  for (const ShapePoint& p : r.shape) out.push_back(fit.map(p.x, p.y));
+  return out;
+}
+
+// Part of the route between two distances along it.
+std::vector<PointF> part(const Route& r, const MapFit& fit, float from_m, float to_m) {
+  std::vector<PointF> out;
+  for (size_t i = 1; i < r.shape.size(); i++) {
+    const ShapePoint& a = r.shape[i - 1];
+    const ShapePoint& b = r.shape[i];
+    if (b.along_m < from_m || a.along_m > to_m) continue;
+    auto at = [&](float d) {
+      const float len = b.along_m - a.along_m;
+      const float t = len > 0 ? (d - a.along_m) / len : 0;
+      return fit.map(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+    };
+    if (out.empty()) out.push_back(at(std::max(from_m, a.along_m)));
+    out.push_back(at(std::min(to_m, b.along_m)));
+  }
+  return out;
+}
+
+void dotted(ui::Canvas& canvas, const std::vector<PointF>& points) {
+  double carry = 0;
+  for (size_t i = 1; i < points.size(); i++) {
+    const double dx = points[i].x - points[i - 1].x, dy = points[i].y - points[i - 1].y;
+    const double len = std::hypot(dx, dy);
+    if (len <= 0) continue;
+    double p = carry;
+    for (; p < len; p += kDotStep) {
+      canvas.setPixel(static_cast<int>(std::lround(points[i - 1].x + dx * p / len)),
+                      static_cast<int>(std::lround(points[i - 1].y + dy * p / len)), Color::kBlack);
+    }
+    carry = p - len;
+  }
+}
+
+double distanceToLine(const PointF& p, const std::vector<PointF>& line) {
+  double best = 1e18;
+  for (size_t i = 1; i < line.size(); i++) {
+    const double ax = line[i - 1].x, ay = line[i - 1].y;
+    const double dx = line[i].x - ax, dy = line[i].y - ay;
+    const double len2 = dx * dx + dy * dy;
+    const double t =
+        len2 > 0 ? std::clamp(((p.x - ax) * dx + (p.y - ay) * dy) / len2, 0.0, 1.0) : 0;
+    best = std::min(best, std::hypot(p.x - (ax + t * dx), p.y - (ay + t * dy)));
+  }
+  return best;
+}
+
+void numberMark(ui::Canvas& canvas, int x, int y, int number) {
+  canvas.fillCircle(x, y, kMarkRadius, Color::kBlack);
+  ui::drawText(canvas, f::kRobotoCondensedBold15, x, y + 5, std::to_string(number), Color::kWhite,
+               ui::Align::kCenter);
+}
+
+// Main route thick with its jams, alternatives dotted with numbered marks at
+// the point farthest from the main route, the ends and the other marks.
+void drawMap(ui::Canvas& canvas, const Trip& trip, bool with_traffic, int x, int y, int w, int h) {
+  std::vector<const Route*> routes;
+  for (const Route& r : trip.routes) {
+    if (r.shape.size() >= 2) routes.push_back(&r);
+    if (!with_traffic) break;  // outside the window only the main route
+  }
+  if (routes.empty() || routes[0] != &trip.routes[0]) return;
+  const MapFit fit = fitMap(routes, x, y, w, h);
+  std::vector<std::vector<PointF>> alternatives;
+  for (size_t i = 1; i < routes.size(); i++) {
+    alternatives.push_back(screenShape(*routes[i], fit));
+    dotted(canvas, alternatives.back());
+  }
+  const std::vector<PointF> main = screenShape(*routes[0], fit);
+  canvas.drawPolyline(main, kMainWidth, Color::kBlack);
+  if (with_traffic) {
+    for (const Jam& jam : routes[0]->jams) {
+      const std::vector<PointF> q = part(*routes[0], fit, jam.from_m, jam.to_m);
+      if (q.size() < 2) continue;
+      canvas.drawPolyline(q, kJamWidth, Color::kBlack);
+      if (!jam.full) canvas.drawPolyline(q, kHollowInner, Color::kWhite);
+    }
+  }
+  const PointF start = main.front(), goal = main.back();
+  canvas.fillCircle(static_cast<int>(start.x), static_cast<int>(start.y), 6, Color::kBlack);
+  canvas.fillCircle(static_cast<int>(start.x), static_cast<int>(start.y), 3, Color::kWhite);
+  canvas.fillRect(static_cast<int>(goal.x) - 5, static_cast<int>(goal.y) - 5, 11, 11,
+                  Color::kBlack);
+  std::vector<PointF> placed{start, goal};
+  for (size_t n = 0; n < alternatives.size(); n++) {
+    const std::vector<PointF>& line = alternatives[n];
+    PointF best{0, 0};
+    double score = -1;
+    for (size_t i = 1; i < line.size(); i++) {
+      const double len = std::hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
+      for (double d = 0; d < len; d += 2) {
+        const PointF q{static_cast<float>(line[i - 1].x + (line[i].x - line[i - 1].x) * d / len),
+                       static_cast<float>(line[i - 1].y + (line[i].y - line[i - 1].y) * d / len)};
+        if (q.x < x + kMarkRadius + 1 || q.x > x + w - kMarkRadius - 1 ||
+            q.y < y + kMarkRadius + 1 || q.y > y + h - kMarkRadius - 1) {
+          continue;
+        }
+        double s = distanceToLine(q, main);
+        for (const PointF& o : placed)
+          s = std::min(s, std::hypot(q.x - o.x, q.y - o.y) - kMarkRadius);
+        if (s > score) score = s, best = q;
+      }
+    }
+    if (score < 0) continue;
+    numberMark(canvas, static_cast<int>(std::lround(best.x)), static_cast<int>(std::lround(best.y)),
+               static_cast<int>(n) + 1);
+    placed.push_back(best);
+  }
+}
+
+std::string clock(int64_t t) {
+  core::LocalTime lt;
+  if (!core::toLocalTime(t, lt)) return "";
+  char buf[8];
+  std::snprintf(buf, sizeof(buf), "%d:%02d", lt.hour, lt.minute);
+  return buf;
+}
+
+int bigTime(ui::Canvas& canvas, int baseline, int travel_minutes, ui::Language language) {
+  const int end = ui::drawText(canvas, f::kFraunces38, 0, baseline, std::to_string(travel_minutes));
+  return ui::drawText(canvas, f::kRobotoCondensedMedium20, end + 4, baseline,
+                      ui::text(language, ui::Text::kMinutesUnit));
+}
+
+void badge(ui::Canvas& canvas, int baseline, const std::string& text) {
+  const ui::Font& font = f::kRobotoCondensedBold17;
+  const int w = ui::textWidth(font, text) + 12;
+  canvas.fillRoundRect(0, baseline - 17, w, 23, 4, Color::kBlack);
+  ui::drawText(canvas, font, 6, baseline, text, Color::kWhite);
+}
+
+void heading(ui::Canvas& canvas, int width, ui::Text text, ui::Language language) {
+  canvas.dottedHLine(0, kRuleY, width, 2);
+  ui::drawTrackedText(canvas, f::kRobotoCondensedBold15, 0, kHeadingBaseline,
+                      ui::toUpper(ui::text(language, text)), 16);
+}
+
+void alternativeRows(ui::Canvas& canvas, const Trip& trip, int width, ui::Language language) {
+  const ui::Font& font = f::kRobotoCondensedMedium15;
+  const int jam_w = ui::textWidth(font, "(" + jamText(kMaxMinutes * 60, language) + ")");
+  const int time_w =
+      ui::textWidth(font, "88 " + std::string(ui::text(language, ui::Text::kMinutesUnit)));
+  const int jam_x = width - jam_w;
+  const int time_x = jam_x - 10 - time_w;
+  const int name_x = 2 * kMarkRadius + 6;
+  int baseline = kRowBaseline;
+  for (size_t i = 1; i < trip.routes.size(); i++) {
+    const Route& r = trip.routes[i];
+    numberMark(canvas, kMarkRadius, baseline - 5, static_cast<int>(i));
+    ui::drawText(canvas, font, name_x, baseline,
+                 ui::fitTextEllipsis(font, routeName(r, language), time_x - 10 - name_x));
+    ui::drawText(
+        canvas, font, time_x, baseline,
+        std::to_string(minutes(r.travel_s)) + " " + ui::text(language, ui::Text::kMinutesUnit));
+    if (minutes(r.delay_s) > 0) {
+      ui::drawText(canvas, font, jam_x, baseline, "(" + jamText(r.delay_s, language) + ")");
+    }
+    baseline += kRowStep;
+  }
+}
+
+std::string nextUpdate(const core::TimeWindow& window, int64_t now_s, ui::Language language) {
+  const int64_t next = core::nextInWindow(window, now_s);
+  core::LocalTime now, at;
+  if (!core::toLocalTime(now_s, now) || !core::toLocalTime(next, at)) return "";
+  std::string text = ui::text(language, ui::Text::kRouteNextUpdate);
+  text += " ";
+  if (now.day != at.day || next - now_s >= 86400) {
+    text += ui::weekdayShort(language, at.weekday);
+    text += " ";
+  }
+  return text + clock(next);
+}
+
+}  // namespace
+
+std::string routeName(const Route& route, ui::Language language) {
+  static constexpr ui::Text kSides[] = {ui::Text::kSideEast, ui::Text::kSideNorth,
+                                        ui::Text::kSideWest, ui::Text::kSideSouth};
+  const std::string side =
+      route.side == Side::kNone ? "" : ui::text(language, kSides[static_cast<int>(route.side)]);
+  if (route.road.empty()) return side;
+  if (route.with_side && !side.empty()) return route.road + " " + side;
+  return route.road;
+}
+
+std::string jamText(int delay_s, ui::Language language) {
+  return std::string(ui::text(language, ui::Text::kRouteJam)) + " " +
+         std::to_string(std::min(kMaxMinutes, minutes(delay_s))) + "min";
+}
+
+DriveTimeColumnView::DriveTimeColumnView(const RouteSource& source, ui::SizeStep step)
+    : source_(source), step_(step) {}
+
+std::string DriveTimeColumnView::title(ui::Language language) const {
+  return ui::text(language, ui::Text::kTitleDriveTime);
+}
+
+void DriveTimeColumnView::drawTitle(ui::Canvas& canvas, ui::Language language) {
+  ui::drawColumnTitle(canvas, 0, canvas.width(), ui::kColumnTitleBaseline, title(language), "",
+                      ui::TitleIcon::kCar);
+}
+
+void DriveTimeColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
+  const ui::Language language = context.language;
+  const int width = canvas.width();
+  // The age badge replaces the credit while the data is old.
+  ui::drawColumnTitle(canvas, 0, width, ui::kColumnTitleBaseline, title(language),
+                      context.note.empty() ? kAttribution : context.note, ui::TitleIcon::kCar,
+                      context.note_alert);
+  const Trip& trip = source_.trip();
+  if (trip.routes.empty()) return;
+  const Route& main = trip.routes[0];
+  const bool live = core::inWindow(source_.config().window, context.now_s);
+  const int left = step_ >= ui::SizeStep::kL ? kLeftL : kLeftM;
+
+  ui::drawText(canvas, f::kRobotoCondensedBold21, 0, kNameBaseline,
+               ui::fitTextEllipsis(f::kRobotoCondensedBold21, routeName(main, language), left - 4));
+  if (live) {
+    bigTime(canvas, kTimeBaseline, minutes(main.travel_s), language);
+    int arrival = kArrivalNoJamBaseline;
+    if (minutes(main.delay_s) > 0) {
+      badge(canvas, kJamBaseline, jamText(main.delay_s, language));
+      arrival = kArrivalBaseline;
+    }
+    ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, arrival,
+                 std::string(ui::text(language, ui::Text::kRouteArrival)) + " " +
+                     clock(trip.fetched_s + main.travel_s));
+  } else {
+    bigTime(canvas, kTimeBaseline, minutes(main.no_traffic_s), language);
+    ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, kArrivalNoJamBaseline,
+                 ui::text(language, ui::Text::kRouteNoTraffic));
+  }
+
+  const bool bottom = !live || trip.routes.size() > 1;
+  const int map_bottom = bottom ? kMapBottom : canvas.height();
+  drawMap(canvas, trip, live, left, kMapTop, width - left, map_bottom - kMapTop);
+
+  if (live && trip.routes.size() > 1) {
+    heading(canvas, width, ui::Text::kRouteAlternatives, language);
+    alternativeRows(canvas, trip, width, language);
+  } else if (!live) {
+    heading(canvas, width, ui::Text::kRouteWindow, language);
+    ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, kRowBaseline,
+                 nextUpdate(source_.config().window, context.now_s, language));
+  }
+}
+
+}  // namespace widgets::route

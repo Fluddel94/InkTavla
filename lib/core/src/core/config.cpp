@@ -71,16 +71,26 @@ bool readConfig(const char* json, size_t length, JsonDocument& doc, ConfigIssues
   return true;
 }
 
-bool stripSecrets(JsonObject root) {
-  JsonObject calendar = root["widgets"]["calendar"];
-  if (calendar.isNull()) return false;
+namespace {
+
+template <size_t N>
+bool removeKeys(JsonObject section, const char* const (&keys)[N]) {
+  if (section.isNull()) return false;
   bool removed = false;
-  for (const char* key : kCalendarSecretKeys) {
-    if (calendar[key].isUnbound()) continue;
-    calendar.remove(key);
+  for (const char* key : keys) {
+    if (section[key].isUnbound()) continue;
+    section.remove(key);
     removed = true;
   }
   return removed;
+}
+
+}  // namespace
+
+bool stripSecrets(JsonObject root) {
+  const bool calendar = removeKeys(root["widgets"]["calendar"], kCalendarSecretKeys);
+  const bool route = removeKeys(root["widgets"]["route"], kRouteSecretKeys);
+  return calendar || route;
 }
 
 std::string readString(JsonObjectConst obj, const char* key, const std::string& fallback,

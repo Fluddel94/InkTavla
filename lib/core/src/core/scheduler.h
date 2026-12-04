@@ -7,6 +7,25 @@
 
 namespace core {
 
+// Days and hours in which a task runs (local time, core/time.h), e.g.
+// Monday to Friday 6:00-9:30 for the route widget (R0, 2026-12-04). The
+// default covers the whole week.
+struct TimeWindow {
+  uint8_t days = 0x7F;    // bit 0 = Sunday .. bit 6 = Saturday
+  int16_t from_min = 0;   // minutes after midnight, inclusive
+  int16_t to_min = 1440;  // exclusive; from_min < to_min (no window over midnight)
+
+  bool always() const { return days == 0x7F && from_min <= 0 && to_min >= 1440; }
+};
+
+// True if the local time of wall_s lies in the window. Always true without a
+// valid wall clock (before NTP), so a task never waits for the clock.
+bool inWindow(const TimeWindow& window, int64_t wall_s);
+
+// Earliest time >= wall_s in the window (wall_s itself if it is inside), in
+// Unix seconds; wall_s if the window has no day or no valid wall clock.
+int64_t nextInWindow(const TimeWindow& window, int64_t wall_s);
+
 // When a task (e.g. a widget's data fetch) needs to run.
 struct Schedule {
   // Regular interval in seconds (> 0).
@@ -27,6 +46,12 @@ struct Schedule {
   // chosen once per start (DisplayController::addContent), so not all
   // devices ask a service in the same second. Only with offset_s >= 0.
   uint32_t spread_s = 0;
+  // Regular slots only inside this window: a slot outside moves to the next
+  // start of the window (plus the seconds of offset_s within the minute, so
+  // the spread is kept). A task added or requested now (start, KEY1) still
+  // runs at once, also outside; a failure outside is not retried before the
+  // window opens.
+  TimeWindow window;
 };
 
 // Due-based scheduler.

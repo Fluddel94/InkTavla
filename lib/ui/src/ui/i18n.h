@@ -63,6 +63,24 @@ enum class Text {
   kWifiCheckPassword,      // footer: check the password, set up again over USB
   kSetUpOnSettingsPage,    // column without settings: where to set it up
   kCheckOnSettingsPage,    // column with a wrong setting: where to check it
+  // Drive time widget (widgets/route, 2026-12-04).
+  kTitleDriveTime,      // column title: "Fahrzeit"
+  kRouteAlternatives,   // heading of the other routes: "Alternativen"
+  kRouteJam,            // jam within the travel time: "Stau:" (+ " 6min")
+  kRouteArrival,        // before the arrival time: "an"
+  kRouteNoTraffic,      // outside the window, travel time with free roads: "ohne Verkehr"
+  kRouteNextUpdate,     // outside the window: "Nächste Abfrage"
+  kRouteWindow,         // heading outside the window: "Zeitfenster"
+  kRouteKeyMissing,     // no TomTom key
+  kRouteKeyHow,         // where to enter it (over USB until the settings page has it)
+  kRouteCheckKey,       // key rejected
+  kRouteQuota,          // TomTom requests used up
+  kRoutePlacesMissing,  // start or goal missing
+  kRouteNoRoute,        // TomTom found no route
+  kSideEast,            // side of a route: "Ost"
+  kSideNorth,
+  kSideWest,
+  kSideSouth,
 };
 
 const char* text(Language language, Text id);

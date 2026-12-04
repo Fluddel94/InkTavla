@@ -472,7 +472,7 @@ void test_layout_follows_the_widgets() {
 void test_settings_page_gets_the_layouts() {
   JsonDocument doc;
   deserializeJson(doc, "{" + widgets::settingsLayoutJson() + "}");
-  TEST_ASSERT_EQUAL_size_t(3, doc["widgets"].size());
+  TEST_ASSERT_EQUAL_size_t(4, doc["widgets"].size());
   TEST_ASSERT_EQUAL_STRING("mvg", doc["widgets"][0]["id"]);
   TEST_ASSERT_EQUAL_STRING("M", doc["widgets"][0]["min"]);
   TEST_ASSERT_TRUE(doc["widgets"][0]["band"].as<bool>());
@@ -480,6 +480,9 @@ void test_settings_page_gets_the_layouts() {
   TEST_ASSERT_TRUE(doc["widgets"][1]["band_alone"].as<bool>());  // the weather
   TEST_ASSERT_EQUAL_STRING("S", doc["widgets"][2]["min"]);
   TEST_ASSERT_TRUE(doc["widgets"][2]["band"].as<bool>());
+  TEST_ASSERT_EQUAL_STRING("route", doc["widgets"][3]["id"]);  // drive time, 2026-12-04
+  TEST_ASSERT_EQUAL_STRING("M", doc["widgets"][3]["min"]);
+  TEST_ASSERT_FALSE(doc["widgets"][3]["band"].as<bool>());
   TEST_ASSERT_EQUAL_size_t(2, doc["layouts"].size());
   TEST_ASSERT_EQUAL_size_t(3, doc["layouts"][0]["steps"].size());
   TEST_ASSERT_EQUAL_STRING("M", doc["layouts"][0]["steps"][0]);

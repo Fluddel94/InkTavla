@@ -57,6 +57,7 @@ that width:
 | `mvg` | M (280 px) |
 | `weather` | S (214 px) |
 | `calendar` | S (214 px) |
+| `route` | M (280 px) |
 
 A widget in a column that is too narrow for it - a second one that needs M
 in band + 3 - is reported (`layout.slots: widget "mvg" does not fit slot 3
@@ -173,7 +174,8 @@ have a nice Tuesday."); at night only "Ruhige Nacht." ("Have a good
 night."). Parts of sources without fresh data are left
 out. The band reads the weather section (`widgets.weather`) even if the
 weather column is not on the screen, the departures and the calendar only
-if they are on the screen. Every widget has a switch `band` in its section
+if they are on the screen (the drive time has nothing for the band yet).
+Every widget with a part in the band has a switch `band` in its section
 that takes its part out of the sentence: `widgets.weather.band: false`
 leaves out the weather sentence (the picture stays), `widgets.mvg.band:
 false` the cancellation, `widgets.calendar.band: false` the event. The notes on failed updates do not depend on it. Without a

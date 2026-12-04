@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/scheduler.h"
+#include "core/time.h"
 
 using core::Schedule;
 using core::Scheduler;
@@ -26,7 +27,7 @@ Schedule everyMinuteAtSecond1() {
 
 }  // namespace
 
-void setUp() {}
+void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
 void tearDown() {}
 
 void test_new_tasks_are_due_immediately_in_order() {
@@ -70,7 +71,7 @@ void test_aligned_task_success_exactly_on_slot_goes_to_next_slot() {
 void test_aligned_task_without_wall_clock_uses_plain_interval() {
   Scheduler s;
   const auto id = s.add(everyMinuteAtSecond1());
-  s.markSuccess(id, 0, 0);  // no NTP time yet
+  s.markSuccess(id, 0, 0);  // without clock: plain interval  // no NTP time yet
   TEST_ASSERT_TRUE(s.msUntilNextDue(0) == 60000);
   s.markSuccess(id, 0, 1000);  // implausible time (1970)
   TEST_ASSERT_TRUE(s.msUntilNextDue(0) == 60000);
@@ -153,6 +154,95 @@ void test_empty_scheduler_and_invalid_ids() {
   TEST_ASSERT_FALSE(s.hasSucceeded(7));
 }
 
+// --- Time window (R0, 2026-12-04) -------------------------------------------
+// kWall = Monday 2026-10-19 22:00 CEST. Window Monday to Friday 6:00-9:30.
+namespace {
+
+core::TimeWindow commuteWindow() {
+  core::TimeWindow w;
+  w.days = 0x3E;  // Monday .. Friday
+  w.from_min = 6 * 60;
+  w.to_min = 9 * 60 + 30;
+  return w;
+}
+
+Schedule every2MinutesInWindow(int32_t offset) {
+  Schedule s;
+  s.interval_s = 120;
+  s.offset_s = offset;
+  s.window = commuteWindow();
+  return s;
+}
+
+constexpr int64_t kTuesday0600 = 1792468800;  // 2026-10-20 04:00 UTC
+constexpr int64_t kHour = 3600;
+
+}  // namespace
+
+void test_window_contains_local_time() {
+  const core::TimeWindow w = commuteWindow();
+  TEST_ASSERT_FALSE(core::inWindow(w, kWall));                               // Monday 22:00
+  TEST_ASSERT_TRUE(core::inWindow(w, kTuesday0600));                         // Tuesday 6:00
+  TEST_ASSERT_TRUE(core::inWindow(w, kTuesday0600 + 3 * kHour + 29 * 60));   // 9:29
+  TEST_ASSERT_FALSE(core::inWindow(w, kTuesday0600 + 3 * kHour + 30 * 60));  // 9:30
+  TEST_ASSERT_FALSE(core::inWindow(w, kTuesday0600 - 60));                   // 5:59
+  TEST_ASSERT_TRUE(core::inWindow(w, 0));                                    // no clock yet
+  TEST_ASSERT_TRUE(core::inWindow(core::TimeWindow{}, kWall));               // always
+}
+
+void test_next_in_window_jumps_to_next_opening() {
+  const core::TimeWindow w = commuteWindow();
+  TEST_ASSERT_EQUAL_INT64(kTuesday0600, core::nextInWindow(w, kWall));
+  TEST_ASSERT_EQUAL_INT64(kTuesday0600 + 600, core::nextInWindow(w, kTuesday0600 + 600));
+  // Friday 9:30 -> Monday 6:00 (Friday 2026-10-23, Monday 2026-10-26 after
+  // the change to winter time on Sunday: 6:00 CET = 5:00 UTC).
+  const int64_t friday_0930 = kTuesday0600 + 3 * 24 * kHour + 3 * kHour + 30 * 60;
+  const int64_t monday_0600 = 1792990800;  // 2026-10-26 05:00 UTC
+  TEST_ASSERT_EQUAL_INT64(monday_0600, core::nextInWindow(w, friday_0930));
+  core::TimeWindow none;
+  none.days = 0;
+  TEST_ASSERT_EQUAL_INT64(kWall, core::nextInWindow(none, kWall));
+}
+
+void test_slot_outside_window_moves_to_opening_with_spread() {
+  Scheduler s;
+  const auto id = s.add(every2MinutesInWindow(37));
+  s.markSuccess(id, 0, kWall);  // Monday 22:00: next is Tuesday 6:00:37
+  TEST_ASSERT_EQUAL_INT64((kTuesday0600 + 37 - kWall) * 1000, s.msUntilNextDue(0));
+  // Inside the window every 2 minutes.
+  const int64_t now = (kTuesday0600 + 37 - kWall) * 1000;
+  s.markSuccess(id, now, kTuesday0600 + 37);
+  TEST_ASSERT_EQUAL_INT64(120000, s.msUntilNextDue(now));
+}
+
+void test_last_slot_of_window_then_next_day() {
+  Scheduler s;
+  const auto id = s.add(every2MinutesInWindow(0));
+  const int64_t at_0928 = kTuesday0600 + 3 * kHour + 28 * 60;
+  s.markSuccess(id, 0, at_0928);  // 9:30 is outside: Wednesday 6:00
+  TEST_ASSERT_EQUAL_INT64((kTuesday0600 + 24 * kHour - at_0928) * 1000, s.msUntilNextDue(0));
+}
+
+void test_failure_outside_window_waits_for_opening() {
+  Scheduler s;
+  const auto id = s.add(every2MinutesInWindow(0));
+  s.markFailure(id, 0, kWall);  // fetch at the start, at night
+  TEST_ASSERT_EQUAL_INT64((kTuesday0600 - kWall) * 1000, s.msUntilNextDue(0));
+  // Inside the window the normal retry.
+  s.markFailure(id, 0, kTuesday0600 + 60);
+  TEST_ASSERT_EQUAL_INT64(10000, s.msUntilNextDue(0));
+}
+
+void test_plain_interval_respects_window() {
+  Schedule sch = every2MinutesInWindow(-1);
+  Scheduler s;
+  const auto id = s.add(sch);
+  s.markSuccess(id, 0, kWall);
+  TEST_ASSERT_EQUAL_INT64((kTuesday0600 - kWall) * 1000, s.msUntilNextDue(0));
+  s.markSuccess(id, 0, 0);  // without clock: plain interval
+  TEST_ASSERT_EQUAL_INT64(120000, s.msUntilNextDue(0));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_new_tasks_are_due_immediately_in_order);
@@ -167,5 +257,11 @@ int main() {
   RUN_TEST(test_next_due_is_the_earliest_task);
   RUN_TEST(test_age_of_last_success);
   RUN_TEST(test_empty_scheduler_and_invalid_ids);
+  RUN_TEST(test_window_contains_local_time);
+  RUN_TEST(test_next_in_window_jumps_to_next_opening);
+  RUN_TEST(test_slot_outside_window_moves_to_opening_with_spread);
+  RUN_TEST(test_last_slot_of_window_then_next_day);
+  RUN_TEST(test_failure_outside_window_waits_for_opening);
+  RUN_TEST(test_plain_interval_respects_window);
   return UNITY_END();
 }

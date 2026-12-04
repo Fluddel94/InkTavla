@@ -8,6 +8,8 @@
 #include "widgets/calendar/column_view.h"
 #include "widgets/calendar/config.h"
 #include "widgets/mvg/column_view.h"
+#include "widgets/route/column_view.h"
+#include "widgets/route/config.h"
 #include "widgets/weather/column_view.h"
 
 #if defined(ARDUINO)
@@ -20,6 +22,7 @@
 #include "widgets/calendar/api.h"
 #include "widgets/mvg/api.h"
 #include "widgets/mvg/setup.h"
+#include "widgets/route/api.h"
 #include "widgets/weather/api.h"
 #include "widgets/weather/setup.h"
 #endif
@@ -49,6 +52,13 @@ std::unique_ptr<DataSource> createCalendar(JsonObjectConst root, const Services&
   return std::make_unique<calendar::CalendarSource>(*services.calendar, std::move(config));
 }
 
+std::unique_ptr<DataSource> createRoute(JsonObjectConst root, const Services& services,
+                                        core::ConfigIssues& issues) {
+  route::Config config = route::parseConfig(core::widgetSection(root, "route"), issues);
+  if (services.route == nullptr) return nullptr;
+  return std::make_unique<route::RouteSource>(std::move(config), *services.route);
+}
+
 }  // namespace
 
 const std::vector<WidgetType>& widgetTypes() {
@@ -68,6 +78,13 @@ const std::vector<WidgetType>& widgetTypes() {
        [](const DataSource& s, ui::SizeStep step) -> std::unique_ptr<View> {
          const auto& source = static_cast<const calendar::CalendarSource&>(s);
          return std::make_unique<calendar::AgendaColumnView>(source, step);
+       }},
+      // Drive time by car with TomTom (2026-12-04); the band follows later
+      // (R4).
+      {"route", ui::SizeStep::kM, false, false, createRoute,
+       [](const DataSource& s, ui::SizeStep step) -> std::unique_ptr<View> {
+         const auto& source = static_cast<const route::RouteSource&>(s);
+         return std::make_unique<route::DriveTimeColumnView>(source, step);
        }},
   };
   return types;
@@ -265,15 +282,18 @@ Services deviceServices() {
   static mvg::ApiSource mvg_api;
   static weather::ApiSource weather_api;
   static calendar::ApiSource calendar_api;
+  static route::ApiSource route_api;
   static bool started = false;
   if (!started) {
     calendar_api.begin();  // before the sources ask whether it is set up
+    route_api.begin();
     started = true;
   }
   Services s;
   s.mvg = &mvg_api;
   s.weather = &weather_api;
   s.calendar = &calendar_api;
+  s.route = &route_api;
   return s;
 }
 #endif

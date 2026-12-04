@@ -4,6 +4,43 @@
 
 namespace core {
 
+namespace {
+
+bool dayIn(const TimeWindow& w, int weekday) { return (w.days >> weekday) & 1; }
+
+}  // namespace
+
+bool inWindow(const TimeWindow& window, int64_t wall_s) {
+  if (window.always() || !isValidUnixTime(wall_s)) return true;
+  LocalTime t;
+  if (!toLocalTime(wall_s, t)) return true;
+  const int minute = t.hour * 60 + t.minute;
+  return dayIn(window, t.weekday) && minute >= window.from_min && minute < window.to_min;
+}
+
+int64_t nextInWindow(const TimeWindow& window, int64_t wall_s) {
+  if (window.always() || !isValidUnixTime(wall_s) || (window.days & 0x7F) == 0 ||
+      window.from_min >= window.to_min) {
+    return wall_s;
+  }
+  int64_t t_s = wall_s;
+  // Each step jumps to the next start of the window (today or the next day);
+  // a week has at most 8 such steps, a few more cover daylight saving.
+  for (int step = 0; step < 16; step++) {
+    LocalTime t;
+    if (!toLocalTime(t_s, t)) return wall_s;
+    const int minute = t.hour * 60 + t.minute;
+    if (dayIn(window, t.weekday) && minute >= window.from_min && minute < window.to_min) {
+      return t_s;
+    }
+    int64_t ahead_min = (dayIn(window, t.weekday) && minute < window.from_min)
+                            ? window.from_min - minute
+                            : 1440 - minute + window.from_min;
+    t_s += ahead_min * 60 - t.second;
+  }
+  return wall_s;
+}
+
 Scheduler::TaskId Scheduler::add(const Schedule& schedule) {
   Task task;
   task.schedule = schedule;
@@ -26,13 +63,22 @@ std::vector<Scheduler::TaskId> Scheduler::due(int64_t now_ms) const {
 
 int64_t Scheduler::nextSlotMs(const Task& task, int64_t now_ms, int64_t wall_s) const {
   const int64_t interval = task.schedule.interval_s;
-  if (task.schedule.offset_s < 0 || wall_s < kMinValidWallTime) {
-    return now_ms + interval * 1000;
+  if (wall_s < kMinValidWallTime) return now_ms + interval * 1000;
+  if (task.schedule.offset_s < 0) {
+    const TimeWindow& window = task.schedule.window;
+    const int64_t slot = wall_s + interval;
+    const int64_t open = window.always() ? slot : nextInWindow(window, slot);
+    return now_ms + (open - wall_s) * 1000;
   }
   // Next wall-clock slot strictly after wall_s. wall_s is truncated to whole
   // seconds, so the computed delay errs on the late side, never early.
   const int64_t offset = task.schedule.offset_s;
-  const int64_t slot = ((wall_s - offset) / interval + 1) * interval + offset;
+  int64_t slot = ((wall_s - offset) / interval + 1) * interval + offset;
+  const TimeWindow& window = task.schedule.window;
+  if (!window.always()) {
+    const int64_t open = nextInWindow(window, slot);
+    if (open != slot) slot = open + offset % 60;
+  }
   return now_ms + (slot - wall_s) * 1000;
 }
 
@@ -51,8 +97,15 @@ void Scheduler::markFailure(TaskId id, int64_t now_ms, int64_t wall_s) {
   Task& t = tasks_[id];
   t.failures++;
   t.due_now = false;
+  const int64_t next_slot = nextSlotMs(t, now_ms, wall_s);
+  // Outside the window (a fetch at the start or on KEY1) no retries: the
+  // next try is the opening of the window.
+  if (!inWindow(t.schedule.window, wall_s + t.schedule.retry_s)) {
+    t.next_due_ms = next_slot;
+    return;
+  }
   const int64_t retry = now_ms + static_cast<int64_t>(t.schedule.retry_s) * 1000;
-  t.next_due_ms = std::min(retry, nextSlotMs(t, now_ms, wall_s));
+  t.next_due_ms = std::min(retry, next_slot);
 }
 
 void Scheduler::requestNow(TaskId id) {

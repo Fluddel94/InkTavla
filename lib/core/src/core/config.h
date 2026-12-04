@@ -52,8 +52,11 @@ bool readConfig(const char* json, size_t length, JsonDocument& doc, ConfigIssues
 // Keys under widgets.calendar that would hold the calendar address. It is a
 // secret (core/secrets.h) and never belongs in the file.
 inline constexpr const char* kCalendarSecretKeys[] = {"url", "ical", "ical_url", "address"};
+// Keys under widgets.route that would hold the TomTom key (secret
+// "tomtom_key", 2026-12-04).
+inline constexpr const char* kRouteSecretKeys[] = {"key", "api_key", "tomtom_key"};
 
-// Removes the keys above from a parsed configuration, so a secret in an
+// Removes the keys above (both lists) from a parsed configuration, so a secret in an
 // imported or hand-written file is never stored or read back (settings
 // page, backup, INKTAVLA CONFIG GET). True if something was removed.
 bool stripSecrets(JsonObject root);

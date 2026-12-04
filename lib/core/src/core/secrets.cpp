@@ -8,7 +8,7 @@ namespace core {
 
 namespace {
 
-constexpr const char* kKnown[] = {kSecretCalendarUrl};
+constexpr const char* kKnown[] = {kSecretCalendarUrl, kSecretTomtomKey};
 
 bool startsWithNoCase(std::string_view text, std::string_view prefix) {
   if (text.size() < prefix.size()) return false;

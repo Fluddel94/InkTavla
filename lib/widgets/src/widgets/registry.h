@@ -19,6 +19,7 @@
 #include "ui/layout.h"
 #include "widgets/calendar/widget.h"
 #include "widgets/mvg/widget.h"
+#include "widgets/route/widget.h"
 #include "widgets/weather/widget.h"
 #include "widgets/widget.h"
 
@@ -31,6 +32,7 @@ struct Services {
   mvg::Source* mvg = nullptr;
   weather::Source* weather = nullptr;
   calendar::Source* calendar = nullptr;
+  route::Source* route = nullptr;
 };
 
 #if defined(ARDUINO)

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- New widget **TomTom Fahrzeit** (drive time, ID `route`): the travel time
+  by car from a start to a goal with the traffic of now, TomTom's suggested
+  route with its name, jam and arrival on a small map, and up to two
+  alternatives. Needs an own free TomTom key, stored over USB with
+  `tools/inktavla_config.py tomtom-key` (never in the configuration file);
+  updates every 2 minutes in a time window (default Monday to Friday
+  6:00–9:30) or every 3 minutes all day. See `docs/widgets/route.md`. The
+  settings page lists it already; its own page follows.
 - The case is on MakerWorld, with print profiles for Bambu Lab printers;
   the README, `docs/case.md` and `case/README.md` link to it.
 

@@ -138,6 +138,41 @@ const char* text(Language language, Text id) {
     case Text::kCheckOnSettingsPage:
       return de ? "Auf der Einstellungsseite prüfen (Taste 3)"
                 : "Check on the settings page (button 3)";
+    case Text::kTitleDriveTime:
+      return de ? "Fahrzeit" : "Drive time";
+    case Text::kRouteAlternatives:
+      return de ? "Alternativen" : "Alternatives";
+    case Text::kRouteJam:
+      return de ? "Stau:" : "Jam:";
+    case Text::kRouteArrival:
+      return de ? "an" : "arr.";
+    case Text::kRouteNoTraffic:
+      return de ? "ohne Verkehr" : "no traffic";
+    case Text::kRouteNextUpdate:
+      return de ? "Nächste Abfrage" : "Next update";
+    case Text::kRouteWindow:
+      return de ? "Zeitfenster" : "Time window";
+    case Text::kRouteKeyMissing:
+      return de ? "TomTom-Schlüssel fehlt" : "TomTom key missing";
+    case Text::kRouteKeyHow:
+      return de ? "Per USB: inktavla_config.py tomtom-key"
+                : "Over USB: inktavla_config.py tomtom-key";
+    case Text::kRouteCheckKey:
+      return de ? "TomTom-Schlüssel prüfen" : "Check the TomTom key";
+    case Text::kRouteQuota:
+      return de ? "TomTom-Kontingent aufgebraucht" : "TomTom quota used up";
+    case Text::kRoutePlacesMissing:
+      return de ? "Start und Ziel fehlen" : "Start and goal missing";
+    case Text::kRouteNoRoute:
+      return de ? "Keine Route gefunden" : "No route found";
+    case Text::kSideEast:
+      return de ? "Ost" : "East";
+    case Text::kSideNorth:
+      return de ? "Nord" : "North";
+    case Text::kSideWest:
+      return de ? "West" : "West";
+    case Text::kSideSouth:
+      return de ? "Süd" : "South";
   }
   return "";
 }

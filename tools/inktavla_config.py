@@ -10,6 +10,7 @@ close the serial monitor first (only one program can use the port).
     python tools/inktavla_config.py log inktavla-log.txt --port COM5
     python tools/inktavla_config.py calendar-url --port COM5
     python tools/inktavla_config.py calendar-url --clear --port COM5
+    python tools/inktavla_config.py tomtom-key --port COM5
 
 "put" checks the file, sends it and shows the problems the device found in
 it (e.g. an invalid station ID). The device saves the file only if it is
@@ -22,6 +23,8 @@ no addresses, Wi-Fi names or calendar titles.
 "calendar-url" asks for the private iCal address of the calendar (the
 input is not shown) and stores it in the device's protected storage, not in
 the configuration file; it can be replaced or cleared, but never read back.
+"tomtom-key" does the same for the own TomTom API key of the drive time
+widget ("TomTom Fahrzeit").
 
 Requires pyserial (pip install -r tools/requirements.txt). The protocol is
 described in lib/core/src/core/config_command.h.
@@ -195,15 +198,31 @@ def read_calendar_url():
     return value
 
 
-def command_calendar_url(link, clear, value):
+def read_tomtom_key():
+    """Asks for the TomTom key without showing it; None if invalid."""
+    print("Your own TomTom API key (input is hidden).")
+    print("developer.tomtom.com -> Dashboard -> Keys; allow Routing API and Search API.")
+    value = getpass.getpass("Key: ").strip()
+    if not value or any(c <= " " or c > "~" for c in value) or len(value) > MAX_SECRET_BYTES:
+        print("The key must be printable ASCII without spaces, "
+              f"at most {MAX_SECRET_BYTES} characters")
+        return None
+    return value
+
+
+def command_secret(link, name, clear, value):
     if clear:
-        link.write(b"\n" + PREFIX + b"SECRET CLEAR calendar_url\n")
+        link.write(b"\n" + PREFIX + f"SECRET CLEAR {name}\n".encode())
     else:
         data = value.encode("ascii")
-        header = f"SECRET SET calendar_url {len(data)} {zlib.crc32(data):08x}\n".encode()
+        header = f"SECRET SET {name} {len(data)} {zlib.crc32(data):08x}\n".encode()
         link.write(b"\n" + PREFIX + header + data)
     link.flush()
     return wait_ok(link)
+
+
+def command_calendar_url(link, clear, value):
+    return command_secret(link, "calendar_url", clear, value)
 
 
 def command_info(link):
@@ -276,11 +295,11 @@ def write_log(lines, path):
 
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=["put", "get", "info", "log", "calendar-url"])
+    parser.add_argument("command", choices=["put", "get", "info", "log", "calendar-url", "tomtom-key"])
     parser.add_argument("file", nargs="?",
                         help="configuration file (put: required), or the file for the log")
     parser.add_argument("--clear", action="store_true",
-                        help="calendar-url: remove the stored address")
+                        help="calendar-url, tomtom-key: remove the stored secret")
     parser.add_argument("--port", required=True, help="serial port, e.g. COM5 or /dev/ttyACM0")
     parser.add_argument("--baud", type=int, default=115200)
     args = parser.parse_args(argv)
@@ -293,11 +312,17 @@ def main(argv):
         url = read_calendar_url()
         if url is None:
             return 1
+    if args.command == "tomtom-key" and not args.clear:
+        url = read_tomtom_key()
+        if url is None:
+            return 1
 
     link = open_port(args.port, args.baud)
     try:
         if args.command == "calendar-url":
             return command_calendar_url(link, args.clear, url)
+        if args.command == "tomtom-key":
+            return command_secret(link, "tomtom_key", args.clear, url)
         if args.command == "put":
             return command_put(link, args.file)
         if args.command == "get":
