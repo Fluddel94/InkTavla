@@ -169,7 +169,7 @@ bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
     e.period_successes++;
     e.period_ms += r.last_duration_ms;
     e.period_max_ms = std::max(e.period_max_ms, r.last_duration_ms);
-    if (r.last_duration_ms >= kSlowFetchMs) {
+    if (r.last_duration_ms >= e.content->slowFetchMs()) {
       logInfo(name, "slow fetch: %s", secondsText(r.last_duration_ms).c_str());
     }
     if (r.failures_in_row > 0) {

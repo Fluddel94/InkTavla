@@ -271,6 +271,7 @@ void test_config_defaults() {
   TEST_ASSERT_EQUAL_HEX8(0x3E, c.window.days);
   TEST_ASSERT_EQUAL(360, c.window.from_min);
   TEST_ASSERT_EQUAL(570, c.window.to_min);
+  TEST_ASSERT_FALSE(c.north_up);
   TEST_ASSERT_EQUAL_UINT32(120, route::intervalSeconds(c.window));
 }
 
@@ -279,9 +280,11 @@ void test_config_full() {
   const auto issues = parse(
       R"({"from":{"name":"Zuhause","latitude":48.1,"longitude":11.5},
           "to":{"name":"Arbeit","latitude":48.2,"longitude":11.6},
-          "alternatives":1,"window":{"days":"sat-sun","from":"08:15","to":"12:00"}})",
+          "alternatives":1,"window":{"days":"sat-sun","from":"08:15","to":"12:00"},
+          "north_up":true})",
       c);
   TEST_ASSERT_TRUE(issues.empty());
+  TEST_ASSERT_TRUE(c.north_up);
   TEST_ASSERT_TRUE(c.from.set && c.to.set);
   TEST_ASSERT_EQUAL_STRING("Arbeit", c.to.name.c_str());
   TEST_ASSERT_EQUAL(1, c.alternatives);
@@ -454,6 +457,35 @@ void test_answer_without_route() {
 
 // --- Source ------------------------------------------------------------------------------
 
+// The fetch (up to ~10 s) lies in seconds 46-59 for every spread, also
+// at the opening of the window, so it never meets the departures (seconds
+// 20-45; Befund 2026-12-05).
+void test_source_fetches_in_seconds_46_to_59() {
+  FakeApi api;
+  route::Config always = placesSet();
+  always.window.days = 0x7F;
+  always.window.from_min = 0;
+  always.window.to_min = 1440;
+  for (const route::Config& config : {placesSet(), always}) {
+    route::RouteSource source(config, api);
+    const core::Schedule base = source.schedule();
+    TEST_ASSERT_EQUAL_INT32(46, base.offset_s);
+    TEST_ASSERT_EQUAL_UINT32(13, base.spread_s);
+    for (uint32_t r = 0; r <= base.spread_s; r++) {
+      core::Schedule s = base;
+      s.offset_s += static_cast<int32_t>(r);
+      core::Scheduler scheduler;
+      const core::Scheduler::TaskId id = scheduler.add(s);
+      for (const int64_t wall : {kMorning, kMorning + 77, kEvening}) {
+        scheduler.markSuccess(id, 0, wall);
+        const int64_t slot = wall + scheduler.msUntilNextDue(0) / 1000;
+        TEST_ASSERT_TRUE(slot > wall);
+        TEST_ASSERT_EQUAL_INT64(46 + r, slot % 60);
+      }
+    }
+  }
+}
+
 void test_source_schedule_setup_and_errors() {
   FakeApi api;
   route::RouteSource source(placesSet(), api);
@@ -515,6 +547,16 @@ void test_view_free_road_one_alternative_long_name_english() {
   route::RouteSource source(c, api);
   source.fetch(kMorning);
   drawColumns(source, kMorning + 60, ui::Language::kEnglish, "route_columns_free_en");
+}
+
+// "North up": the map is not turned (the default routes lead north-east).
+void test_view_north_up() {
+  FakeApi api;
+  route::Config c = placesSet();
+  c.north_up = true;
+  route::RouteSource source(c, api);
+  source.fetch(kMorning);
+  drawColumns(source, kMorning + 60, ui::Language::kGerman, "route_columns_north_up");
 }
 
 void test_view_without_alternatives_and_stale() {
@@ -649,10 +691,12 @@ int main() {
   RUN_TEST(test_same_corridor_twice_is_dropped);
   RUN_TEST(test_route_keeps_its_name);
   RUN_TEST(test_answer_without_route);
+  RUN_TEST(test_source_fetches_in_seconds_46_to_59);
   RUN_TEST(test_source_schedule_setup_and_errors);
   RUN_TEST(test_jam_text);
   RUN_TEST(test_view_morning);
   RUN_TEST(test_view_free_road_one_alternative_long_name_english);
+  RUN_TEST(test_view_north_up);
   RUN_TEST(test_view_without_alternatives_and_stale);
   RUN_TEST(test_view_outside_window);
   RUN_TEST(test_place_search);

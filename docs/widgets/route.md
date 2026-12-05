@@ -33,7 +33,8 @@ On the [settings page](../settings-page.md), page **TomTom Fahrzeit** /
    it is only shown on the page. Under **Erweitert** / **Advanced** the
    coordinates can be typed in by hand.
 3. **Alternatives:** none, 1 or 2 besides TomTom's suggestion (one request
-   either way).
+   either way). **Karte** / **Map:** the switch **Norden oben** / **North
+   up** (see the map below).
 4. **Route testen** / **Test route** requests the route once with the
    entries as they are (also before saving) and shows it like the column:
    name, travel time, jam, arrival, the map and the alternatives, with the
@@ -69,7 +70,11 @@ removes it) and send a configuration file with the settings below
   it is TomTom's estimate with the traffic of now. Without a jam the badge
   is left out. Then the arrival ("an 8:26") if you left now.
 - **Map:** turned so that the start (ring) is on the left and the goal
-  (square) on the right; north is not up. The suggested route is a thick
+  (square) on the right; north is not up. With **Norden oben** / **North
+  up** (`north_up`) north is at the top like on a paper map instead; a way
+  that leads mostly north or south then gives a narrow, smaller map. The
+  map begins 7 px right of the longest text on the left, so it grows when
+  the texts are short. The suggested route is a thick
   line, jams with at least 2 minutes of delay are a thick bar on it: filled
   for a jam, outlined for slow traffic. Road works and other reports without
   a delay are not shown. The alternatives are dotted, with a numbered mark.
@@ -131,11 +136,14 @@ now. A detour that TomTom takes around a jam is seen on the map only.
 |---|---|---|---|
 | `from`, `to` | object | none | Start and goal: `latitude` (−90 to 90), `longitude` (−180 to 180) in decimal degrees and an optional `name` (≤ 32 bytes, for the settings page). Both are needed. |
 | `alternatives` | 0 to 2 | `2` | How many alternatives besides TomTom's suggestion. |
+| `north_up` | `true`, `false` | `false` | Map with north at the top instead of turned so that the start is on the left and the goal on the right. On the settings page: **Norden oben** / **North up**. Only `true` is saved. |
 | `band` | `true`, `false` | `true` | Mention a jam in the sentence of the band (see [above](#in-the-band)). On the settings page: the switch at the top of the page *TomTom Fahrzeit* ("Stau im Satz des Bands nennen"). Only `false` is saved. |
 | `window` | object or `"always"` | Mon–Fri 06:00–09:30 | When the routes are updated: `days` (`"daily"`, a day like `"sat"` or a range like `"mon-fri"`, also `"sat-sun"`), `from` and `to` (`"HH:MM"`, `to` up to `"24:00"`, `from` before `to`). `"always"`: the whole week. |
 
 The routes are updated **every 2 minutes** in the window, **every 3
-minutes** if the window is always or longer than 20 hours a day. After a
+minutes** if the window is always or longer than 20 hours a day, at a
+second between 46 and 59 (chosen at random at each start), so the update
+(up to about 10 s) never meets the departures (seconds 20–45). After a
 start and with button 1 they are fetched at once, also outside the window.
 
 ## Data source and limits

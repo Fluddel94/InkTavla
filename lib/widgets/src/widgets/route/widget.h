@@ -49,12 +49,16 @@ class RouteSource : public DataSource {
 
   bool fetches() const override { return true; }
   // Every 2 minutes in the window (3 if it is (nearly) the whole day), at a
-  // random second (spread), retries after a minute.
+  // random second 46-59 (spread; the departures fetch in seconds 20-45),
+  // retries after a minute.
   core::Schedule schedule() const override;
   bool isSetUp() const override { return api_.configured() && config_.from.set && config_.to.set; }
   bool fetch(int64_t wall_s) override;
   // New times are shown with the next minute, like the departures.
   bool drawsAtOnce() const override { return false; }
+  // The answer (85-100 KB over HTTPS) takes 5-10 s: "slow fetch" only above.
+  int64_t slowFetchMs() const override { return kSlowFetchMs; }
+  static constexpr int64_t kSlowFetchMs = 15000;
 
   const Config& config() const { return config_; }
   const Trip& trip() const { return trip_; }

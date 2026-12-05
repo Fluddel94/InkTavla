@@ -78,7 +78,10 @@ class SlowContent : public core::Content {
   }
   const char* logName() const override { return "test"; }
 
+  int64_t slowFetchMs() const override { return slow_ms; }
+
   int64_t duration_ms = 5000;
+  int64_t slow_ms = core::Content::kDefaultSlowFetchMs;
   std::vector<int64_t> started_ms;
   std::vector<size_t> frames_before;  // frames drawn before each fetch
 
@@ -661,7 +664,7 @@ void test_controller_logs_a_slow_fetch() {
   FakeRenderer renderer;
   core::DisplayController c(clock, display, renderer, 60);
   SlowContent slow(clock, renderer.states);
-  slow.duration_ms = core::DisplayController::kSlowFetchMs + 200;
+  slow.duration_ms = core::Content::kDefaultSlowFetchMs + 200;
   c.addContent(slow);
   const uint32_t seq = lastSeq();
   c.setNetworkConnected(true);
@@ -669,6 +672,32 @@ void test_controller_logs_a_slow_fetch() {
   const std::vector<std::string> info = logged(seq);
   TEST_ASSERT_EQUAL(1, info.size());
   TEST_ASSERT_EQUAL_STRING("slow fetch: 5.2 s", info[0].c_str());
+}
+
+// A source with its own threshold (the drive time: 15 s) is logged only
+// above it.
+void test_controller_slow_fetch_threshold_per_source() {
+  FakeClock clock;
+  hal::PngDisplay display(16, 8);
+  FakeRenderer renderer;
+  core::DisplayController c(clock, display, renderer, 60);
+  SlowContent slow(clock, renderer.states);
+  slow.slow_ms = 15000;
+  slow.duration_ms = 9000;
+  c.addContent(slow);
+  uint32_t seq = lastSeq();
+  c.setNetworkConnected(true);
+  c.step();
+  TEST_ASSERT_EQUAL(1, slow.started_ms.size());
+  TEST_ASSERT_EQUAL(0, logged(seq).size());
+  slow.duration_ms = 15200;
+  seq = lastSeq();
+  c.requestUpdate();
+  c.step();
+  TEST_ASSERT_EQUAL(2, slow.started_ms.size());
+  const std::vector<std::string> info = logged(seq);
+  TEST_ASSERT_EQUAL(1, info.size());
+  TEST_ASSERT_EQUAL_STRING("slow fetch: 15.2 s", info[0].c_str());
 }
 
 // Before the first connection since the start nothing is fetched: no
@@ -774,6 +803,7 @@ int main() {
   RUN_TEST(test_controller_stops_a_slow_fetch_for_a_button);
   RUN_TEST(test_controller_starts_no_fetch_while_a_press_waits);
   RUN_TEST(test_controller_logs_a_slow_fetch);
+  RUN_TEST(test_controller_slow_fetch_threshold_per_source);
   RUN_TEST(test_controller_fetches_nothing_before_the_first_connection);
   RUN_TEST(test_controller_counts_drops_and_failures_after_the_first_connection);
   return UNITY_END();

@@ -19,8 +19,11 @@ using ui::Color;
 using ui::PointF;
 
 // Layout (pixels in the column, 260 high).
-constexpr int kLeftM = 128;  // text block on the left, map right of it
+// Widest text block on the left; the map starts kTextGap right of the text
+// actually drawn.
+constexpr int kLeftM = 128;
 constexpr int kLeftL = 150;
+constexpr int kTextGap = 7;
 constexpr int kNameBaseline = 64;
 constexpr int kTimeBaseline = 108;
 constexpr int kJamBaseline = 139;
@@ -34,6 +37,7 @@ constexpr int kHeadingBaseline = 213;
 constexpr int kRowBaseline = 234;
 constexpr int kRowStep = 21;
 constexpr int kMarkRadius = 8;
+constexpr int kStartRadius = 6;
 constexpr double kMainWidth = 3;
 constexpr double kJamWidth = 9;
 constexpr double kHollowInner = 5;
@@ -42,8 +46,8 @@ constexpr int kMaxMinutes = 99;  // "Stau: 99min" is the widest badge
 
 int minutes(int seconds) { return (seconds + 30) / 60; }
 
-// Map transform: turned so that start -> goal points right, the same scale
-// for x and y, centred in the box.
+// Map transform: turned so that start -> goal points right (or north up),
+// the same scale for x and y, centred in the box.
 struct MapFit {
   double c = 1, s = 0, x0 = 0, y0 = 0;
   double min_u = 1e18, max_u = -1e18, min_v = 1e18, max_v = -1e18;
@@ -62,10 +66,11 @@ struct MapFit {
   }
 };
 
-MapFit fitMap(const std::vector<const Route*>& routes, int x, int y, int w, int h) {
+MapFit fitMap(const std::vector<const Route*>& routes, bool north_up, int x, int y, int w, int h) {
   MapFit fit;
   const auto& main = routes[0]->shape;
-  const double a = std::atan2(main.back().y - main.front().y, main.back().x - main.front().x);
+  const double a =
+      north_up ? 0.0 : std::atan2(main.back().y - main.front().y, main.back().x - main.front().x);
   fit.c = std::cos(a);
   fit.s = std::sin(a);
   fit.x0 = main.front().x;
@@ -142,25 +147,43 @@ double distanceToLine(const PointF& p, const std::vector<PointF>& line) {
   return best;
 }
 
-// Number centred in a filled circle by its visible pixels (the glyph
-// bitmaps), not by the advance width and a fixed baseline offset, so that
-// narrow digits like "1" sit in the middle too.
+// Number centred in a filled circle by its visible pixels (the box around
+// them), not by the advance width and a fixed baseline offset. A "1" is
+// centred by its stem instead: the box from its flag to the stem would put
+// the stem, which the eye reads as the digit, to the right.
 void numberMark(ui::Canvas& canvas, int x, int y, int number) {
   canvas.fillCircle(x, y, kMarkRadius, Color::kBlack);
   const ui::Font& font = f::kRobotoCondensedBold15;
   const std::string text = std::to_string(number);
   int pen_x8 = 0, left = 1 << 30, right = -(1 << 30), top = 1 << 30, bottom = -(1 << 30);
+  int column[64] = {};  // pixels per column, for the stem of a "1"
   for (char ch : text) {
     const ui::Glyph& g = ui::findGlyph(font, static_cast<uint8_t>(ch));
-    if (g.width > 0 && g.height > 0) {
-      left = std::min(left, (pen_x8 + 4) / 8 + g.left);
-      right = std::max(right, (pen_x8 + 4) / 8 + g.left + g.width);
-      top = std::min(top, static_cast<int>(g.top));
-      bottom = std::max(bottom, g.top + g.height);
+    const int gx = (pen_x8 + 4) / 8 + g.left;
+    uint32_t bit = g.offset * 8;
+    for (int row = 0; row < g.height; row++) {
+      for (int col = 0; col < g.width; col++, bit++) {
+        if (!(font.bitmaps[bit / 8] & (0x80 >> (bit % 8)))) continue;
+        left = std::min(left, gx + col);
+        right = std::max(right, gx + col + 1);
+        top = std::min(top, g.top + row);
+        bottom = std::max(bottom, g.top + row + 1);
+        if (gx + col >= 0 && gx + col < 64) column[gx + col]++;
+      }
     }
     pen_x8 += g.advance_x8;
   }
   if (left > right) return;
+  if (text == "1") {  // the stem: the columns with the most pixels
+    const int most = *std::max_element(column, column + 64);
+    int l = 64, r = -1;
+    for (int c = 0; c < 64; c++) {
+      if (column[c] == most) l = std::min(l, c), r = std::max(r, c + 1);
+    }
+    // A 2 px stem cannot sit exactly in the 17 px circle: half a pixel to
+    // the right, which balances the flag on the left.
+    left = l - 1, right = r;
+  }
   // Ink spans [left, right) and [top, bottom) relative to pen and baseline;
   // its middle goes onto the centre pixel of the circle.
   const int pen = x - (left + right - 1) / 2;
@@ -170,14 +193,15 @@ void numberMark(ui::Canvas& canvas, int x, int y, int number) {
 
 // Main route thick with its jams, alternatives dotted with numbered marks at
 // the point farthest from the main route, the ends and the other marks.
-void drawMap(ui::Canvas& canvas, const Trip& trip, bool with_traffic, int x, int y, int w, int h) {
+void drawMap(ui::Canvas& canvas, const Trip& trip, bool with_traffic, bool north_up, int x, int y,
+             int w, int h) {
   std::vector<const Route*> routes;
   for (const Route& r : trip.routes) {
     if (r.shape.size() >= 2) routes.push_back(&r);
     if (!with_traffic) break;  // outside the window only the main route
   }
   if (routes.empty() || routes[0] != &trip.routes[0]) return;
-  const MapFit fit = fitMap(routes, x, y, w, h);
+  const MapFit fit = fitMap(routes, north_up, x, y, w, h);
   std::vector<std::vector<PointF>> alternatives;
   for (size_t i = 1; i < routes.size(); i++) {
     alternatives.push_back(screenShape(*routes[i], fit));
@@ -194,7 +218,8 @@ void drawMap(ui::Canvas& canvas, const Trip& trip, bool with_traffic, int x, int
     }
   }
   const PointF start = main.front(), goal = main.back();
-  canvas.fillCircle(static_cast<int>(start.x), static_cast<int>(start.y), 6, Color::kBlack);
+  canvas.fillCircle(static_cast<int>(start.x), static_cast<int>(start.y), kStartRadius,
+                    Color::kBlack);
   canvas.fillCircle(static_cast<int>(start.x), static_cast<int>(start.y), 3, Color::kWhite);
   canvas.fillRect(static_cast<int>(goal.x) - 5, static_cast<int>(goal.y) - 5, 11, 11,
                   Color::kBlack);
@@ -239,11 +264,13 @@ int bigTime(ui::Canvas& canvas, int baseline, int travel_minutes, ui::Language l
                       ui::text(language, ui::Text::kMinutesUnit));
 }
 
-void badge(ui::Canvas& canvas, int baseline, const std::string& text) {
+// Returns the right edge like ui::drawText.
+int badge(ui::Canvas& canvas, int baseline, const std::string& text) {
   const ui::Font& font = f::kRobotoCondensedBold17;
   const int w = ui::textWidth(font, text) + 12;
   canvas.fillRoundRect(0, baseline - 17, w, 23, 4, Color::kBlack);
   ui::drawText(canvas, font, 6, baseline, text, Color::kWhite);
+  return w;
 }
 
 void heading(ui::Canvas& canvas, int width, ui::Text text, ui::Language language) {
@@ -331,27 +358,38 @@ void DriveTimeColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
   const bool live = core::inWindow(source_.config().window, context.now_s);
   const int left = step_ >= ui::SizeStep::kL ? kLeftL : kLeftM;
 
-  ui::drawText(canvas, f::kRobotoCondensedBold21, 0, kNameBaseline,
-               ui::fitTextEllipsis(f::kRobotoCondensedBold21, routeName(main, language), left - 4));
+  // The map begins kTextGap right of the widest text actually drawn: the
+  // gap to the start circle (lines and marks lie further in, the padding of
+  // the map counts towards the gap).
+  int text_right = ui::drawText(
+      canvas, f::kRobotoCondensedBold21, 0, kNameBaseline,
+      ui::fitTextEllipsis(f::kRobotoCondensedBold21, routeName(main, language), left - 4));
   if (live) {
-    bigTime(canvas, kTimeBaseline, minutes(main.travel_s), language);
+    text_right =
+        std::max(text_right, bigTime(canvas, kTimeBaseline, minutes(main.travel_s), language));
     int arrival = kArrivalNoJamBaseline;
     if (minutes(main.delay_s) > 0) {
-      badge(canvas, kJamBaseline, jamText(main.delay_s, language));
+      text_right =
+          std::max(text_right, badge(canvas, kJamBaseline, jamText(main.delay_s, language)));
       arrival = kArrivalBaseline;
     }
-    ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, arrival,
-                 std::string(ui::text(language, ui::Text::kRouteArrival)) + " " +
-                     clock(trip.fetched_s + main.travel_s));
+    text_right =
+        std::max(text_right, ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, arrival,
+                                          std::string(ui::text(language, ui::Text::kRouteArrival)) +
+                                              " " + clock(trip.fetched_s + main.travel_s)));
   } else {
-    bigTime(canvas, kTimeBaseline, minutes(main.no_traffic_s), language);
-    ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, kArrivalNoJamBaseline,
-                 ui::text(language, ui::Text::kRouteNoTraffic));
+    text_right =
+        std::max(text_right, bigTime(canvas, kTimeBaseline, minutes(main.no_traffic_s), language));
+    text_right = std::max(
+        text_right, ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, kArrivalNoJamBaseline,
+                                 ui::text(language, ui::Text::kRouteNoTraffic)));
   }
 
   const bool bottom = !live || trip.routes.size() > 1;
   const int map_bottom = bottom ? kMapBottom : canvas.height();
-  drawMap(canvas, trip, live, left, kMapTop, width - left, map_bottom - kMapTop);
+  const int map_left = std::min(left, text_right + kTextGap + kStartRadius - kMapPadding);
+  drawMap(canvas, trip, live, source_.config().north_up, map_left, kMapTop, width - map_left,
+          map_bottom - kMapTop);
 
   if (live && trip.routes.size() > 1) {
     heading(canvas, width, ui::Text::kRouteAlternatives, language);

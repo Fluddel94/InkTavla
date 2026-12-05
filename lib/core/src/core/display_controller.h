@@ -69,6 +69,13 @@ class Content {
   // data after a failure are still drawn at once.
   virtual bool drawsAtOnce() const { return true; }
 
+  // A successful fetch taking at least this long is logged with its
+  // duration (it holds up the buttons; core/fetch_cancel.h). A source that
+  // is always slow (large answers) sets its own threshold, so the log shows
+  // only the unusual cases.
+  static constexpr int64_t kDefaultSlowFetchMs = 5000;
+  virtual int64_t slowFetchMs() const { return kDefaultSlowFetchMs; }
+
   // Name in the system log, e.g. "mvg" (fixed text, at most 8 characters).
   virtual const char* logName() const { return "data"; }
 };
@@ -127,9 +134,6 @@ class DisplayController {
   static constexpr int64_t kLogSummaryMs = 60 * 60 * 1000;
   // A source still failing after this time is logged as an error once.
   static constexpr int64_t kLongFailureMs = 30 * 60 * 1000;
-  // A successful fetch taking at least this long is logged with its
-  // duration (it holds up the buttons; core/fetch_cancel.h).
-  static constexpr int64_t kSlowFetchMs = 5000;
   // Pass interval while the sources wait for the first connection since
   // the start (nothing is fetched before it).
   static constexpr int64_t kNoNetworkPollMs = 1000;

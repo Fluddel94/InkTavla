@@ -193,6 +193,9 @@ const TEXTS = {
     routeAlternatives: "Alternativen",
     routeAltNone: "Keine",
     routeAltHint: "Neben TomToms Vorschlag bis zu zwei andere Wege. Die Abfrage kostet gleich viel.",
+    routeMap: "Karte",
+    routeNorthUp: "Norden oben",
+    routeNorthUpHint: "Aus: Die Karte ist so gedreht, dass der Start links und das Ziel rechts liegt. An: Norden ist immer oben wie auf einer Landkarte; führt der Weg vor allem nach Norden oder Süden, wird die Karte dann schmal.",
     routeTestTitle: "Testen",
     routeTestHint: "Fragt die Strecke wie eingestellt einmal ab (ohne Speichern) und zeigt sie so, wie das Display sie zeigen würde.",
     routeTest: "Route testen",
@@ -483,6 +486,9 @@ const TEXTS = {
     routeAlternatives: "Alternatives",
     routeAltNone: "None",
     routeAltHint: "Up to two other ways besides TomTom's suggestion. The request costs the same.",
+    routeMap: "Map",
+    routeNorthUp: "North up",
+    routeNorthUpHint: "Off: the map is turned so that the start is on the left and the goal on the right. On: north is always at the top like on a paper map; if the way leads mostly north or south, the map gets narrow.",
     routeTestTitle: "Test",
     routeTestHint: "Requests the route as set once (without saving) and shows it the way the display would.",
     routeTest: "Test route",
@@ -1605,6 +1611,7 @@ function fillRoute() {
     renderRoutePlace(which);
   }
   segSet($("routeAlt"), String([0, 1, 2].includes(c.alternatives) ? c.alternatives : 2));
+  $("routeNorthUp").checked = c.north_up === true;
   const w = c.window === "always" ? null : Object.assign({}, DEFAULT_WINDOW, typeof c.window === "object" ? c.window : {});
   $("routeAlways").checked = !w;
   const win = w || DEFAULT_WINDOW;
@@ -1834,7 +1841,7 @@ $("routeTest").addEventListener("click", async () => {
 });
 
 // The preview: the column of the display in black and white (step L), with
-// the map turned like on the display (start left, goal right).
+// the map turned like on the display (start left, goal right, or north up).
 const SVGNS = "http://www.w3.org/2000/svg";
 function svg(tag, attrs) {
   const e = document.createElementNS(SVGNS, tag);
@@ -1845,7 +1852,7 @@ const mins = (s) => Math.round(s / 60);
 function routeMap(routes, w, h) {
   const main = routes[0].shape;
   const end = main[main.length - 1];
-  const a = -Math.atan2(end[1], end[0]);
+  const a = $("routeNorthUp").checked ? 0 : -Math.atan2(end[1], end[0]);
   const turn = (p) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), -(p[0] * Math.sin(a) + p[1] * Math.cos(a))];
   const all = routes.flatMap((r) => r.shape.map(turn));
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
@@ -1883,7 +1890,13 @@ function routeMap(routes, w, h) {
   s.append(svg("rect", { x: gx - 4.5, y: gy - 4.5, width: 9, height: 9, class: "goal" }));
   return s;
 }
+// The last test answer, drawn again when "north up" changes.
+let routePreviewData = null;
+$("routeNorthUp").addEventListener("change", () => {
+  if (routePreviewData && !$("routePreview").hidden) renderRoutePreview(...routePreviewData);
+});
 function renderRoutePreview(routes, at) {
+  routePreviewData = [routes, at];
   const box = $("routePreview");
   const main = routes[0];
   const jam = (r) => (mins(r.delay_s) > 0 ? t("jamText", { n: Math.min(99, mins(r.delay_s)) }) : "");
@@ -2474,6 +2487,7 @@ function buildConfig() {
   }
   const alt = Number(segValue($("routeAlt")) || "2");
   if (alt === 2) delete r.alternatives; else r.alternatives = alt;
+  if ($("routeNorthUp").checked) r.north_up = true; else delete r.north_up;
   const win = routeWindow();
   if (win !== "always" && !(clockMin(win.from) >= 0 && clockMin(win.to) > clockMin(win.from))) {
     errors.push(["routeWindowError", t("routeWindowBad")]);

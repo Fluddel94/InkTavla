@@ -18,9 +18,11 @@ RouteSource::RouteSource(Config config, Source& api) : config_(std::move(config)
 core::Schedule RouteSource::schedule() const {
   core::Schedule s;
   s.interval_s = intervalSeconds(config_.window);
-  s.offset_s = 0;
+  // Seconds 46-59: the answer takes up to ~10 s and so never meets the
+  // departures, which fetch in seconds 20-45.
+  s.offset_s = 46;
   s.retry_s = 60;
-  s.spread_s = 59;
+  s.spread_s = 13;
   s.window = config_.window;
   return s;
 }

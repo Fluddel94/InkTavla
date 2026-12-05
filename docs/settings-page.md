@@ -89,7 +89,8 @@ turns its part of the band sentence off.
 - **TomTom Fahrzeit / TomTom drive time:** the own TomTom key (enter,
   test, replace or delete; a short guide how to get one opens while none
   is set), start and goal over TomTom's search (coordinates by hand under
-  **Erweitert** / **Advanced**), the number of alternatives, **Route
+  **Erweitert** / **Advanced**), the number of alternatives, **Norden
+  oben** / **North up** for the map, **Route
   testen** / **Test route** with a preview like the column and the time
   window with the requests it needs a month; see
   [drive time](widgets/route.md#setting-it-up).

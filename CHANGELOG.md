@@ -14,9 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   route with its name, jam and arrival on a small map, and up to two
   alternatives. Needs an own free TomTom key (never in the configuration
   file or a backup); updates every 2 minutes in a time window (default
-  Monday to Friday 6:00–9:30) or every 3 minutes all day. Its page on the
+  Monday to Friday 6:00–9:30) or every 3 minutes all day, at a second
+  between 46 and 59 so it never meets the departures. Its page on the
   settings page has the key with a short guide and **Schlüssel testen**,
-  start and goal over TomTom's search, the alternatives, the time window
+  start and goal over TomTom's search, the alternatives, **Norden oben**
+  (`widgets.route.north_up`: the map with north at the top instead of
+  start left, goal right), the time window
   with the requests it needs a month and **Route testen** with a preview
   like the column; over USB, `tools/inktavla_config.py tomtom-key` stores
   the key. Resetting the settings also deletes the key. In its time window
