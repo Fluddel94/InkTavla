@@ -42,7 +42,7 @@ of its last update. The card is asked for when the page opens and on every
 change of page, not in a rhythm; looking does not extend the time limit.
 
 Below it is the overview: a list in the groups **Anzeige** / **Display**,
-**Widgets**, **Gerät** / **Device** and **Diagnose** / **Diagnostics**. Every
+**Aktive Widgets** / **Active widgets**, **Gerät** / **Device** and **Diagnose** / **Diagnostics**. Every
 row opens a page of its own (the address ends in `#/mvg`, `#/wifi` …, so the
 back button of the browser leads to the overview and reloading stays on
 the page); **‹ Übersicht** / **‹ Overview** leads back. The widgets listed

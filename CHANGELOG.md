@@ -27,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The case is on MakerWorld, with print profiles for Bambu Lab printers;
   the README, `docs/case.md` and `case/README.md` link to it.
 
+### Changed
+
+- On the overview of the settings page the group of widgets is called
+  **Aktive Widgets** / **Active widgets**.
+
 ### Removed
 
 - The grey note on the right of the heading of each page of the settings

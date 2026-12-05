@@ -142,10 +142,30 @@ double distanceToLine(const PointF& p, const std::vector<PointF>& line) {
   return best;
 }
 
+// Number centred in a filled circle by its visible pixels (the glyph
+// bitmaps), not by the advance width and a fixed baseline offset, so that
+// narrow digits like "1" sit in the middle too.
 void numberMark(ui::Canvas& canvas, int x, int y, int number) {
   canvas.fillCircle(x, y, kMarkRadius, Color::kBlack);
-  ui::drawText(canvas, f::kRobotoCondensedBold15, x, y + 5, std::to_string(number), Color::kWhite,
-               ui::Align::kCenter);
+  const ui::Font& font = f::kRobotoCondensedBold15;
+  const std::string text = std::to_string(number);
+  int pen_x8 = 0, left = 1 << 30, right = -(1 << 30), top = 1 << 30, bottom = -(1 << 30);
+  for (char ch : text) {
+    const ui::Glyph& g = ui::findGlyph(font, static_cast<uint8_t>(ch));
+    if (g.width > 0 && g.height > 0) {
+      left = std::min(left, (pen_x8 + 4) / 8 + g.left);
+      right = std::max(right, (pen_x8 + 4) / 8 + g.left + g.width);
+      top = std::min(top, static_cast<int>(g.top));
+      bottom = std::max(bottom, g.top + g.height);
+    }
+    pen_x8 += g.advance_x8;
+  }
+  if (left > right) return;
+  // Ink spans [left, right) and [top, bottom) relative to pen and baseline;
+  // its middle goes onto the centre pixel of the circle.
+  const int pen = x - (left + right - 1) / 2;
+  const int baseline = y - (top + bottom - 1) / 2;
+  ui::drawText(canvas, font, pen, baseline, text, Color::kWhite);
 }
 
 // Main route thick with its jams, alternatives dotted with numbered marks at

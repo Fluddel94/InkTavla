@@ -20,7 +20,7 @@ const TEXTS = {
     openUntil: "Offen bis",
     saveHint: "Änderungen gelten nach dem Speichern; das Display startet dann neu.",
     // Overview and the heads of its pages
-    overview: "Übersicht", g_display: "Anzeige", g_widgets: "Widgets", g_device: "Gerät", g_diag: "Diagnose",
+    overview: "Übersicht", g_display: "Anzeige", g_widgets: "Aktive Widgets", g_device: "Gerät", g_diag: "Diagnose",
     p_layout: "Layout und Darstellung", p_restart: "Neustart und Zurücksetzen", firmware: "Firmware", time: "Zeit",
     s_backup: "Einstellungen als config.json", s_restart: "Display neu starten, Standardwerte",
     s_system: "Zustand der Quellen, Systemlog (englisch)", s_none: "Ohne Einstellungen",
@@ -310,7 +310,7 @@ const TEXTS = {
     close: "Close",
     openUntil: "Open until",
     saveHint: "Changes apply after saving; the display then restarts.",
-    overview: "Overview", g_display: "Display", g_widgets: "Widgets", g_device: "Device", g_diag: "Diagnostics",
+    overview: "Overview", g_display: "Display", g_widgets: "Active widgets", g_device: "Device", g_diag: "Diagnostics",
     p_layout: "Layout and display", p_restart: "Restart and reset", firmware: "Firmware", time: "Time",
     s_backup: "Settings as config.json", s_restart: "Restart the display, default settings",
     s_system: "State of the sources, system log", s_none: "No settings",
