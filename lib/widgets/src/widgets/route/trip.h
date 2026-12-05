@@ -45,6 +45,7 @@ struct Jam {
   float to_m = 0;
   int delay_s = 0;
   bool full = false;  // jam (filled); false: slow traffic (hollow)
+  std::string road;   // road it is on ("A99", "Leopoldstraße"), "" if unknown (R4)
 };
 
 struct Route {
@@ -57,6 +58,11 @@ struct Route {
   int length_m = 0;
   std::vector<ShapePoint> shape;
   std::vector<Jam> jams;
+  // TomTom reports a road closure on the route itself (R4; TomTom usually
+  // drives around closures, so only when there is no way around), and the
+  // road it is on ("" if unknown).
+  bool closure = false;
+  std::string closure_road;
 };
 
 struct Trip {

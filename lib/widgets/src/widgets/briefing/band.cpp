@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <utility>
 
+#include "core/scheduler.h"
 #include "core/time.h"
 #include "ui/elements.h"
 #include "ui/fonts.h"
@@ -67,7 +68,10 @@ SentenceLayout layoutParts(const std::string& greeting, const std::vector<Part>&
   for (const Part& part : parts) {
     forms.push_back(partForms(part));
     uncut.push_back(forms.back());
-    if (!part.shortest.empty() && uncut.back().size() > 1 && uncut.back().back() == part.shortest) {
+    // Only the event's shortest form is a cut title; the traffic's shortest
+    // ("+9 min Stau.", R4) is an ordinary form.
+    if (part.topic == Topic::kEvent && !part.shortest.empty() && uncut.back().size() > 1 &&
+        uncut.back().back() == part.shortest) {
       uncut.back().pop_back();
     }
   }
@@ -139,6 +143,7 @@ std::vector<const DataSource*> BandView::sources() const {
   if (weather_ != nullptr) list.push_back(weather_);
   if (departures_ != nullptr) list.push_back(departures_);
   if (calendar_ != nullptr) list.push_back(calendar_);
+  if (route_ != nullptr) list.push_back(route_);
   return list;
 }
 
@@ -154,6 +159,7 @@ SentenceInput sentenceInput(const DrawContext& context, const BandData& data) {
   in.departures = data.departures_sentence ? data.departures : nullptr;
   in.events = data.event_sentence ? data.events : nullptr;
   in.event_display = data.event_display;
+  in.trip = data.traffic_sentence ? data.trip : nullptr;
   in.failed = data.failed;
   return in;
 }
@@ -288,6 +294,13 @@ void BandView::draw(ui::Canvas& canvas, const DrawContext& context) {
     data.events = &calendar_->occurrences();
     data.event_display = calendar_->config().display;
   }
+  // The traffic only in the time window of the drive time widget, and only
+  // from an update made in it (R4).
+  if (fresh(route_) && core::inWindow(route_->config().window, context.now_s) &&
+      core::inWindow(route_->config().window, route_->trip().fetched_s)) {
+    data.trip = &route_->trip();
+  }
+  data.traffic_sentence = options_.traffic_sentence;
   data.event_sentence = options_.event_sentence;
   data.weather_sentence = options_.weather_sentence;
   data.departures_sentence = options_.departures_sentence;

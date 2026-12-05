@@ -17,6 +17,8 @@
 //       trockener Abend, später 5°."),
 //     - from eveningStartHour() tomorrow ("Morgen früh Nebel, später
 //       sonnig, bis 12°.").
+//  3a. a traffic jam on TomTom's route of the drive time widget (R4,
+//     2026-12-05; see trafficText()), ranked after a cancellation,
 //  4. the next event of the calendar (2026-11-16, see eventText()): of
 //     today until eveningStartHour(), then the first one of tomorrow.
 // The parts stand side by side; the rank decides their order and which part
@@ -50,6 +52,7 @@
 #include "ui/icons.h"
 #include "widgets/calendar/agenda.h"
 #include "widgets/mvg/departure.h"
+#include "widgets/route/trip.h"
 #include "widgets/weather/forecast.h"
 
 namespace widgets::briefing {
@@ -183,6 +186,28 @@ std::string eventText(const calendar::Occurrences& occurrences,
                       ui::Language language, std::string* shorter = nullptr,
                       std::string* longer = nullptr, std::string* shortest = nullptr);
 
+// Traffic of the drive time widget (R4, 2026-12-05): said from this delay
+// of TomTom's route (trafficDelayInSeconds, all its jams together) or when
+// TomTom reports a closure on it. No sentence about faster alternatives:
+// TomTom already picks the fastest route with the traffic of now (in the
+// test week an alternative was at most 1.8 min faster).
+inline constexpr int kTrafficMinDelayS = 300;
+
+// The jam of TomTom's route (trip.routes[0]): "9 Minuten Stau auf der A99."
+// (one road; on several "9 Minuten Stau, vor allem auf der A99." with the
+// road of the largest jam; without a road that fits the sentence "9 Minuten
+// Stau unterwegs."), *shorter (if given) "9 min Stau auf der A99.", the
+// shorter ones "A99: +9 min Stau." and "+9 min Stau.". A closure on the
+// route: "Sperrung auf der A99, 9 Minuten Stau." (the jam only from
+// kTrafficMinDelayS), "Sperrung auf der A99.", "A99 gesperrt.",
+// "Sperrung.". "" below kTrafficMinDelayS and without closure. English
+// "A 9-minute delay on the A99." ... "+9 min delay.", "Road closed on the
+// A99." ... "Road closed.". *text is the usual form; *longer, *shorter and
+// *shortest are filled in the order longer, text, shorter, shortest.
+std::string trafficText(const route::Trip& trip, ui::Language language,
+                        std::string* shorter = nullptr, std::string* longer = nullptr,
+                        std::string* shortest = nullptr);
+
 // --- The whole sentence -----------------------------------------------------
 
 // Topics of the parts; the order is the rank and the reading order.
@@ -190,6 +215,7 @@ enum class Topic {
   kOffline,
   kFailure,
   kCancellation,
+  kTraffic,  // same rank as a cancellation, after it (R4)
   kWeather,
   kEvent,
 };
@@ -224,6 +250,9 @@ struct SentenceInput {
   // Occurrences of the calendar with the settings of its column.
   const calendar::Occurrences* events = nullptr;
   calendar::DisplayConfig event_display;
+  // The routes of the drive time widget, only fresh and in its time window
+  // (R4).
+  const route::Trip* trip = nullptr;
 };
 
 // The parts that apply, ordered by rank.

@@ -76,7 +76,7 @@ LAYOUT = {
     "widgets": [{"id": "mvg", "min": "M", "band": True},
                 {"id": "weather", "min": "S", "band": True, "band_alone": True},
                 {"id": "calendar", "min": "S", "band": True},
-                {"id": "route", "min": "M", "band": False}],
+                {"id": "route", "min": "M", "band": True}],
     "layouts": [{"steps": ["M", "S", "S"], "wide": "M"}, {"steps": ["L", "L"]}],
     "steps": {"S": 214, "M": 280, "L": 367},
     "screen": {"width": 800, "height": 480, "band": 205, "margin": 20, "gap": 26},

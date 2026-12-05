@@ -303,6 +303,20 @@ void test_config_always_and_long_windows_every_3_minutes() {
   TEST_ASSERT_EQUAL_UINT32(120, route::intervalSeconds(c.window));
 }
 
+// R4: the road of each jam and a closure on the route.
+void test_jam_roads_and_closure() {
+  route::Trip trip = build({northA7()});
+  TEST_ASSERT_TRUE(trip.routes[0].jams.size() >= 1);
+  for (const route::Jam& j : trip.routes[0].jams) TEST_ASSERT_EQUAL_STRING("A7", j.road.c_str());
+  TEST_ASSERT_FALSE(trip.routes[0].closure);
+  Fake closed = middleSt2290();
+  closed.sections.push_back({"TRAFFIC", 0.7, 0.7, "ROAD_CLOSURE", 4, 0});
+  trip = build({closed});
+  TEST_ASSERT_TRUE(trip.routes[0].closure);
+  TEST_ASSERT_EQUAL_STRING("Hauptstraße", trip.routes[0].closure_road.c_str());
+  TEST_ASSERT_TRUE(trip.routes[0].jams.empty());  // no delay: not drawn
+}
+
 void test_config_errors() {
   route::Config c;
   auto issues = parse(R"({"from":{"latitude":95,"longitude":11},"alternatives":5,
@@ -622,6 +636,7 @@ int main() {
   RUN_TEST(test_config_defaults);
   RUN_TEST(test_config_full);
   RUN_TEST(test_config_always_and_long_windows_every_3_minutes);
+  RUN_TEST(test_jam_roads_and_closure);
   RUN_TEST(test_config_errors);
   RUN_TEST(test_key_never_stays_in_the_file);
   RUN_TEST(test_url);

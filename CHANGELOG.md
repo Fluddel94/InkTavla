@@ -19,7 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start and goal over TomTom's search, the alternatives, the time window
   with the requests it needs a month and **Route testen** with a preview
   like the column; over USB, `tools/inktavla_config.py tomtom-key` stores
-  the key. Resetting the settings also deletes the key. See
+  the key. Resetting the settings also deletes the key. In its time window
+  the band names a jam of 5 minutes or more on TomTom's route ("9 Minuten
+  Stau auf der A99.") or a closure on it, after a cancelled departure;
+  `widgets.route.band: false` (switch on its page) leaves it out. See
   `docs/widgets/route.md`.
 - The case is on MakerWorld, with print profiles for Bambu Lab printers;
   the README, `docs/case.md` and `case/README.md` link to it.

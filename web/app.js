@@ -83,6 +83,8 @@ const TEXTS = {
     incidentsTwo: "2 Zeilen",
     bandMvg: "Ausfälle im Satz des Bands nennen",
     bandCalendar: "Nächsten Termin im Satz des Bands nennen",
+    bandRoute: "Stau im Satz des Bands nennen",
+    bandRouteHint: "Ab 5 Minuten Stau oder bei einer Sperrung auf TomToms Route, nur im Zeitfenster.",
     bandWeather: "Wetter im Satz des Bands nennen",
     bandWeatherHint: "Das Wetterbild rechts im Band bleibt. Steht das Wetter auf keinem Platz und ist der Haken aus, wird es nicht abgerufen, und das Band zeigt dort einen Platzhalter.",
     clock: "Uhrzeit",
@@ -141,6 +143,7 @@ const TEXTS = {
     arrangement: "Aufteilung",
     nWidgets: "Band + {n}",
     exMorning: "Guten Morgen.", exDay: "Guten Tag.", exEvening: "Guten Abend.",
+    exRouteLong: "9\u00a0Minuten Stau auf der A99.", exRoute: "9\u00a0min Stau auf der A99.", exRouteShort: "+9\u00a0min Stau.",
     exMvgLong: "Die S2 um\u00a007:54 nach Dachau fällt aus, die nächste fährt um\u00a008:14.", exMvg: "Die S2 um\u00a007:54 nach Dachau fällt aus.", exMvgShort: "S2 um\u00a007:54 fällt aus.",
     exWeatherLong: "Mal Sonne, mal Wolken, bis 12°. Am Abend noch 8°.", exWeather: "Mal Sonne, mal Wolken, bis 12°.", exWeatherShort: "Mal Sonne, mal Wolken.",
     exCalendarLong: "Heute um 18:30: Kino mit Lena, danach um 21:00 Essen.", exCalendarShort: "18:30 Kino mit Lena.",
@@ -370,6 +373,8 @@ const TEXTS = {
     incidentsTwo: "2 lines",
     bandMvg: "Mention cancellations in the band sentence",
     bandCalendar: "Mention the next event in the band sentence",
+    bandRoute: "Mention traffic jams in the band sentence",
+    bandRouteHint: "From a 5-minute delay or a closure on TomTom's route, only in the time window.",
     bandWeather: "Mention the weather in the band sentence",
     bandWeatherHint: "The weather picture on the right of the band stays. If the weather is in no column and this box is off, it is not fetched and the band shows a placeholder there.",
     clock: "Clock time",
@@ -428,6 +433,7 @@ const TEXTS = {
     arrangement: "Arrangement",
     nWidgets: "Band + {n}",
     exMorning: "Good morning.", exDay: "Good afternoon.", exEvening: "Good evening.",
+    exRouteLong: "A 9-minute delay on the A99.", exRoute: "9\u00a0min delay on the A99.", exRouteShort: "+9\u00a0min delay.",
     exMvgLong: "The S2 at\u00a007:54 to Dachau is cancelled, the next one leaves at\u00a008:14.", exMvg: "The S2 at\u00a007:54 to Dachau is cancelled.", exMvgShort: "S2 at\u00a007:54 cancelled.",
     exWeatherLong: "Sun and clouds, up to 12°. Still 8° in the evening.", exWeather: "Sun and clouds, up to 12°.", exWeatherShort: "Sun and clouds.",
     exCalendarLong: "Today at 18:30: cinema with Lena, then dinner at 21:00.", exCalendarShort: "18:30 cinema with Lena.",
@@ -1973,8 +1979,9 @@ function slotLabel(i) {
 // Bands nennen"; without the weather in the sentence and in no column the
 // display shows a placeholder instead of the weather picture. Like the
 // display (2026-11-24) one widget alone tells more, with two the event gets
-// shorter (weather and cancellation keep their usual form), with three all
-// are short; in the order of the display: cancellation, weather, event.
+// shorter (weather, cancellation and jam keep their usual form), with three
+// all are short; in the order of the display: cancellation, jam (R4),
+// weather, event.
 // With nothing to say the greeting names the weekday (fixed examples, not
 // measured).
 function bandSketch() {
@@ -1986,6 +1993,7 @@ function bandSketch() {
   const greeting = h < 11 ? "exMorning" : h < 18 ? "exDay" : "exEvening";
   const parts = [];
   if (on("mvg") && has("mvg")) parts.push("exMvg");
+  if (on("route") && has("route")) parts.push("exRoute");
   if (on("weather")) parts.push("exWeather");
   if (on("calendar") && has("calendar")) parts.push("exCalendar");
   const form = (p) => parts.length === 1 ? p + "Long" : parts.length > 2 || p === "exCalendar" ? p + "Short" : p;

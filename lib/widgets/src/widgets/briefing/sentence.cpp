@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #include "core/time.h"
 #include "ui/fonts.h"
@@ -1205,6 +1206,116 @@ std::string eventText(const calendar::Occurrences& occurrences,
   return text;
 }
 
+namespace {
+
+std::string lower(const std::string& text) {
+  std::string out = text;
+  for (char& c : out) {
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+  }
+  return out;
+}
+
+bool endsWith(const std::string& text, const char* end) {
+  const size_t n = std::strlen(end);
+  return text.size() >= n && text.compare(text.size() - n, n, end) == 0;
+}
+
+// A road number: one to three capitals and a digit ("A99", "B2R", "St2290").
+bool roadNumber(const std::string& road) {
+  for (size_t letters = 1; letters <= 3 && letters < road.size(); letters++) {
+    if (road[letters] >= '0' && road[letters] <= '9') return true;
+    const char c = road[letters];
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) return false;
+  }
+  return false;
+}
+
+// "auf der A99" / "on the A99"; "" if the German article is unknown (a
+// street name with an ending not listed below).
+std::string onRoad(const std::string& road, bool de) {
+  if (road.empty()) return "";
+  if (!de) return roadNumber(road) ? "on the " + road : "on " + road;
+  if (roadNumber(road) && road[0] >= 'A' && road[0] <= 'Z') return "auf der " + road;
+  const std::string name = lower(road);
+  static const char* kFeminine[] = {"straße",   "strasse", "str.",     "allee",    "gasse",
+                                    "chaussee", "brücke",  "tangente", "umgehung", "spange",
+                                    "steige",   "bahn",    "achse"};
+  static const char* kMasculine[] = {"ring",   "weg",  "damm", "tunnel",    "platz",
+                                     "gürtel", "steg", "kai",  "zubringer", "graben"};
+  for (const char* end : kFeminine) {
+    if (endsWith(name, end)) return "auf der " + road;
+  }
+  for (const char* end : kMasculine) {
+    if (!endsWith(name, end)) continue;
+    // "Mittlerer Ring" -> "auf dem Mittleren Ring"; "Frankfurter Ring" stays.
+    std::string dative = road;
+    for (size_t pos = dative.find("erer "); pos != std::string::npos;
+         pos = dative.find("erer ", pos + 5)) {
+      dative.replace(pos, 5, "eren ");
+    }
+    return "auf dem " + dative;
+  }
+  return "";
+}
+
+}  // namespace
+
+std::string trafficText(const route::Trip& trip, ui::Language language, std::string* shorter,
+                        std::string* longer, std::string* shortest) {
+  std::string unused;
+  if (shorter == nullptr) shorter = &unused;
+  if (longer == nullptr) longer = &unused;
+  if (shortest == nullptr) shortest = &unused;
+  shorter->clear();
+  longer->clear();
+  shortest->clear();
+  if (trip.routes.empty()) return "";
+  const route::Route& main = trip.routes[0];
+  const bool jam = main.delay_s >= kTrafficMinDelayS;
+  if (!jam && !main.closure) return "";
+  const bool de = language == ui::Language::kGerman;
+  const int minutes = std::min(99, (main.delay_s + 30) / 60);
+  const std::string m = std::to_string(minutes);
+
+  if (main.closure) {
+    const std::string& road = main.closure_road;
+    const std::string where = onRoad(road, de);
+    const std::string closed =
+        de ? "Sperrung " + (where.empty() ? std::string("auf der Strecke") : where)
+           : "Road closed " + (where.empty() ? std::string("on the way") : where);
+    const std::string text = closed + ".";
+    *longer = jam ? closed + (de ? ", " + m + " Minuten Stau." : ", " + m + " min delay.") : "";
+    *shorter = road.empty() ? "" : road + (de ? " gesperrt." : " closed.");
+    *shortest = de ? "Sperrung." : "Road closed.";
+    return text;
+  }
+
+  // The road of the largest jam that has one; "vor allem" if the jams are on
+  // more than one road (or some on none).
+  std::string road;
+  int largest = -1;
+  bool several = false;
+  for (const route::Jam& j : main.jams) {
+    if (!j.road.empty() && j.delay_s > largest) {
+      largest = j.delay_s;
+      road = j.road;
+    }
+  }
+  for (const route::Jam& j : main.jams) {
+    if (j.road != road) several = true;
+  }
+  std::string where = onRoad(road, de);
+  if (!where.empty() && several) where = (de ? "vor allem " : "mostly ") + where;
+  const std::string place =
+      where.empty() ? (de ? " unterwegs" : " on the way") : (several ? ", " : " ") + where;
+  *longer = de ? m + " Minuten Stau" + place + "." : "A " + m + "-minute delay" + place + ".";
+  const std::string text = de ? m + " min Stau" + place + "." : m + " min delay" + place + ".";
+  *shorter = road.empty() ? "" : road + (de ? ": +" + m + " min Stau." : ": +" + m + " min delay.");
+  *shortest = de ? "+" + m + " min Stau." : "+" + m + " min delay.";
+  return text;
+}
+
 std::vector<Part> sentenceParts(const SentenceInput& in) {
   std::vector<Part> parts;
   if (!core::isValidUnixTime(in.now_s)) return parts;
@@ -1226,6 +1337,11 @@ std::vector<Part> sentenceParts(const SentenceInput& in) {
     const std::string text =
         cancellationText(*in.departures, in.now_s, in.language, &shorter, &longer);
     if (!text.empty()) parts.push_back({Topic::kCancellation, text, shorter, longer});
+  }
+  if (in.trip != nullptr) {
+    std::string shorter, longer, shortest;
+    const std::string text = trafficText(*in.trip, in.language, &shorter, &longer, &shortest);
+    if (!text.empty()) parts.push_back({Topic::kTraffic, text, shorter, longer, shortest});
   }
   if (in.forecast != nullptr) {
     std::string shorter, longer;

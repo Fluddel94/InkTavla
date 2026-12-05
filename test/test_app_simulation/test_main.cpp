@@ -23,6 +23,7 @@
 #include "widgets/app.h"
 #include "widgets/calendar/parser.h"
 #include "widgets/mvg/departures.h"
+#include "widgets/route/widget.h"
 #include "widgets/weather/forecast.h"
 
 namespace {
@@ -115,6 +116,44 @@ class CalendarFixtureSource : public widgets::calendar::Source {
   int requests = 0;
 };
 
+// Drive time with an invented answer (R4): one route over the "A99" with a
+// jam of 9 minutes on it (TomTom terms 11.4: no real answer is stored).
+class RouteFixtureSource : public widgets::route::Source {
+ public:
+  bool configured() const override { return true; }
+  bool fetchRoutes(const widgets::route::Config& config, JsonDocument& doc) override {
+    (void)config;
+    requests++;
+    JsonObject r = doc["routes"].to<JsonArray>().add<JsonObject>();
+    r["summary"]["lengthInMeters"] = 22000;
+    r["summary"]["travelTimeInSeconds"] = 41 * 60;
+    r["summary"]["trafficDelayInSeconds"] = delay_s;
+    r["summary"]["noTrafficTravelTimeInSeconds"] = 32 * 60;
+    JsonArray points = r["legs"][0]["points"].to<JsonArray>();
+    for (int i = 0; i < 20; i++) {
+      JsonObject p = points.add<JsonObject>();
+      p["latitude"] = 48.10 + 0.01 * i;
+      p["longitude"] = 11.50 + 0.004 * i;
+    }
+    JsonArray sections = r["sections"].to<JsonArray>();
+    JsonObject road = sections.add<JsonObject>();
+    road["startPointIndex"] = 0;
+    road["endPointIndex"] = 19;
+    road["sectionType"] = "IMPORTANT_ROAD_STRETCH";
+    road["roadNumbers"][0]["text"] = "A99";
+    JsonObject jam = sections.add<JsonObject>();
+    jam["startPointIndex"] = 6;
+    jam["endPointIndex"] = 11;
+    jam["sectionType"] = "TRAFFIC";
+    jam["simpleCategory"] = "JAM";
+    jam["magnitudeOfDelay"] = 2;
+    jam["delayInSeconds"] = delay_s;
+    return true;
+  }
+  int delay_s = 540;
+  int requests = 0;
+};
+
 constexpr char kConfig[] = R"({
   "language": "de",
   "display": {"full_refresh_minutes": 60},
@@ -149,6 +188,7 @@ struct Rig {
     s.mvg = &source;
     s.weather = &weather;
     s.calendar = &calendar;
+    s.route = &route;
     return s;
   }
 
@@ -168,6 +208,7 @@ struct Rig {
   FixtureSource source;
   WeatherFixtureSource weather;
   CalendarFixtureSource calendar;
+  RouteFixtureSource route;
   hal::PngDisplay display;
   widgets::App app;
   core::ConfigIssues issues;
@@ -482,7 +523,7 @@ void test_settings_page_gets_the_layouts() {
   TEST_ASSERT_TRUE(doc["widgets"][2]["band"].as<bool>());
   TEST_ASSERT_EQUAL_STRING("route", doc["widgets"][3]["id"]);  // drive time, 2026-12-04
   TEST_ASSERT_EQUAL_STRING("M", doc["widgets"][3]["min"]);
-  TEST_ASSERT_FALSE(doc["widgets"][3]["band"].as<bool>());
+  TEST_ASSERT_TRUE(doc["widgets"][3]["band"].as<bool>());  // traffic in the band, R4
   TEST_ASSERT_EQUAL_size_t(2, doc["layouts"].size());
   TEST_ASSERT_EQUAL_size_t(3, doc["layouts"][0]["steps"].size());
   TEST_ASSERT_EQUAL_STRING("M", doc["layouts"][0]["steps"][0]);
@@ -731,6 +772,53 @@ void test_band_switch_of_the_weather() {
   TEST_ASSERT_EQUAL_INT(1, fetched.weather.requests);
 }
 
+// R4: a jam of the drive time in the band, only in its time window and with
+// the band switch on.
+std::string routeConfig(const char* route_extra) {
+  return std::string(R"({"language": "de", "layout": {"slots": ["route", "calendar", "weather"]},
+    "widgets": {"weather": {"latitude": 48.137, "longitude": 11.575, "name": "München"},
+    "route": {"from": {"latitude": 48.10, "longitude": 11.50},
+              "to": {"latitude": 48.29, "longitude": 11.576}, )") +
+         route_extra + "}}}";
+}
+
+std::vector<uint8_t> bandRows(const hal::PngDisplay& display) {
+  const std::vector<uint8_t>& panel = display.panel();
+  return std::vector<uint8_t>(panel.begin(), panel.begin() + 205 * display.stride());
+}
+
+void test_route_jam_in_band() {
+  // Friday morning, in the default window (Monday to Friday 6:00-9:30).
+  const std::string in_window = routeConfig(R"("alternatives": 0)");
+  Rig rig(in_window.c_str(), "route_band", true, kReadmeMorning);
+  useReadmeData(rig);
+  TEST_ASSERT_EQUAL_size_t(0, rig.issues.size());
+  rig.app.controller().setNetworkConnected(true);
+  rig.runUntil(30000);
+  TEST_ASSERT_TRUE(rig.route.requests >= 1);
+  checkPanel(rig.display, "sim_route_band");
+
+  const std::string off = routeConfig(R"("alternatives": 0, "band": false)");
+  Rig switched(off.c_str(), "route_band_off", true, kReadmeMorning);
+  useReadmeData(switched);
+  TEST_ASSERT_EQUAL_size_t(0, switched.issues.size());
+  switched.app.controller().setNetworkConnected(true);
+  switched.runUntil(30000);
+
+  // Outside the window (weekends only): the start fetches anyway, but the
+  // band says nothing about it.
+  const std::string weekend = routeConfig(
+      R"("alternatives": 0, "window": {"days": "sat-sun", "from": "06:00", "to": "09:30"})");
+  Rig outside(weekend.c_str(), "route_band_outside", true, kReadmeMorning);
+  useReadmeData(outside);
+  outside.app.controller().setNetworkConnected(true);
+  outside.runUntil(30000);
+  TEST_ASSERT_TRUE(outside.route.requests >= 1);
+
+  TEST_ASSERT_TRUE(bandRows(switched.display) == bandRows(outside.display));
+  TEST_ASSERT_FALSE(bandRows(rig.display) == bandRows(outside.display));
+}
+
 void test_band_switch_is_checked() {
   // Not a switch: reported by the reader of the key. Every widget has a
   // switch now (the calendar since 2026-11-16).
@@ -803,6 +891,7 @@ int main() {
   RUN_TEST(test_band_plus_two_refreshes_its_halves);
   RUN_TEST(test_band_switch_of_the_weather);
   RUN_TEST(test_band_switch_is_checked);
+  RUN_TEST(test_route_jam_in_band);
   RUN_TEST(test_removed_grid_setting_is_reported);
   RUN_TEST(test_briefing_not_set_up);
   return UNITY_END();

@@ -31,7 +31,10 @@ struct Raw {
   std::vector<double> along;  // metres from the start, per point
   std::vector<Stretch> stretches;
   std::vector<Jam> jams;
-  std::vector<int> keep;  // point indices kept when simplifying (jam ends)
+  std::vector<int> keep;                        // point indices kept when simplifying (jam ends)
+  std::vector<std::pair<int, int>> jam_points;  // first and last point of each jam
+  bool closure = false;
+  std::pair<int, int> closure_points{0, 0};
   int travel_s = 0, delay_s = 0, no_traffic_s = 0, length_m = 0;
 };
 
@@ -142,6 +145,22 @@ Side sideOf(const std::vector<Xy>& own, const Xy& start, const Xy& goal) {
   return static_cast<Side>(static_cast<int>(std::fmod(angle + 45, 360) / 90));
 }
 
+// Name of the stretch that covers most of the points a..b ("" if none; a
+// single point counts for the stretch it lies on).
+std::string roadAt(const std::vector<Stretch>& stretches, int a, int b) {
+  std::string name;
+  int best = 0;
+  for (const Stretch& s : stretches) {
+    const int covered =
+        a == b ? (s.start <= a && a <= s.end ? 1 : 0) : std::min(b, s.end) - std::max(a, s.start);
+    if (covered > best) {
+      best = covered;
+      name = s.name;
+    }
+  }
+  return name;
+}
+
 std::string nameKey(const Route& r) {
   std::string key = r.road;
   if (r.road.empty() || r.with_side) key += "|" + std::to_string(static_cast<int>(r.side));
@@ -226,9 +245,13 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
       const int a = std::clamp(s["startPointIndex"] | 0, 0, last);
       const int b = std::clamp(s["endPointIndex"] | 0, 0, last);
       if (std::strcmp(type, "TRAFFIC") == 0) {
+        const char* category = s["simpleCategory"] | "";
+        if (std::strcmp(category, "ROAD_CLOSURE") == 0 && !raw.closure) {
+          raw.closure = true;
+          raw.closure_points = {a, b};
+        }
         const int delay = s["delayInSeconds"] | 0;
         if (delay < kJamMinDelayS || b <= a) continue;
-        const char* category = s["simpleCategory"] | "";
         const int magnitude = s["magnitudeOfDelay"] | 0;
         Jam jam;
         jam.from_m = static_cast<float>(raw.along[a]);
@@ -236,6 +259,7 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
         jam.delay_s = delay;
         jam.full = std::strcmp(category, "JAM") == 0 && magnitude >= 2;
         raw.jams.push_back(jam);
+        raw.jam_points.push_back({a, b});
         raw.keep.push_back(a);
         raw.keep.push_back(b);
       } else if (std::strcmp(type, "IMPORTANT_ROAD_STRETCH") == 0) {
@@ -248,6 +272,10 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
     raw.delay_s = summary["trafficDelayInSeconds"] | 0;
     raw.no_traffic_s = summary["noTrafficTravelTimeInSeconds"] | raw.travel_s;
     raw.length_m = summary["lengthInMeters"] | 0;
+    // Roads of the jams and the closure (sections may come in any order).
+    for (size_t j = 0; j < raw.jams.size(); j++) {
+      raw.jams[j].road = roadAt(raw.stretches, raw.jam_points[j].first, raw.jam_points[j].second);
+    }
     raws.push_back(std::move(raw));
   }
   if (raws.empty() || raws[0].index != 0) return false;
@@ -266,6 +294,11 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
     route.no_traffic_s = raw.no_traffic_s;
     route.length_m = raw.length_m;
     route.jams = raw.jams;
+    route.closure = raw.closure;
+    if (raw.closure) {
+      route.closure_road =
+          roadAt(raw.stretches, raw.closure_points.first, raw.closure_points.second);
+    }
     std::vector<int> kept;
     for (double tolerance = kSimplifyM;; tolerance *= 1.5) {
       kept = simplify(raw.points, raw.keep, tolerance);

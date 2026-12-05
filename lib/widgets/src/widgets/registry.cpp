@@ -81,9 +81,9 @@ const std::vector<WidgetType>& widgetTypes() {
          const auto& source = static_cast<const calendar::CalendarSource&>(s);
          return std::make_unique<calendar::AgendaColumnView>(source, step);
        }},
-      // Drive time by car with TomTom (2026-12-04); the band follows later
-      // (R4).
-      {"route", ui::SizeStep::kM, false, false, createRoute,
+      // Drive time by car with TomTom (2026-12-04); a jam of 5 min or more
+      // in the band (R4, 2026-12-05).
+      {"route", ui::SizeStep::kM, true, false, createRoute,
        [](const DataSource& s, ui::SizeStep step) -> std::unique_ptr<View> {
          const auto& source = static_cast<const route::RouteSource&>(s);
          return std::make_unique<route::DriveTimeColumnView>(source, step);

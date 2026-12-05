@@ -145,7 +145,8 @@ void App::configure(JsonObjectConst root, core::ConfigIssues& issues) {
   // The band reads the weather even if the weather column is not on the
   // screen, as long as its band switch is on (otherwise it is fetched only
   // if the column is there); the departures and the calendar only if they
-  // are on the screen (nothing is fetched just for the sentence).
+  // are on the screen (nothing is fetched just for the sentence); the same
+  // for the drive time (R4).
   briefing::BandOptions band_options;
   const weather::WeatherSource* weather = nullptr;
   for (const WidgetType& type : widgetTypes()) {
@@ -159,13 +160,16 @@ void App::configure(JsonObjectConst root, core::ConfigIssues& issues) {
       band_options.departures_sentence = band;
     } else if (std::strcmp(type.id, "calendar") == 0) {
       band_options.event_sentence = band;
+    } else if (std::strcmp(type.id, "route") == 0) {
+      band_options.traffic_sentence = band;
     }
   }
   const auto* departures = static_cast<const mvg::MvgSource*>(builder.existingSource("mvg"));
   const auto* calendar =
       static_cast<const calendar::CalendarSource*>(builder.existingSource("calendar"));
+  const auto* drive = static_cast<const route::RouteSource*>(builder.existingSource("route"));
   views_.push_back(
-      std::make_unique<briefing::BandView>(weather, departures, calendar, band_options));
+      std::make_unique<briefing::BandView>(weather, departures, calendar, band_options, drive));
   views[0] = views_.back().get();
   sources_ = std::move(builder.sources());
 

@@ -2345,6 +2345,142 @@ void test_preview_band_lengths() {
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.", sentences[3].c_str());
 }
 
+// --- R4: jams of the drive time in the band (2026-12-05) --------------------------
+
+namespace rt = widgets::route;
+
+rt::Trip tripWith(int delay_s, std::vector<rt::Jam> jams, bool closure = false,
+                  const std::string& closure_road = "") {
+  rt::Trip trip;
+  trip.routes.resize(1);
+  trip.routes[0].delay_s = delay_s;
+  trip.routes[0].travel_s = 38 * 60;
+  trip.routes[0].jams = std::move(jams);
+  trip.routes[0].closure = closure;
+  trip.routes[0].closure_road = closure_road;
+  return trip;
+}
+
+rt::Jam jamOn(const char* road, int delay_s) {
+  rt::Jam j;
+  j.delay_s = delay_s;
+  j.road = road;
+  return j;
+}
+
+std::vector<std::string> trafficForms(const rt::Trip& trip, ui::Language language) {
+  std::string shorter, longer, shortest;
+  const std::string text = br::trafficText(trip, language, &shorter, &longer, &shortest);
+  return {longer, text, shorter, shortest};
+}
+
+void assertForms(const std::vector<const char*>& expected, const std::vector<std::string>& got) {
+  for (size_t i = 0; i < expected.size(); i++)
+    TEST_ASSERT_EQUAL_STRING(expected[i], got[i].c_str());
+}
+
+void test_traffic_texts() {
+  const auto de = ui::Language::kGerman;
+  // Below 5 minutes nothing (also with drawn jams), from 5 minutes the jam.
+  TEST_ASSERT_EQUAL_STRING("", br::trafficText(tripWith(299, {jamOn("A99", 299)}), de).c_str());
+  TEST_ASSERT_EQUAL_STRING("", br::trafficText(rt::Trip{}, de).c_str());
+  assertForms({"9 Minuten Stau auf der A99.", "9 min Stau auf der A99.", "A99: +9 min Stau.",
+               "+9 min Stau."},
+              trafficForms(tripWith(540, {jamOn("A99", 400), jamOn("A99", 140)}), de));
+  // Several roads: "vor allem" with the road of the largest jam.
+  assertForms({"9 Minuten Stau, vor allem auf der A99.", "9 min Stau, vor allem auf der A99.",
+               "A99: +9 min Stau."},
+              trafficForms(tripWith(530, {jamOn("B471", 150), jamOn("A99", 300)}), de));
+  // Only small jams (none drawn): no road.
+  assertForms({"5 Minuten Stau unterwegs.", "5 min Stau unterwegs.", "", "+5 min Stau."},
+              trafficForms(tripWith(310, {}), de));
+  // Street names: the article by the ending; unknown: no place, but the
+  // short form names the street.
+  assertForms({"12 Minuten Stau auf dem Mittleren Ring."},
+              trafficForms(tripWith(720, {jamOn("Mittlerer Ring", 720)}), de));
+  assertForms({"12 Minuten Stau auf der Leopoldstraße."},
+              trafficForms(tripWith(720, {jamOn("Leopoldstraße", 720)}), de));
+  assertForms({"12 Minuten Stau auf dem Frankfurter Ring."},
+              trafficForms(tripWith(720, {jamOn("Frankfurter Ring", 720)}), de));
+  assertForms({"12 Minuten Stau unterwegs.", "12 min Stau unterwegs.", "Am Hart: +12 min Stau."},
+              trafficForms(tripWith(720, {jamOn("Am Hart", 720)}), de));
+  // At most 99 minutes.
+  assertForms({"99 Minuten Stau auf der A99."},
+              trafficForms(tripWith(7200, {jamOn("A99", 7200)}), de));
+  // A closure on the route, with and without a jam.
+  assertForms({"Sperrung auf der A99, 9 Minuten Stau.", "Sperrung auf der A99.", "A99 gesperrt.",
+               "Sperrung."},
+              trafficForms(tripWith(540, {jamOn("A99", 540)}, true, "A99"), de));
+  assertForms({"", "Sperrung auf der Strecke.", "", "Sperrung."},
+              trafficForms(tripWith(0, {}, true), de));
+  // English.
+  const auto en = ui::Language::kEnglish;
+  assertForms({"A 9-minute delay on the A99.", "9 min delay on the A99.", "A99: +9 min delay.",
+               "+9 min delay."},
+              trafficForms(tripWith(540, {jamOn("A99", 540)}), en));
+  assertForms({"A 9-minute delay, mostly on Leopoldstraße."},
+              trafficForms(tripWith(540, {jamOn("Leopoldstraße", 400), jamOn("", 140)}), en));
+  assertForms({"Road closed on the A99, 9 min delay.", "Road closed on the A99.", "A99 closed.",
+               "Road closed."},
+              trafficForms(tripWith(540, {}, true, "A99"), en));
+}
+
+// The jam comes after a cancellation and before the weather; alone it
+// takes its long form, with others a shorter one; the shortest "+9 min
+// Stau." is an ordinary form (not kept back like a cut title).
+void test_preview_band_traffic() {
+  ui::Bitmap bitmap(800, 3 * 205 + 2 * 10);
+  bitmap.clear(ui::Color::kWhite);
+  const wx::Forecast f = forecast(course(4, 16), {0}, Condition::kOvercast, Condition::kClear);
+  std::vector<widgets::mvg::Section> sections(1);
+  sections[0].departures = {departure("S2", "Dachau", kMorning + 12 * 60, true),
+                            departure("S2", "Dachau", kMorning + 32 * 60, false)};
+  cal::Occurrences e(1);
+  e[0].summary = "Zahnarzt Huber";
+  e[0].first_day = e[0].last_day = cal::localDay(kMidnight + 12 * 3600);
+  e[0].start = kMidnight + 9 * 3600 + 30 * 60;
+  e[0].end = e[0].start + 3600;
+  const rt::Trip trip = tripWith(540, {jamOn("A99", 400), jamOn("A99", 140)});
+  widgets::DrawContext context;
+  context.now_s = kMorning;
+  context.network_connected = true;
+  std::vector<std::string> sentences;
+  for (int i = 0; i < 3; i++) {
+    br::BandData data;
+    data.trip = &trip;
+    data.weather_sentence = false;
+    if (i >= 1) data.forecast = &f;
+    if (i >= 1) data.weather_sentence = true;
+    if (i == 2) {
+      data.departures = &sections;
+      data.events = &e;
+    }
+    ui::BitmapCanvas canvas(bitmap, 0, i * 215, 800, 205);
+    br::drawBand(canvas, context, data);
+    br::SentenceInput in;
+    in.now_s = context.now_s;
+    in.forecast = data.weather_sentence ? &f : nullptr;
+    in.departures = data.departures;
+    in.events = data.events;
+    in.trip = &trip;
+    std::string used;
+    br::layoutParts("Guten Morgen.", br::sentenceParts(in), &used);
+    sentences.push_back(used);
+  }
+  check(bitmap, "briefing_band_traffic");
+  TEST_ASSERT_EQUAL_STRING("Guten Morgen. 9 Minuten Stau auf der A99.", sentences[0].c_str());
+  TEST_ASSERT_TRUE(sentences[1].find("Stau auf der A99.") != std::string::npos);
+  TEST_ASSERT_TRUE(sentences[1].find("Stau") < sentences[1].find("sonnig"));
+  // Cancellation first, then the jam.
+  TEST_ASSERT_TRUE(sentences[2].find("fällt aus") < sentences[2].find("Stau"));
+  // Without the switch nothing about the traffic.
+  br::BandData off;
+  off.trip = &trip;
+  off.traffic_sentence = false;
+  off.weather_missing = true;
+  TEST_ASSERT_TRUE(br::bandSentence(context, off).find("Stau") == std::string::npos);
+}
+
 void test_preview_band_topics() {
   ui::Bitmap bitmap(800, 3 * 205 + 2 * 10);
   bitmap.clear(ui::Color::kWhite);
@@ -2586,5 +2722,7 @@ int main() {
   RUN_TEST(test_preview_bands);
   RUN_TEST(test_preview_band_lengths);
   RUN_TEST(test_preview_band_topics);
+  RUN_TEST(test_traffic_texts);
+  RUN_TEST(test_preview_band_traffic);
   return UNITY_END();
 }

@@ -23,6 +23,7 @@
 #include "widgets/briefing/sentence.h"
 #include "widgets/calendar/widget.h"
 #include "widgets/mvg/widget.h"
+#include "widgets/route/widget.h"
 #include "widgets/weather/widget.h"
 #include "widgets/widget.h"
 
@@ -103,6 +104,11 @@ struct BandData {
   const calendar::Occurrences* events = nullptr;
   calendar::DisplayConfig event_display;
   bool event_sentence = true;
+  // The drive time widget gives the traffic of the sentence only if
+  // traffic_sentence is set ("widgets.route.band", R4); trip only when fresh
+  // and in its time window.
+  const route::Trip* trip = nullptr;
+  bool traffic_sentence = true;
   // Sources whose updates have failed for a while (stale or no data).
   std::vector<FailedSource> failed;
 };
@@ -123,6 +129,7 @@ struct BandOptions {
   bool weather_sentence = true;
   bool departures_sentence = true;
   bool event_sentence = true;
+  bool traffic_sentence = true;
 };
 
 class BandView : public View {
@@ -131,8 +138,13 @@ class BandView : public View {
   // then its parts are left out. Without weather only the greeting and the
   // other parts, and a placeholder instead of the picture.
   BandView(const weather::WeatherSource* weather, const mvg::MvgSource* departures,
-           const calendar::CalendarSource* calendar = nullptr, BandOptions options = {})
-      : weather_(weather), departures_(departures), calendar_(calendar), options_(options) {}
+           const calendar::CalendarSource* calendar = nullptr, BandOptions options = {},
+           const route::RouteSource* route = nullptr)
+      : weather_(weather),
+        departures_(departures),
+        calendar_(calendar),
+        route_(route),
+        options_(options) {}
 
   std::vector<const DataSource*> sources() const override;
   bool handlesStates() const override { return true; }
@@ -143,6 +155,7 @@ class BandView : public View {
   const weather::WeatherSource* weather_;
   const mvg::MvgSource* departures_;
   const calendar::CalendarSource* calendar_;
+  const route::RouteSource* route_;
   BandOptions options_;
 };
 
