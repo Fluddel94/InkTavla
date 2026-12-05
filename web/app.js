@@ -164,10 +164,10 @@ const TEXTS = {
     routeKeyReplacing: "wird beim Speichern ersetzt",
     routeKeyHint: "Jeder braucht einen eigenen, kostenlosen Schlüssel von TomTom. Er wird nie angezeigt und lässt sich nicht auslesen, nur ersetzen oder löschen.",
     routeKeyHow: "So bekommst du einen Schlüssel",
-    routeKeyStep1: "Kostenloses Konto anlegen (ohne Kreditkarte):",
-    routeKeyStep2: "Im Dashboard unter „Keys“ einen Schlüssel anlegen.",
-    routeKeyStep3: "Beim Schlüssel nur „Routing API“ und „Search API“ freigeben – das begrenzt den Schaden, falls er einmal in falsche Hände gerät.",
-    routeKeyStep4: "Schlüssel kopieren, hier einfügen und „Schlüssel testen“ drücken.",
+    routeKeyStep1: "Kostenloses Konto bei MyTomTom anlegen (ohne Kreditkarte):",
+    routeKeyStep2: "Unter „Keys“ → „API & SDK Keys“ auf „Create Key“ klicken und einen Namen eingeben (der fertige „My First API key“ geht auch, gibt aber alles frei).",
+    routeKeyStep3: "Unter „Products“ nur „Routing API“ und „Search API“ anhaken, dann „Create key“ – so richtet ein verlorener Schlüssel wenig Schaden an.",
+    routeKeyStep4: "Den Schlüssel in der Spalte „Key“ anklicken (kopiert ihn), hier einfügen und „Schlüssel testen“ drücken.",
     routeKeyFree: "Frei sind je Konto und Monat 20.000 Routen und 2.500 Suchen; ohne Guthaben sperrt TomTom darüber, es kostet nichts. Mit dem Schlüssel gelten TomToms Bedingungen für dich.",
     routeKeyTest: "Schlüssel testen",
     routeKeyRemove: "Schlüssel löschen",
@@ -186,18 +186,18 @@ const TEXTS = {
     routeFrom: "Start",
     routeTo: "Ziel",
     routePlaceName: "Name (nur hier auf der Seite)",
-    routePlaceHint: "Gesucht wird bei TomTom: eine Adresse, ein Ort oder ein Gebäude. Das Display fragt immer nur von Start zu Ziel ab.",
+    routePlaceHint: "Gesucht wird bei TomTom: Adresse, Ort oder Gebäude. Abgefragt wird nur die Richtung Start → Ziel.",
     routeSearchPlaceholder: "Adresse oder Ort",
     routeSearchNeedsKey: "Für die Suche braucht es den Schlüssel.",
     routeNoPlace: "Noch nicht gewählt.",
     routeAlternatives: "Alternativen",
     routeAltNone: "Keine",
-    routeAltHint: "Neben TomToms Vorschlag bis zu zwei andere Wege. Die Abfrage kostet gleich viel.",
-    routeMap: "Karte",
+    routeAltHint: "Bis zu zwei Wege neben TomToms Vorschlag; die Abfrage kostet gleich viel.",
+    routeMapTest: "Karte und Test",
     routeNorthUp: "Norden oben",
-    routeNorthUpHint: "Aus: Die Karte ist so gedreht, dass der Start links und das Ziel rechts liegt. An: Norden ist immer oben wie auf einer Landkarte; führt der Weg vor allem nach Norden oder Süden, wird die Karte dann schmal.",
-    routeTestTitle: "Testen",
-    routeTestHint: "Fragt die Strecke wie eingestellt einmal ab (ohne Speichern) und zeigt sie so, wie das Display sie zeigen würde.",
+    routeNorthUpHint: "Aus: Start links, Ziel rechts. An: Norden oben wie auf einer Landkarte; führt der Weg nach Norden oder Süden, wird die Karte schmal.",
+    routePreviewTitle: "Vorschau",
+    routeTestHint: "Fragt die Strecke einmal ab, ohne zu speichern, und zeigt sie wie auf dem Display.",
     routeTest: "Route testen",
     routeTestNote: "Länge {km} km · ohne Verkehr {free} min · Abfrage {time}",
     routeWindow: "Zeitfenster",
@@ -457,10 +457,10 @@ const TEXTS = {
     routeKeyReplacing: "replaced when saving",
     routeKeyHint: "Everybody needs an own free key from TomTom. It is never shown and cannot be read back, only replaced or deleted.",
     routeKeyHow: "How to get a key",
-    routeKeyStep1: "Create a free account (no credit card):",
-    routeKeyStep2: "In the dashboard, create a key under “Keys”.",
-    routeKeyStep3: "Allow only “Routing API” and “Search API” for the key – that limits the damage if it ever gets into the wrong hands.",
-    routeKeyStep4: "Copy the key, paste it here and press “Test key”.",
+    routeKeyStep1: "Create a free MyTomTom account (no credit card):",
+    routeKeyStep2: "Under “Keys” → “API & SDK Keys”, click “Create Key” and enter a name (the ready-made “My First API key” works too, but allows everything).",
+    routeKeyStep3: "Under “Products”, tick only “Routing API” and “Search API”, then “Create key” – so a lost key can do little harm.",
+    routeKeyStep4: "Click the key in the “Key” column (copies it), paste it here and press “Test key”.",
     routeKeyFree: "Free per account and month: 20,000 routes and 2,500 searches; without credit TomTom blocks above that, it costs nothing. With the key, TomTom's terms apply to you.",
     routeKeyTest: "Test key",
     routeKeyRemove: "Delete key",
@@ -479,18 +479,18 @@ const TEXTS = {
     routeFrom: "Start",
     routeTo: "Goal",
     routePlaceName: "Name (only here on the page)",
-    routePlaceHint: "The search is TomTom's: an address, a place or a building. The display always asks from start to goal.",
+    routePlaceHint: "The search is TomTom's: address, place or building. Only the direction start → goal is requested.",
     routeSearchPlaceholder: "Address or place",
     routeSearchNeedsKey: "The search needs the key.",
     routeNoPlace: "Not chosen yet.",
     routeAlternatives: "Alternatives",
     routeAltNone: "None",
-    routeAltHint: "Up to two other ways besides TomTom's suggestion. The request costs the same.",
-    routeMap: "Map",
+    routeAltHint: "Up to two ways besides TomTom's suggestion; the request costs the same.",
+    routeMapTest: "Map and test",
     routeNorthUp: "North up",
-    routeNorthUpHint: "Off: the map is turned so that the start is on the left and the goal on the right. On: north is always at the top like on a paper map; if the way leads mostly north or south, the map gets narrow.",
-    routeTestTitle: "Test",
-    routeTestHint: "Requests the route as set once (without saving) and shows it the way the display would.",
+    routeNorthUpHint: "Off: start on the left, goal on the right. On: north at the top like on a paper map; if the way leads north or south, the map gets narrow.",
+    routePreviewTitle: "Preview",
+    routeTestHint: "Requests the route once, without saving, and shows it like on the display.",
     routeTest: "Test route",
     routeTestNote: "Length {km} km · no traffic {free} min · requested {time}",
     routeWindow: "Time window",
@@ -1861,31 +1861,60 @@ function routeMap(routes, w, h) {
   const k = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY);
   const ox = (w - spanX * k) / 2, oy = (h - spanY * k) / 2;
   const xy = (p) => { const q = turn(p); return [ox + (q[0] - minX) * k, oy + (q[1] - minY) * k]; };
-  const line = (pts) => pts.map((p) => xy(p).map((v) => v.toFixed(1)).join(",")).join(" ");
+  // On the screen, rounded like on the display (Chaikin, 3 passes: each
+  // segment becomes its points at 1/4 and 3/4, the ends stay); the third
+  // value is the distance along the route, for the jams.
+  const smooth = (shape) => {
+    let pts = shape.map((p) => [...xy(p), p[2]]);
+    for (let n = 0; n < 3 && pts.length >= 3; n++) {
+      const next = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        for (const f of [0.25, 0.75]) next.push(a.map((v, j) => v + f * (b[j] - v)));
+      }
+      next.push(pts[pts.length - 1]);
+      pts = next;
+    }
+    return pts;
+  };
+  const line = (pts) => pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  // The part of a line between two distances, the ends interpolated.
+  const part = (pts, f, tEnd) => {
+    const out = [];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (b[2] < f || a[2] > tEnd) continue;
+      const at = (d) => { const u = b[2] > a[2] ? (d - a[2]) / (b[2] - a[2]) : 0; return [a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])]; };
+      if (!out.length) out.push(at(Math.max(f, a[2])));
+      out.push(at(Math.min(tEnd, b[2])));
+    }
+    return out;
+  };
+  const mainPts = smooth(main);
+  const alts = routes.slice(1).map((r) => smooth(r.shape));
   const s = svg("svg", { viewBox: "0 0 " + w + " " + h, width: w, height: h, class: "map" });
-  routes.slice(1).forEach((r) => s.append(svg("polyline", { points: line(r.shape), class: "alt" })));
-  s.append(svg("polyline", { points: line(main), class: "main" }));
-  // Jams: the part of the main route between their distances.
+  alts.forEach((pts) => s.append(svg("polyline", { points: line(pts), class: "alt" })));
+  s.append(svg("polyline", { points: line(mainPts), class: "main" }));
   for (const [f, tEnd, full] of routes[0].jams) {
-    const part = main.filter((p) => p[2] >= f && p[2] <= tEnd);
-    if (part.length < 2) continue;
-    s.append(svg("polyline", { points: line(part), class: full ? "jam" : "jam hollow-o" }));
-    if (!full) s.append(svg("polyline", { points: line(part), class: "jam hollow-i" }));
+    const pts = part(mainPts, f, tEnd);
+    if (pts.length < 2) continue;
+    s.append(svg("polyline", { points: line(pts), class: full ? "jam" : "jam hollow-o" }));
+    if (!full) s.append(svg("polyline", { points: line(pts), class: "jam hollow-i" }));
   }
   // Marks of the alternatives where they are farthest from the main route.
-  routes.slice(1).forEach((r, i) => {
-    let best = r.shape[0], far = -1;
-    for (const p of r.shape) {
-      const d = Math.min(...main.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
+  alts.forEach((pts, i) => {
+    let best = pts[0], far = -1;
+    for (const p of pts) {
+      const d = Math.min(...mainPts.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
       if (d > far) { far = d; best = p; }
     }
-    const [x, y] = xy(best);
+    const [x, y] = best;
     s.append(svg("circle", { cx: x, cy: y, r: 7, class: "mark" }));
     const n = svg("text", { x, y: y + 3.5, class: "markn" });
     n.textContent = String(i + 1);
     s.append(n);
   });
-  const [sx, sy] = xy(main[0]), [gx, gy] = xy(end);
+  const [sx, sy] = mainPts[0], [gx, gy] = mainPts[mainPts.length - 1];
   s.append(svg("circle", { cx: sx, cy: sy, r: 4.5, class: "start" }));
   s.append(svg("rect", { x: gx - 4.5, y: gy - 4.5, width: 9, height: 9, class: "goal" }));
   return s;
@@ -1909,7 +1938,7 @@ function renderRoutePreview(routes, at) {
   const rows = routes.slice(1).map((r, i) => el("div", { class: "altrow" },
     el("i", {}, String(i + 1)), el("span", {}, r.name || "–"), el("span", {}, mins(r.travel_s) + " min"),
     el("span", {}, jam(r) ? "(" + jam(r) + ")" : "")));
-  const screen = el("div", { class: "eink", "aria-label": t("routeTestTitle") },
+  const screen = el("div", { class: "eink", "aria-label": t("routePreviewTitle") },
     el("div", { class: "etitle" }, el("span", {}, t("routeColumnTitle")), el("small", {}, "© TomTom")),
     el("div", { class: "top" }, left, el("div", { class: "mapbox" }, routeMap(routes, 210, rows.length ? 120 : 170))),
     rows.length ? el("div", { class: "alts" }, el("div", { class: "ahead" }, t("routeAltTitle")), rows) : "");

@@ -16,34 +16,42 @@ the configuration file, a backup or the log.
 On the [settings page](../settings-page.md), page **TomTom Fahrzeit** /
 **TomTom drive time**:
 
-1. **The key.** Create a free account at
-   [developer.tomtom.com](https://developer.tomtom.com/) (no credit card)
-   and a key in the dashboard under "Keys". Allow only **Routing API** and
-   **Search API** for it (restricting a key to the products it needs limits
-   the damage if it ever leaks). Paste it into the field and press
-   **Schlüssel testen** / **Test key**: the display asks TomTom once for a
-   short route and once for a place and says whether both work (or which
-   product is not allowed yet). The page shows a short version of this
-   guide while no key is set. The key is saved with the other settings;
-   afterwards the page only says "Schlüssel gesetzt" / "key set" – it can
-   be replaced or deleted, never read back.
-2. **Start and goal.** Search for an address, a place or a building (the
-   search is TomTom's, through the display, and uses the key; the hits name
-   the quarter and the town). Give each a name if you like ("Zuhause") –
-   it is only shown on the page. Under **Erweitert** / **Advanced** the
-   coordinates can be typed in by hand.
-3. **Alternatives:** none, 1 or 2 besides TomTom's suggestion (one request
-   either way). **Karte** / **Map:** the switch **Norden oben** / **North
-   up** (see the map below).
-4. **Route testen** / **Test route** requests the route once with the
-   entries as they are (also before saving) and shows it like the column:
-   name, travel time, jam, arrival, the map and the alternatives, with the
-   length and the time without traffic below. The result is not kept.
-5. **Time window:** "always", or the days (Monday to Friday, Monday to
+The page has four parts: **Schlüssel** / **Key**, **Strecke** / **Route**,
+**Karte und Test** / **Map and test** and **Zeitfenster** / **Time
+window** (above them the band switch, like on every widget page).
+
+1. **Key.** Create a free account at
+   [MyTomTom](https://my.tomtom.com/) (no credit card). On the left under
+   **Keys** → **API & SDK Keys** ([my.tomtom.com/keys](https://my.tomtom.com/keys))
+   click **Create Key**, enter a name and under **Products** tick only
+   **Routing API** and **Search API** (restricting a key to the products it
+   needs limits the damage if it ever leaks), then **Create key**. The
+   ready-made "My First API key" works too, but it allows all products.
+   Click the key in the **Key** column to copy it, paste it into the field
+   and press **Schlüssel testen** / **Test key**: the display asks TomTom
+   once for a short route and once for a place and says whether both work
+   (or which product is not allowed yet). The page shows a short version of
+   this guide while no key is set. The key is saved with the other
+   settings; afterwards the page only says "Schlüssel gesetzt" / "key set"
+   – it can be replaced or deleted, never read back.
+2. **Route: start, goal and alternatives.** Search for an address, a place
+   or a building (the search is TomTom's, through the display, and uses
+   the key; the hits name the quarter and the town). Give each a name if
+   you like ("Zuhause") – it is only shown on the page. Under **Erweitert**
+   / **Advanced** the coordinates can be typed in by hand. Below:
+   **Alternativen** / **Alternatives**, none, 1 or 2 besides TomTom's
+   suggestion (one request either way).
+3. **Map and test.** The switch **Norden oben** / **North up** (see the map
+   below). Under **Vorschau** / **Preview**, **Route testen** / **Test
+   route** requests the route once with the entries as they are (also
+   before saving) and shows it like the column: name, travel time, jam,
+   arrival, the map and the alternatives, with the length and the time
+   without traffic below. The result is not kept.
+4. **Time window:** "always", or the days (Monday to Friday, Monday to
    Saturday, every day, the weekend or an own range) and the hours. "Bis
    00:00" / "to 00:00" means midnight. Below, the page tells how often the
    display asks and about how many requests that makes in a month.
-6. Put **TomTom Fahrzeit** into a column (page **Layout und Darstellung**)
+5. Put **TomTom Fahrzeit** into a column (page **Layout und Darstellung**)
    and save.
 
 Without the settings page: store the key over USB (the input is hidden)
@@ -74,7 +82,9 @@ removes it) and send a configuration file with the settings below
   up** (`north_up`) north is at the top like on a paper map instead; a way
   that leads mostly north or south then gives a narrow, smaller map. The
   map begins 7 px right of the longest text on the left, so it grows when
-  the texts are short. The suggested route is a thick
+  the texts are short. The lines are rounded on the screen (three passes
+  of corner cutting; the ends stay where they are), so the simplified
+  route has no hard corners. The suggested route is a thick
   line, jams with at least 2 minutes of delay are a thick bar on it: filled
   for a jam, outlined for slow traffic. Road works and other reports without
   a delay are not shown. The alternatives are dotted, with a numbered mark.

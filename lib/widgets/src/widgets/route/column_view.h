@@ -20,8 +20,12 @@
 // with a numbered mark at the point farthest from the main route.
 // Outside the time window: the travel time with free roads ("ohne
 // Verkehr"), the main route without jams and the next update.
+// The lines are rounded on the screen (Chaikin, 3 passes; "Fix zu R –
+// MyTomTom, Karte glätten", 2026-12-05, variant B): jams, ends and the
+// numbered marks sit on the rounded line.
 
 #include <string>
+#include <vector>
 
 #include "ui/canvas.h"
 #include "ui/i18n.h"
@@ -39,6 +43,22 @@ std::string routeName(const Route& route, ui::Language language);
 
 // "Stau: 6min" (at most 99).
 std::string jamText(int delay_s, ui::Language language);
+
+// A point of a route on the screen with its distance along the route.
+struct MapPoint {
+  ui::PointF p;
+  float along_m = 0;
+};
+
+// Chaikin's corner cutting: each pass replaces every segment by its points
+// at 1/4 and 3/4 (the distance along the route likewise); the first and the
+// last point stay. n points become 2n per pass.
+inline constexpr int kSmoothPasses = 3;
+std::vector<MapPoint> smoothLine(const std::vector<MapPoint>& line, int passes = kSmoothPasses);
+
+// The part of a line between two distances along the route, with the ends
+// interpolated; empty if the line does not reach it.
+std::vector<ui::PointF> linePart(const std::vector<MapPoint>& line, float from_m, float to_m);
 
 class DriveTimeColumnView : public View {
  public:

@@ -528,6 +528,31 @@ void test_jam_text() {
 
 // --- Reference images -------------------------------------------------------------------
 
+// Rounded map line ("Fix zu R – Karte glätten"): the ends stay, every pass
+// doubles the points, a jam still finds its part on the rounded line.
+void test_map_line_is_smoothed() {
+  const std::vector<route::MapPoint> line = {
+      {{10, 50}, 0}, {{60, 50}, 1000}, {{60, 10}, 1800}, {{120, 10}, 3000}};
+  const std::vector<route::MapPoint> s = route::smoothLine(line);
+  TEST_ASSERT_EQUAL_size_t(line.size() * 8, s.size());
+  TEST_ASSERT_EQUAL_FLOAT(10, s.front().p.x);
+  TEST_ASSERT_EQUAL_FLOAT(50, s.front().p.y);
+  TEST_ASSERT_EQUAL_FLOAT(0, s.front().along_m);
+  TEST_ASSERT_EQUAL_FLOAT(120, s.back().p.x);
+  TEST_ASSERT_EQUAL_FLOAT(10, s.back().p.y);
+  TEST_ASSERT_EQUAL_FLOAT(3000, s.back().along_m);
+  for (size_t i = 1; i < s.size(); i++) TEST_ASSERT_TRUE(s[i].along_m >= s[i - 1].along_m);
+  // The corner at (60, 50) is cut: no point of the rounded line lies on it.
+  for (const route::MapPoint& m : s) TEST_ASSERT_FALSE(m.p.x == 60 && m.p.y == 50);
+  // A jam around the corner and a short one between two rounded points.
+  const std::vector<ui::PointF> jam = route::linePart(s, 800, 1400);
+  TEST_ASSERT_TRUE(jam.size() >= 3);
+  TEST_ASSERT_TRUE(route::linePart(s, 2500, 2501).size() >= 2);
+  TEST_ASSERT_EQUAL(0, static_cast<int>(route::linePart(s, 3100, 3200).size()));
+  // Two points stay a straight line.
+  TEST_ASSERT_EQUAL_size_t(2, route::smoothLine({line[0], line[1]}).size());
+}
+
 void test_view_morning() {
   FakeApi api;
   route::RouteSource source(placesSet(), api);
@@ -694,6 +719,7 @@ int main() {
   RUN_TEST(test_source_fetches_in_seconds_46_to_59);
   RUN_TEST(test_source_schedule_setup_and_errors);
   RUN_TEST(test_jam_text);
+  RUN_TEST(test_map_line_is_smoothed);
   RUN_TEST(test_view_morning);
   RUN_TEST(test_view_free_road_one_alternative_long_name_english);
   RUN_TEST(test_view_north_up);

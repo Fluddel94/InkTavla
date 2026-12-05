@@ -94,28 +94,18 @@ MapFit fitMap(const std::vector<const Route*>& routes, bool north_up, int x, int
   return fit;
 }
 
-std::vector<PointF> screenShape(const Route& r, const MapFit& fit) {
-  std::vector<PointF> out;
+// The route on the screen, rounded (see smoothLine()).
+std::vector<MapPoint> screenShape(const Route& r, const MapFit& fit) {
+  std::vector<MapPoint> out;
   out.reserve(r.shape.size());
-  for (const ShapePoint& p : r.shape) out.push_back(fit.map(p.x, p.y));
-  return out;
+  for (const ShapePoint& p : r.shape) out.push_back({fit.map(p.x, p.y), p.along_m});
+  return smoothLine(out);
 }
 
-// Part of the route between two distances along it.
-std::vector<PointF> part(const Route& r, const MapFit& fit, float from_m, float to_m) {
+std::vector<PointF> points(const std::vector<MapPoint>& line) {
   std::vector<PointF> out;
-  for (size_t i = 1; i < r.shape.size(); i++) {
-    const ShapePoint& a = r.shape[i - 1];
-    const ShapePoint& b = r.shape[i];
-    if (b.along_m < from_m || a.along_m > to_m) continue;
-    auto at = [&](float d) {
-      const float len = b.along_m - a.along_m;
-      const float t = len > 0 ? (d - a.along_m) / len : 0;
-      return fit.map(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
-    };
-    if (out.empty()) out.push_back(at(std::max(from_m, a.along_m)));
-    out.push_back(at(std::min(to_m, b.along_m)));
-  }
+  out.reserve(line.size());
+  for (const MapPoint& m : line) out.push_back(m.p);
   return out;
 }
 
@@ -134,17 +124,22 @@ void dotted(ui::Canvas& canvas, const std::vector<PointF>& points) {
   }
 }
 
+// In float with the root taken once: the rounded main line has eight times
+// the points, and the ESP32-S3 computes float, not double, in hardware.
+// (PointF holds doubles; sub-pixel precision is plenty here.)
 double distanceToLine(const PointF& p, const std::vector<PointF>& line) {
-  double best = 1e18;
+  const float px = static_cast<float>(p.x), py = static_cast<float>(p.y);
+  float best = 3.4e38f;
   for (size_t i = 1; i < line.size(); i++) {
-    const double ax = line[i - 1].x, ay = line[i - 1].y;
-    const double dx = line[i].x - ax, dy = line[i].y - ay;
-    const double len2 = dx * dx + dy * dy;
-    const double t =
-        len2 > 0 ? std::clamp(((p.x - ax) * dx + (p.y - ay) * dy) / len2, 0.0, 1.0) : 0;
-    best = std::min(best, std::hypot(p.x - (ax + t * dx), p.y - (ay + t * dy)));
+    const float ax = static_cast<float>(line[i - 1].x), ay = static_cast<float>(line[i - 1].y);
+    const float dx = static_cast<float>(line[i].x) - ax, dy = static_cast<float>(line[i].y) - ay;
+    const float len2 = dx * dx + dy * dy;
+    const float t =
+        len2 > 0 ? std::clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0.0f, 1.0f) : 0.0f;
+    const float ex = px - (ax + t * dx), ey = py - (ay + t * dy);
+    best = std::min(best, ex * ex + ey * ey);
   }
-  return best;
+  return std::sqrt(best);
 }
 
 // Number centred in a filled circle by its visible pixels (the box around
@@ -204,14 +199,15 @@ void drawMap(ui::Canvas& canvas, const Trip& trip, bool with_traffic, bool north
   const MapFit fit = fitMap(routes, north_up, x, y, w, h);
   std::vector<std::vector<PointF>> alternatives;
   for (size_t i = 1; i < routes.size(); i++) {
-    alternatives.push_back(screenShape(*routes[i], fit));
+    alternatives.push_back(points(screenShape(*routes[i], fit)));
     dotted(canvas, alternatives.back());
   }
-  const std::vector<PointF> main = screenShape(*routes[0], fit);
+  const std::vector<MapPoint> smooth_main = screenShape(*routes[0], fit);
+  const std::vector<PointF> main = points(smooth_main);
   canvas.drawPolyline(main, kMainWidth, Color::kBlack);
   if (with_traffic) {
     for (const Jam& jam : routes[0]->jams) {
-      const std::vector<PointF> q = part(*routes[0], fit, jam.from_m, jam.to_m);
+      const std::vector<PointF> q = linePart(smooth_main, jam.from_m, jam.to_m);
       if (q.size() < 2) continue;
       canvas.drawPolyline(q, kJamWidth, Color::kBlack);
       if (!jam.full) canvas.drawPolyline(q, kHollowInner, Color::kWhite);
@@ -317,6 +313,43 @@ std::string nextUpdate(const core::TimeWindow& window, int64_t now_s, ui::Langua
 }
 
 }  // namespace
+
+std::vector<MapPoint> smoothLine(const std::vector<MapPoint>& line, int passes) {
+  std::vector<MapPoint> cur = line;
+  for (int n = 0; n < passes && cur.size() >= 3; n++) {
+    std::vector<MapPoint> next;
+    next.reserve(2 * cur.size());
+    next.push_back(cur.front());
+    auto mix = [](const MapPoint& a, const MapPoint& b, float t) {
+      return MapPoint{{a.p.x + t * (b.p.x - a.p.x), a.p.y + t * (b.p.y - a.p.y)},
+                      a.along_m + t * (b.along_m - a.along_m)};
+    };
+    for (size_t i = 1; i < cur.size(); i++) {
+      next.push_back(mix(cur[i - 1], cur[i], 0.25f));
+      next.push_back(mix(cur[i - 1], cur[i], 0.75f));
+    }
+    next.push_back(cur.back());
+    cur.swap(next);
+  }
+  return cur;
+}
+
+std::vector<PointF> linePart(const std::vector<MapPoint>& line, float from_m, float to_m) {
+  std::vector<PointF> out;
+  for (size_t i = 1; i < line.size(); i++) {
+    const MapPoint& a = line[i - 1];
+    const MapPoint& b = line[i];
+    if (b.along_m < from_m || a.along_m > to_m) continue;
+    auto at = [&](float d) {
+      const float len = b.along_m - a.along_m;
+      const float t = len > 0 ? (d - a.along_m) / len : 0;
+      return PointF{a.p.x + t * (b.p.x - a.p.x), a.p.y + t * (b.p.y - a.p.y)};
+    };
+    if (out.empty()) out.push_back(at(std::max(from_m, a.along_m)));
+    out.push_back(at(std::min(to_m, b.along_m)));
+  }
+  return out;
+}
 
 std::string routeName(const Route& route, ui::Language language) {
   static constexpr ui::Text kSides[] = {ui::Text::kSideEast, ui::Text::kSideNorth,

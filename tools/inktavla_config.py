@@ -201,7 +201,7 @@ def read_calendar_url():
 def read_tomtom_key():
     """Asks for the TomTom key without showing it; None if invalid."""
     print("Your own TomTom API key (input is hidden).")
-    print("developer.tomtom.com -> Dashboard -> Keys; allow Routing API and Search API.")
+    print("my.tomtom.com -> Keys -> API & SDK Keys -> Create Key; tick only Routing API and Search API.")
     value = getpass.getpass("Key: ").strip()
     if not value or any(c <= " " or c > "~" for c in value) or len(value) > MAX_SECRET_BYTES:
         print("The key must be printable ASCII without spaces, "

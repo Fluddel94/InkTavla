@@ -16,12 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file or a backup); updates every 2 minutes in a time window (default
   Monday to Friday 6:00–9:30) or every 3 minutes all day, at a second
   between 46 and 59 so it never meets the departures. Its page on the
-  settings page has the key with a short guide and **Schlüssel testen**,
-  start and goal over TomTom's search, the alternatives, **Norden oben**
-  (`widgets.route.north_up`: the map with north at the top instead of
-  start left, goal right), the time window
-  with the requests it needs a month and **Route testen** with a preview
-  like the column; over USB, `tools/inktavla_config.py tomtom-key` stores
+  settings page has four parts: the key with a short guide and
+  **Schlüssel testen**; the route (start and goal over TomTom's search, the
+  alternatives); map and test (**Norden oben**, `widgets.route.north_up`:
+  the map with north at the top instead of start left, goal right, and
+  **Route testen** with a preview like the column); the time window with
+  the requests it needs a month; over USB, `tools/inktavla_config.py tomtom-key` stores
   the key. Resetting the settings also deletes the key. In its time window
   the band names a jam of 5 minutes or more on TomTom's route ("9 Minuten
   Stau auf der A99.") or a closure on it, after a cancelled departure;
