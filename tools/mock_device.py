@@ -16,12 +16,19 @@ Switches for checks (GET, answer "ok"):
     /_mock/extra       adds a made-up widget "quote" without a symbol or page
                        of its own (in place 2)
     /_mock/failing     sources in trouble: departures failing, weather without data
+    /_mock/tomtom      a TomTom key is saved
     /_mock/reset       back to the start state
 
 "Adresse testen" (POST /api/calendar/test) answers from the address typed
 in: one containing "reject", "html", "offline" or "slow" gives that error,
 any other one works (12 events); without an address the saved one is
 tested (3 events).
+
+TomTom drive time (POST /api/route/places, /api/route/keytest,
+/api/route/test) answers with invented routes and places, never TomTom's.
+A key typed in containing "reject", "norouting", "nosearch", "quota" or
+"offline" gives that error, any other one works; without a typed key the
+saved one is used (none at the start: /_mock/tomtom sets one).
 
 Python standard library only. Used by hand and by Playwright checks; it is
 not part of the firmware.
@@ -68,7 +75,8 @@ CONFIG = {
 LAYOUT = {
     "widgets": [{"id": "mvg", "min": "M", "band": True},
                 {"id": "weather", "min": "S", "band": True, "band_alone": True},
-                {"id": "calendar", "min": "S", "band": True}],
+                {"id": "calendar", "min": "S", "band": True},
+                {"id": "route", "min": "M", "band": False}],
     "layouts": [{"steps": ["M", "S", "S"], "wide": "M"}, {"steps": ["L", "L"]}],
     "steps": {"S": 214, "M": 280, "L": 367},
     "screen": {"width": 800, "height": 480, "band": 205, "margin": 20, "gap": 26},
@@ -94,7 +102,7 @@ state = {}
 
 def reset():
     state.clear()
-    state.update(config=copy.deepcopy(CONFIG), calendar=False, logged_in=False, closed=False,
+    state.update(config=copy.deepcopy(CONFIG), calendar=False, tomtom=False, logged_in=False, closed=False,
                  issues=None, extra=False, failing=False, touched=time.time())
 
 
@@ -148,6 +156,8 @@ class Handler(BaseHTTPRequestHandler):
             elif what == "extra":
                 state["extra"] = True
                 state["config"]["layout"]["slots"] = ["mvg", "quote", "weather"]
+            elif what == "tomtom":
+                state["tomtom"] = True
             elif what == "failing":
                 state["failing"] = True
             elif what == "reset":
@@ -167,7 +177,8 @@ class Handler(BaseHTTPRequestHandler):
             if not self.allowed():
                 return
             s = {"lang": state["config"].get("language", "de"), "closes_in_s": self.closes_in(), "timeout_s": 1800,
-                 "config": state["config"], "config_problem": "", "secrets": {"calendar_url": state["calendar"]},
+                 "config": state["config"], "config_problem": "", "secrets": {"calendar_url": state["calendar"],
+                                                                         "tomtom_key": state["tomtom"]},
                  "wifi": {"ssid": "Heimnetz", "rssi": -58, "ip": "192.168.178.42"},
                  "device": {"firmware": firmware_version()}}
             s.update(copy.deepcopy(LAYOUT))
@@ -256,6 +267,8 @@ class Handler(BaseHTTPRequestHandler):
             secrets = body.get("secrets") or {}
             if "calendar_url" in secrets:
                 state["calendar"] = secrets["calendar_url"] is not None
+            if "tomtom_key" in secrets:
+                state["tomtom"] = secrets["tomtom_key"] is not None
             return self.send(200, {"ok": True})
         if p in ("/api/restart", "/api/reset"):
             if p == "/api/reset":
@@ -275,12 +288,81 @@ class Handler(BaseHTTPRequestHandler):
                                              ("slow", "timeout")) if w in url), None)
                 answer = {"ok": False, "error": error} if error else {"ok": True, "events": 12, "days": 7}
             return self.send(200, answer)
+        if p.startswith("/api/route/"):
+            return self.send(200, route_answer(p[len("/api/route/"):], body or {}))
         if p == "/api/update/install":
             return self.send(200, {"ok": True})
         if p == "/api/firmware":
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             return self.send(400, {"error": "not an InkTavla firmware"})
         return self.send(404, {"error": "unknown route"})
+
+
+def mock_shape(corners, step=600):
+    """Points about every step metres along the corners: [x, y, along]."""
+    out, along = [], 0.0
+    for (x0, y0), (x1, y1) in zip(corners, corners[1:]):
+        n = max(1, int(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 / step))
+        for i in range(n):
+            x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
+            if out:
+                along += ((x - out[-1][0]) ** 2 + (y - out[-1][1]) ** 2) ** 0.5
+            out.append([round(x), round(y), round(along)])
+    x, y = corners[-1]
+    along += ((x - out[-1][0]) ** 2 + (y - out[-1][1]) ** 2) ** 0.5
+    out.append([x, y, round(along)])
+    return out
+
+
+# Invented routes, start (0, 0), goal 24 km east and 9 km north.
+MOCK_ROUTES = [
+    {"name": "A99", "travel_s": 2460, "delay_s": 380, "no_traffic_s": 2080,
+     "corners": [(0, 0), (3000, 4500), (14000, 6000), (21000, 7000), (24000, 9000)],
+     "jams": [(6000, 9500, 1), (16000, 18000, 0)]},
+    {"name": "B13", "travel_s": 2820, "delay_s": 600, "no_traffic_s": 2220,
+     "corners": [(0, 0), (6000, -2500), (15000, 1500), (21000, 4000), (24000, 9000)], "jams": []},
+    {"name": "Nord", "travel_s": 3240, "delay_s": 0, "no_traffic_s": 3240,
+     "corners": [(0, 0), (1000, 9000), (12000, 13500), (22000, 12000), (24000, 9000)], "jams": []},
+]
+
+
+def route_answer(what, body):
+    """Answers of the drive time routes (invented, see the top)."""
+    key = body.get("key") or ""
+    if not key and not state["tomtom"]:
+        return {"ok": False, "error": "no_key"}
+    time.sleep(0.6)
+    error = next((e for w, e in (("reject", "key"), ("quota", "quota"), ("offline", "network")) if w in key),
+                 None)
+    if what == "keytest":
+        routing = "key" if "norouting" in key else error or "ok"
+        search = "key" if "nosearch" in key else error or "ok"
+        if routing == search == "ok":
+            return {"ok": True}
+        return {"ok": False, "routing": routing, "search": search}
+    if what == "places":
+        if error or "nosearch" in key:
+            return {"ok": False, "error": error or "key"}
+        q = (body.get("q") or "").strip()
+        return [{"name": q[:1].upper() + q[1:], "region": "Altstadt, München", "lat": 48.13743, "lon": 11.57549},
+                {"name": q[:1].upper() + q[1:] + " 1", "region": "Schwabing, München", "lat": 48.16123, "lon": 11.58607},
+                {"name": "Flughafen München", "region": "Freising", "lat": 48.35378, "lon": 11.78609}]
+    if what == "test":
+        if error or "norouting" in key:
+            return {"ok": False, "error": error or "key"}
+        try:
+            [float(body[k].replace(",", ".")) for k in ("from_lat", "from_lon", "to_lat", "to_lon")]
+        except (KeyError, ValueError, AttributeError):
+            return {"ok": False, "error": "no_places"}
+        n = 1 + int(body.get("alternatives") or 2)
+        routes = []
+        for r in MOCK_ROUTES[:n]:
+            shape = mock_shape(r["corners"])
+            routes.append({"name": r["name"], "travel_s": r["travel_s"], "delay_s": r["delay_s"],
+                           "no_traffic_s": r["no_traffic_s"], "length_m": shape[-1][2], "shape": shape,
+                           "jams": [list(j) for j in r["jams"]]})
+        return {"ok": True, "routes": routes}
+    return {"ok": False, "error": "network"}
 
 
 def main():

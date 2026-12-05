@@ -180,6 +180,7 @@ void handleState() {
   state["config"] = parsed;
   state["config_problem"] = problem;
   state["secrets"]["calendar_url"] = secrets.has(kSecretCalendarUrl);
+  state["secrets"]["tomtom_key"] = secrets.has(kSecretTomtomKey);
   state["wifi"]["ssid"] = WiFi.SSID().c_str();
   state["wifi"]["rssi"] = WiFi.RSSI();
   state["wifi"]["ip"] = WiFi.localIP().toString().c_str();

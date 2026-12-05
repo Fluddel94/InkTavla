@@ -3,7 +3,7 @@
 Three ways to get InkTavla onto the display (the Seeed TRMNL 7.5" (OG) DIY
 Kit, see the [README](../README.md#what-you-need)):
 
-| Way | For | Keeps Wi-Fi and calendar address | Keeps settings (`config.json`) |
+| Way | For | Keeps Wi-Fi, calendar address and TomTom key | Keeps settings (`config.json`) |
 |---|---|---|---|
 | [Web installer](#web-installer) | first installation, repair | no | yes, unless the device is erased |
 | [Update button](#update-button-on-the-settings-page) | new release over Wi-Fi | yes | yes |
@@ -26,10 +26,10 @@ InkTavla**, choose its serial port, wait about a minute, enter the Wi-Fi.
   version 148, but it lists no USB ports on ordinary phones). Uploading
   `firmware.bin` on the settings page (below) works in every browser, as it
   goes over Wi-Fi.
-- **The installer clears the Wi-Fi access and the calendar address** every
+- **The installer clears the Wi-Fi access, the calendar address and the TomTom key** every
   time, because it writes the whole flash image (`firmware-full.bin`),
   including the protected storage. It asks for the Wi-Fi right away; enter
-  the calendar address again on the settings page. The settings
+  the calendar address and the TomTom key again on the settings page. The settings
   (`config.json`) stay, unless "erase device" is chosen.
 - **Cable:** a USB-C cable that carries data, not a charging-only cable.
 - If no port is offered, hold the BOOT button on the small XIAO board while
@@ -68,4 +68,4 @@ running firmware stays until the new one is complete. Then the display
 restarts and the page opens again. The new firmware is only kept once it
 runs properly (30 seconds with Wi-Fi, or 10 minutes without); if it crashes
 or restarts before, the display goes back to the previous firmware by
-itself. Settings, Wi-Fi and calendar address stay.
+itself. Settings, Wi-Fi, calendar address and TomTom key stay.

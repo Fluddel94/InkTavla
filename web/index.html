@@ -178,6 +178,89 @@
     </div>
   </section>
 
+  <!-- TomTom drive time (R3) -->
+  <section id="secRoute" class="page" data-page="route" data-title="widgetRoute">
+    <h2 data-t="routeKeyTitle"></h2>
+    <div class="card">
+      <div class="labelrow"><label for="routeKey" data-t="routeKeyNew"></label><span class="pill" id="routeKeyState"></span></div>
+      <input id="routeKey" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint" data-t="routeKeyHint"></p>
+      <details id="routeKeyHelp">
+        <summary data-t="routeKeyHow"></summary>
+        <ol class="steps">
+          <li><span data-t="routeKeyStep1"></span> <a href="https://developer.tomtom.com/" target="_blank" rel="noopener">developer.tomtom.com</a></li>
+          <li data-t="routeKeyStep2"></li>
+          <li data-t="routeKeyStep3"></li>
+          <li data-t="routeKeyStep4"></li>
+        </ol>
+        <p class="hint" data-t="routeKeyFree"></p>
+      </details>
+      <div class="actions"><button id="routeKeyTest" type="button" data-t="routeKeyTest"></button><button class="danger" id="routeKeyRemove" type="button" data-t="routeKeyRemove"></button></div>
+      <p id="routeKeyResult" role="status" hidden></p>
+    </div>
+    <h2 data-t="routeWay"></h2>
+    <div class="card">
+      <span class="label" data-t="routeFrom"></span>
+      <div id="routeFromPlace"></div>
+      <label for="routeFromName" data-t="routePlaceName"></label>
+      <input id="routeFromName" type="text" maxlength="32">
+      <span class="label sep" data-t="routeTo"></span>
+      <div id="routeToPlace"></div>
+      <label for="routeToName" data-t="routePlaceName"></label>
+      <input id="routeToName" type="text" maxlength="32">
+      <p class="hint" data-t="routePlaceHint"></p>
+      <details>
+        <summary data-t="advanced"></summary>
+        <span class="label" data-t="routeFrom"></span>
+        <div class="row">
+          <div><label for="routeFromLat" data-t="latitude"></label><input id="routeFromLat" type="text" inputmode="decimal"></div>
+          <div><label for="routeFromLon" data-t="longitude"></label><input id="routeFromLon" type="text" inputmode="decimal"></div>
+        </div>
+        <span class="label" data-t="routeTo"></span>
+        <div class="row">
+          <div><label for="routeToLat" data-t="latitude"></label><input id="routeToLat" type="text" inputmode="decimal"></div>
+          <div><label for="routeToLon" data-t="longitude"></label><input id="routeToLon" type="text" inputmode="decimal"></div>
+        </div>
+        <p id="routeCoordError" class="err" hidden></p>
+      </details>
+    </div>
+    <h2 data-t="routeAlternatives"></h2>
+    <div class="card">
+      <div class="seg" id="routeAlt">
+        <button type="button" data-v="0"><span data-t="routeAltNone"></span></button>
+        <button type="button" data-v="1"><span>1</span></button>
+        <button type="button" data-v="2"><span>2</span></button>
+      </div>
+      <p class="hint" data-t="routeAltHint"></p>
+    </div>
+    <h2 data-t="routeTestTitle"></h2>
+    <div class="card">
+      <p class="hint" data-t="routeTestHint"></p>
+      <div class="actions"><button id="routeTest" type="button" data-t="routeTest"></button></div>
+      <p id="routeTestResult" role="status" hidden></p>
+      <div id="routePreview" hidden></div>
+    </div>
+    <h2 data-t="routeWindow"></h2>
+    <div class="card">
+      <div class="sw"><label for="routeAlways" data-t="routeAlways"></label><input id="routeAlways" type="checkbox" role="switch"></div>
+      <div id="routeWindowBox">
+        <label for="routeDays" data-t="routeDays"></label>
+        <select id="routeDays"></select>
+        <div class="row" id="routeDaysOwn" hidden>
+          <div><label for="routeDayFrom" data-t="routeDayFrom"></label><select id="routeDayFrom"></select></div>
+          <div><label for="routeDayTo" data-t="routeDayTo"></label><select id="routeDayTo"></select></div>
+        </div>
+        <div class="row">
+          <div><label for="routeTimeFrom" data-t="routeTimeFrom"></label><input id="routeTimeFrom" type="time" step="300"></div>
+          <div><label for="routeTimeTo" data-t="routeTimeTo"></label><input id="routeTimeTo" type="time" step="300"></div>
+        </div>
+      </div>
+      <p id="routeWindowError" class="err" hidden></p>
+      <p class="hint" id="routeRequests"></p>
+    </div>
+    <p class="hint foot">Routes and search by TomTom, © TomTom · <a href="https://www.tomtom.com/legal/product-attributions/" target="_blank" rel="noopener">Attributions</a> · <a href="https://docs.tomtom.com/legal/terms-and-conditions" target="_blank" rel="noopener">Terms</a></p>
+  </section>
+
   <!-- Wi-Fi -->
   <section id="secWifi" class="page" data-page="wifi" data-title="wifi">
     <div class="card list"><dl class="kv" id="wifiInfo"></dl></div>

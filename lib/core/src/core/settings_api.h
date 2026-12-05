@@ -3,7 +3,8 @@
 // Saving from the settings page: the page sends the whole configuration
 // (built from its forms) and new values for secrets in one request:
 //
-//   {"config": {...}, "secrets": {"calendar_url": "https://..."}, "force": false}
+//   {"config": {...}, "secrets": {"calendar_url": "https://...", "tomtom_key": "..."},
+//    "force": false}
 //
 // A secret set to null is removed; a secret that is missing stays as it is.
 // The configuration is checked with the same rules as over USB
@@ -32,8 +33,8 @@ struct SettingsSaveResult {
 SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
                                 const ConfigValidator& validate, SecretStore* secrets);
 
-// Resets the settings: an empty configuration (all defaults) and no
-// calendar address (secrets). Wi-Fi stays, so the device can still be
+// Resets the settings: an empty configuration (all defaults), no calendar
+// address and no TomTom key (secrets). Wi-Fi stays, so the device can still be
 // reached. Nothing is changed if the secret cannot be cleared.
 SettingsSaveResult resetSettings(ConfigStore& store, SecretStore& secrets);
 

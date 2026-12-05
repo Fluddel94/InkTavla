@@ -26,22 +26,21 @@ core::Schedule RouteSource::schedule() const {
 }
 
 SetupMessage RouteSource::setupMessage(ui::Language language) const {
-  if (!api_.configured()) {
-    return {ui::text(language, ui::Text::kRouteKeyMissing),
-            ui::text(language, ui::Text::kRouteKeyHow)};
-  }
-  return {ui::text(language, ui::Text::kRoutePlacesMissing), "config.json: widgets.route"};
+  const ui::Text what =
+      api_.configured() ? ui::Text::kRoutePlacesMissing : ui::Text::kRouteKeyMissing;
+  return {ui::text(language, what), ui::text(language, ui::Text::kSetUpOnSettingsPage)};
 }
 
 Problem RouteSource::problem(ui::Language language) const {
   switch (error_) {
     case FetchError::kKey:
       return {ui::text(language, ui::Text::kRouteCheckKey),
-              ui::text(language, ui::Text::kRouteKeyHow), true};
+              ui::text(language, ui::Text::kCheckOnSettingsPage), true};
     case FetchError::kQuota:
       return {ui::text(language, ui::Text::kRouteQuota), "", false};
     case FetchError::kPlaces:
-      return {ui::text(language, ui::Text::kRouteNoRoute), "config.json: widgets.route", true};
+      return {ui::text(language, ui::Text::kRouteNoRoute),
+              ui::text(language, ui::Text::kCheckOnSettingsPage), true};
     case FetchError::kNetwork:
     case FetchError::kNone:
       break;

@@ -72,7 +72,6 @@ enum class Text {
   kRouteNextUpdate,     // outside the window: "Nächste Abfrage"
   kRouteWindow,         // heading outside the window: "Zeitfenster"
   kRouteKeyMissing,     // no TomTom key
-  kRouteKeyHow,         // where to enter it (over USB until the settings page has it)
   kRouteCheckKey,       // key rejected
   kRouteQuota,          // TomTom requests used up
   kRoutePlacesMissing,  // start or goal missing

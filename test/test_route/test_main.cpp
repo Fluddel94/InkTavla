@@ -1,4 +1,5 @@
-// Tests of the drive time widget (widgets/route, R1/R2, 2026-12-04):
+// Tests of the drive time widget (widgets/route, R1/R2, 2026-12-04; setup
+// help of the settings page R3, 2026-12-05):
 // configuration, URL, building the trip from a TomTom answer (order, jams,
 // names, duplicates, stable names), errors and the column view with
 // reference images (update with INKTAVLA_UPDATE_PREVIEWS=1).
@@ -25,6 +26,7 @@
 #include "widgets/route/api.h"
 #include "widgets/route/column_view.h"
 #include "widgets/route/config.h"
+#include "widgets/route/setup.h"
 #include "widgets/route/trip.h"
 #include "widgets/route/widget.h"
 
@@ -518,6 +520,103 @@ void test_view_outside_window() {
   drawColumns(source, kEvening, ui::Language::kGerman, "route_columns_evening");
 }
 
+// --- Setup help (settings page, R3) --------------------------------------------------
+
+JsonDocument json(const std::string& text) {
+  JsonDocument doc;
+  deserializeJson(doc, text);
+  return doc;
+}
+
+void test_place_search() {
+  TEST_ASSERT_EQUAL_STRING(
+      "https://api.tomtom.com/search/2/search/Am%20Markt%201.json?key=k%2By&language=de-DE"
+      "&limit=8&typeahead=false",
+      route::searchUrl("Am Markt 1", "k+y", "de", route::Place{}).c_str());
+  route::Place near{"", 50.0, 10.123456, true};
+  TEST_ASSERT_EQUAL_STRING(
+      "https://api.tomtom.com/search/2/search/Bahnhof.json?key=k&language=en-GB&limit=8"
+      "&typeahead=false&lat=50.00000&lon=10.12346",
+      route::searchUrl("Bahnhof", "k", "en", near).c_str());
+
+  // Invented answer in the shape of TomTom's Fuzzy Search.
+  const char* answer = R"({"summary": {"numResults": 5}, "results": [
+    {"type": "POI", "poi": {"name": "Hauptbahnhof Musterstadt", "phone": "+49 1"},
+     "address": {"streetName": "Bahnhofplatz", "streetNumber": "1", "municipality": "Musterstadt",
+       "municipalitySubdivision": "Mitte-Nord", "countryCode": "DE"},
+     "position": {"lat": 50.123456, "lon": 10.654321}},
+    {"type": "Point Address", "address": {"streetName": "Lindenweg", "streetNumber": "12",
+       "municipality": "Musterstadt", "municipalitySubdivision": "Altstadt-Lehel",
+       "municipalitySecondarySubdivision": "Graggenau"},
+     "position": {"lat": 50.2, "lon": 10.7}},
+    {"type": "Street", "address": {"streetName": "Lindenweg", "municipality": "Beispielhausen",
+       "municipalitySubdivision": "Oberdorf-Unterdorf"},
+     "position": {"lat": 50.3, "lon": 10.8}},
+    {"type": "Geography", "address": {"municipality": "Beispielhausen"},
+     "position": {"lat": 50.4, "lon": 10.9}},
+    {"type": "Street", "address": {"streetName": "Ohne Position"}}]})";
+  const JsonDocument doc = json(answer);
+  const JsonDocument out = json(route::placesJson(doc.as<JsonObjectConst>()));
+  TEST_ASSERT_EQUAL_size_t(4, out.size());
+  TEST_ASSERT_EQUAL_STRING("Hauptbahnhof Musterstadt", out[0]["name"]);
+  TEST_ASSERT_EQUAL_STRING("Bahnhofplatz 1, Mitte, Musterstadt", out[0]["region"]);
+  TEST_ASSERT_EQUAL_INT(5012346, static_cast<int>(std::lround(out[0]["lat"].as<double>() * 1e5)));
+  TEST_ASSERT_EQUAL_STRING("Lindenweg 12", out[1]["name"]);
+  TEST_ASSERT_EQUAL_STRING("Graggenau, Musterstadt", out[1]["region"]);  // quarter first
+  TEST_ASSERT_EQUAL_STRING("Lindenweg", out[2]["name"]);
+  TEST_ASSERT_EQUAL_STRING("Oberdorf, Beispielhausen", out[2]["region"]);
+  TEST_ASSERT_EQUAL_STRING("Beispielhausen", out[3]["name"]);
+  TEST_ASSERT_EQUAL_STRING("", out[3]["region"]);
+  TEST_ASSERT_EQUAL_STRING("[]", route::placesJson(json("{}").as<JsonObjectConst>()).c_str());
+}
+
+void test_key_test() {
+  TEST_ASSERT_EQUAL_STRING("https://api.tomtom.com/search/2/search/Berlin.json?key=k&limit=1",
+                           route::keyTestSearchUrl("k").c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "https://api.tomtom.com/routing/1/calculateRoute/52.51628,13.37770:52.52192,13.41321/"
+      "json?key=k&traffic=false&travelMode=car&routeRepresentation=summaryOnly",
+      route::keyTestRouteUrl("k").c_str());
+  TEST_ASSERT_EQUAL_STRING("ok", route::keyTestPart(200, true));
+  TEST_ASSERT_EQUAL_STRING("key", route::keyTestPart(403, false));
+  TEST_ASSERT_EQUAL_STRING("quota", route::keyTestPart(429, false));
+  TEST_ASSERT_EQUAL_STRING("network", route::keyTestPart(-1, false));
+  TEST_ASSERT_EQUAL_STRING("network", route::keyTestPart(200, false));  // no route in the answer
+  TEST_ASSERT_EQUAL_STRING(R"({"ok":true})", route::keyTestJson("ok", "ok").c_str());
+  TEST_ASSERT_EQUAL_STRING(R"({"ok":false,"routing":"ok","search":"key"})",
+                           route::keyTestJson("ok", "key").c_str());
+}
+
+void test_route_test_places_and_reply() {
+  route::Place p;
+  TEST_ASSERT_TRUE(route::parsePlace("48,1374", "11.5755", p));
+  TEST_ASSERT_TRUE(p.set);
+  TEST_ASSERT_EQUAL_INT(481374, static_cast<int>(std::lround(p.latitude * 1e4)));
+  route::Place bad;
+  TEST_ASSERT_FALSE(route::parsePlace("", "11", bad));
+  TEST_ASSERT_FALSE(route::parsePlace("91", "11", bad));
+  TEST_ASSERT_FALSE(route::parsePlace("48x", "11", bad));
+  TEST_ASSERT_FALSE(bad.set);
+  TEST_ASSERT_EQUAL_STRING("places", route::fetchErrorName(route::FetchError::kPlaces));
+  TEST_ASSERT_EQUAL_STRING("network", route::fetchErrorName(route::FetchError::kNone));
+  TEST_ASSERT_EQUAL_STRING(R"({"ok":false,"error":"key"})", route::errorJson("key").c_str());
+
+  const route::Trip trip = build({northA7(), southB19(), middleSt2290()});
+  const JsonDocument out = json(route::tripJson(trip, ui::Language::kGerman));
+  TEST_ASSERT_TRUE(out["ok"]);
+  JsonArrayConst routes = out["routes"];
+  TEST_ASSERT_EQUAL_size_t(3, routes.size());
+  TEST_ASSERT_EQUAL_STRING("A7", routes[0]["name"]);
+  TEST_ASSERT_EQUAL(41 * 60, routes[0]["travel_s"].as<int>());
+  TEST_ASSERT_EQUAL(390, routes[0]["delay_s"].as<int>());
+  TEST_ASSERT_EQUAL_size_t(trip.routes[0].shape.size(), routes[0]["shape"].size());
+  TEST_ASSERT_EQUAL(0, routes[0]["shape"][0][2].as<int>());  // along the route
+  TEST_ASSERT_EQUAL_size_t(2, routes[0]["jams"].size());
+  TEST_ASSERT_EQUAL(1, routes[0]["jams"][0][2].as<int>());
+  // Nothing but numbers and names: no places, no times of day.
+  TEST_ASSERT_TRUE(out["fetched"].isNull());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_config_defaults);
@@ -541,5 +640,8 @@ int main() {
   RUN_TEST(test_view_free_road_one_alternative_long_name_english);
   RUN_TEST(test_view_without_alternatives_and_stale);
   RUN_TEST(test_view_outside_window);
+  RUN_TEST(test_place_search);
+  RUN_TEST(test_key_test);
+  RUN_TEST(test_route_test_places_and_reply);
   return UNITY_END();
 }

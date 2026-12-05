@@ -9,9 +9,10 @@ USB.
 
 **Not in this file:** Wi-Fi credentials and other secrets such as the
 address of your calendar. They are entered at runtime (Wi-Fi via Improv over
-USB or on the settings page, the calendar address on the settings page or
-with `tools/inktavla_config.py calendar-url`, see
-[the calendar](widgets/calendar.md#the-calendar-address)) and kept only in
+USB or on the settings page, the calendar address and the TomTom key on
+the settings page or with `tools/inktavla_config.py calendar-url` /
+`tomtom-key`, see [the calendar](widgets/calendar.md#the-calendar-address)
+and [drive time](widgets/route.md#setting-it-up)) and kept only in
 the device's protected storage; they cannot be read back. A calendar
 address in this file (`url`, `ical`, `ical_url` or `address` under
 `widgets.calendar`) is reported and removed when the file is saved, so a
@@ -81,7 +82,7 @@ firmware of the same major version:
   edit the file.
 - New settings and new values can be added at any time. An older firmware
   reports them as unknown and ignores them.
-- The Wi-Fi access and the calendar address in the protected storage are
+- The Wi-Fi access, the calendar address and the TomTom key in the protected storage are
   kept over every update (not over the web installer, see
   [updating.md](updating.md)).
 

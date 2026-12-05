@@ -128,7 +128,9 @@ std::string info() {
          " wifi=" + (wifi.connected() ? "connected" : "disconnected") +
          // Secrets only as "set", never their value.
          " calendar_url=" +
-         (services.calendar != nullptr && services.calendar->configured() ? "set" : "unset");
+         (services.calendar != nullptr && services.calendar->configured() ? "set" : "unset") +
+         " tomtom_key=" +
+         (services.route != nullptr && services.route->configured() ? "set" : "unset");
 }
 
 void handleButtons() {

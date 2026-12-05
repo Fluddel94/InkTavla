@@ -31,7 +31,7 @@ const TEXTS = {
     openSettings: "Einstellungen von „{name}“ öffnen",
     yourDisplay: "Dein Display", calendarAddress: "Kalender-Adresse", fromFile: "Aus einer Datei",
     restartTitle: "Display neu starten", restartHint: "Die Einstellungen bleiben. Die Seite lädt sich danach von selbst neu.",
-    resetHint: "Stellt die Standardwerte her und löscht die Kalender-Adresse. Das WLAN bleibt.",
+    resetHint: "Stellt die Standardwerte her und löscht die Kalender-Adresse und den TomTom-Schlüssel. Das WLAN bleibt.",
     transportModes: "Verkehrsmittel an dieser Haltestelle",
     transportHint: "Ein Knopf wählt alle Linien des Verkehrsmittels ab und blendet sie aus; erneut gedrückt sind alle wieder gewählt. Einzelne Linien lassen sich danach in den Listen ändern.",
     transportHintDir: "Ein Knopf blendet alle Linien des Verkehrsmittels aus; erneut gedrückt gilt wieder die vorherige Zuordnung.",
@@ -153,6 +153,64 @@ const TEXTS = {
     widgetWeather: "Wetter",
     widgetCalendar: "Kalender",
     widgetRoute: "TomTom Fahrzeit",
+    routeKeyTitle: "TomTom-Schlüssel",
+    routeKeyNew: "Neuer Schlüssel",
+    routeKeySet: "Schlüssel gesetzt",
+    routeKeyUnset: "kein Schlüssel",
+    routeKeyRemoving: "wird beim Speichern gelöscht",
+    routeKeyReplacing: "wird beim Speichern ersetzt",
+    routeKeyHint: "Jeder braucht einen eigenen, kostenlosen Schlüssel von TomTom. Er wird nie angezeigt und lässt sich nicht auslesen, nur ersetzen oder löschen.",
+    routeKeyHow: "So bekommst du einen Schlüssel",
+    routeKeyStep1: "Kostenloses Konto anlegen (ohne Kreditkarte):",
+    routeKeyStep2: "Im Dashboard unter „Keys“ einen Schlüssel anlegen.",
+    routeKeyStep3: "Beim Schlüssel nur „Routing API“ und „Search API“ freigeben – das begrenzt den Schaden, falls er einmal in falsche Hände gerät.",
+    routeKeyStep4: "Schlüssel kopieren, hier einfügen und „Schlüssel testen“ drücken.",
+    routeKeyFree: "Frei sind je Konto und Monat 20.000 Routen und 2.500 Suchen; ohne Guthaben sperrt TomTom darüber, es kostet nichts. Mit dem Schlüssel gelten TomToms Bedingungen für dich.",
+    routeKeyTest: "Schlüssel testen",
+    routeKeyRemove: "Schlüssel löschen",
+    routeKeyBad: "Der Schlüssel darf keine Leerzeichen enthalten.",
+    routeKeyOk: "Der Schlüssel funktioniert für Routen und Suche.",
+    routeKeyBoth: "TomTom lehnt den Schlüssel ab. Ist er vollständig kopiert?",
+    routeKeyNoRouting: "Die Suche geht, Routen nicht: Gib beim Schlüssel die „Routing API“ frei.",
+    routeKeyNoSearch: "Routen gehen, die Suche nicht: Gib beim Schlüssel die „Search API“ frei.",
+    routeErr_no_key: "Es ist noch kein Schlüssel gesetzt.",
+    routeErr_key: "TomTom lehnt den Schlüssel ab. Teste ihn oben.",
+    routeErr_quota: "Das TomTom-Kontingent ist für diesen Monat aufgebraucht.",
+    routeErr_network: "TomTom war nicht erreichbar. Versuche es gleich noch einmal.",
+    routeErr_places: "TomTom hat keine Route gefunden. Liegen Start und Ziel an einer Straße?",
+    routeErr_no_places: "Wähle zuerst Start und Ziel.",
+    routeWay: "Strecke",
+    routeFrom: "Start",
+    routeTo: "Ziel",
+    routePlaceName: "Name (nur hier auf der Seite)",
+    routePlaceHint: "Gesucht wird bei TomTom: eine Adresse, ein Ort oder ein Gebäude. Das Display fragt immer nur von Start zu Ziel ab.",
+    routeSearchPlaceholder: "Adresse oder Ort",
+    routeSearchNeedsKey: "Für die Suche braucht es den Schlüssel.",
+    routeNoPlace: "Noch nicht gewählt.",
+    routeAlternatives: "Alternativen",
+    routeAltNone: "Keine",
+    routeAltHint: "Neben TomToms Vorschlag bis zu zwei andere Wege. Die Abfrage kostet gleich viel.",
+    routeTestTitle: "Testen",
+    routeTestHint: "Fragt die Strecke wie eingestellt einmal ab (ohne Speichern) und zeigt sie so, wie das Display sie zeigen würde.",
+    routeTest: "Route testen",
+    routeTestNote: "Länge {km} km · ohne Verkehr {free} min · Abfrage {time}",
+    routeWindow: "Zeitfenster",
+    routeAlways: "Immer abfragen (rund um die Uhr)",
+    routeDays: "Tage",
+    routeDaysMonFri: "Montag bis Freitag",
+    routeDaysMonSat: "Montag bis Samstag",
+    routeDaysDaily: "Jeden Tag",
+    routeDaysWeekend: "Samstag und Sonntag",
+    routeDaysOwn: "Eigene Tage …",
+    routeDayFrom: "Von",
+    routeDayTo: "Bis",
+    routeTimeFrom: "Von (Uhrzeit)",
+    routeTimeTo: "Bis (Uhrzeit)",
+    routeWindowBad: "Die Startzeit muss vor der Endzeit liegen.",
+    routeRequests: "Abfrage alle {n} min im Fenster, ≈ {count} Abfragen pro Monat (frei: 20.000). Außerhalb zeigt die Spalte die Fahrzeit ohne Verkehr.",
+    routeRequestsAlways: "Abfrage alle 3 min, ≈ {count} Abfragen pro Monat (frei: 20.000).",
+    routePlacesMissing: "Start und Ziel fehlen",
+    routeColumnTitle: "FAHRZEIT", routeAltTitle: "ALTERNATIVEN", jamText: "Stau: {n}min", arrivalText: "an {t}",
     language: "Sprache",
     fullRefresh: "Voll-Refresh alle",
     fullRefreshHint: "Voll-Refresh: Das ganze Bild blinkt einmal und entfernt Geisterbilder.",
@@ -174,7 +232,7 @@ const TEXTS = {
     wifiNameMissing: "Bitte den Namen des WLANs angeben.",
     good: "gut", fair: "mittel", weak: "schwach",
     backup: "Sicherung",
-    backupHint: "Die Einstellungen als Datei config.json. Kalender-Adresse und WLAN-Passwort sind nie darin.",
+    backupHint: "Die Einstellungen als Datei config.json. Kalender-Adresse, TomTom-Schlüssel und WLAN-Passwort sind nie darin.",
     download: "Herunterladen",
     upload: "Datei laden …",
     uploadLoaded: "Datei geladen. Bitte prüfen und dann speichern.",
@@ -206,7 +264,7 @@ const TEXTS = {
     ntpServer: "Zeitserver",
     restart: "Neu starten",
     reset: "Einstellungen zurücksetzen",
-    resetConfirm: "Alle Einstellungen auf die Standardwerte zurücksetzen und die Kalender-Adresse löschen? Das WLAN bleibt. Das Display startet danach neu.",
+    resetConfirm: "Alle Einstellungen auf die Standardwerte zurücksetzen und Kalender-Adresse und TomTom-Schlüssel löschen? Das WLAN bleibt. Das Display startet danach neu.",
     resetYes: "Zurücksetzen",
     cancel: "Abbrechen",
     save: "Speichern und neu starten",
@@ -234,7 +292,7 @@ const TEXTS = {
     days: "Tagen", hours: "Std.", minutesShort: "Min.",
     pathFile: "Datei", pathMvg: "Abfahrten", pathWeather: "Wetter", pathCalendar: "Kalender",
     pathLayout: "Layout", pathDisplay: "Anzeige", pathLanguage: "Sprache", pathTimeZone: "Zeitzone", pathNtp: "Zeitserver",
-    pathCalendarUrl: "Kalender-Adresse",
+    pathCalendarUrl: "Kalender-Adresse", pathRoute: "TomTom Fahrzeit", pathTomtomKey: "TomTom-Schlüssel",
     system: "System",  // the page itself is English (TEXTS.en, see "System" below)
   },
   en: {
@@ -260,7 +318,7 @@ const TEXTS = {
     openSettings: "Open the settings of “{name}”",
     yourDisplay: "Your display", calendarAddress: "Calendar address", fromFile: "From a file",
     restartTitle: "Restart the display", restartHint: "The settings stay. The page then reloads by itself.",
-    resetHint: "Restores the default settings and deletes the calendar address. The Wi-Fi stays.",
+    resetHint: "Restores the default settings and deletes the calendar address and the TomTom key. The Wi-Fi stays.",
     transportModes: "Modes of transport at this station",
     transportHint: "A button clears and hides all lines of that mode; pressed again, they are all selected again. Single lines can then be changed in the lists.",
     transportHintDir: "A button hides all lines of that mode; pressed again, the previous assignment applies again.",
@@ -382,6 +440,64 @@ const TEXTS = {
     widgetWeather: "Weather",
     widgetCalendar: "Calendar",
     widgetRoute: "TomTom drive time",
+    routeKeyTitle: "TomTom key",
+    routeKeyNew: "New key",
+    routeKeySet: "key set",
+    routeKeyUnset: "no key",
+    routeKeyRemoving: "deleted when saving",
+    routeKeyReplacing: "replaced when saving",
+    routeKeyHint: "Everybody needs an own free key from TomTom. It is never shown and cannot be read back, only replaced or deleted.",
+    routeKeyHow: "How to get a key",
+    routeKeyStep1: "Create a free account (no credit card):",
+    routeKeyStep2: "In the dashboard, create a key under “Keys”.",
+    routeKeyStep3: "Allow only “Routing API” and “Search API” for the key – that limits the damage if it ever gets into the wrong hands.",
+    routeKeyStep4: "Copy the key, paste it here and press “Test key”.",
+    routeKeyFree: "Free per account and month: 20,000 routes and 2,500 searches; without credit TomTom blocks above that, it costs nothing. With the key, TomTom's terms apply to you.",
+    routeKeyTest: "Test key",
+    routeKeyRemove: "Delete key",
+    routeKeyBad: "The key must not contain spaces.",
+    routeKeyOk: "The key works for routes and search.",
+    routeKeyBoth: "TomTom rejects the key. Is it copied completely?",
+    routeKeyNoRouting: "Search works, routes do not: allow the “Routing API” for the key.",
+    routeKeyNoSearch: "Routes work, search does not: allow the “Search API” for the key.",
+    routeErr_no_key: "No key is set yet.",
+    routeErr_key: "TomTom rejects the key. Test it above.",
+    routeErr_quota: "The TomTom allowance is used up for this month.",
+    routeErr_network: "TomTom could not be reached. Try again in a moment.",
+    routeErr_places: "TomTom found no route. Are start and goal on a road?",
+    routeErr_no_places: "Choose start and goal first.",
+    routeWay: "Route",
+    routeFrom: "Start",
+    routeTo: "Goal",
+    routePlaceName: "Name (only here on the page)",
+    routePlaceHint: "The search is TomTom's: an address, a place or a building. The display always asks from start to goal.",
+    routeSearchPlaceholder: "Address or place",
+    routeSearchNeedsKey: "The search needs the key.",
+    routeNoPlace: "Not chosen yet.",
+    routeAlternatives: "Alternatives",
+    routeAltNone: "None",
+    routeAltHint: "Up to two other ways besides TomTom's suggestion. The request costs the same.",
+    routeTestTitle: "Test",
+    routeTestHint: "Requests the route as set once (without saving) and shows it the way the display would.",
+    routeTest: "Test route",
+    routeTestNote: "Length {km} km · no traffic {free} min · requested {time}",
+    routeWindow: "Time window",
+    routeAlways: "Always update (around the clock)",
+    routeDays: "Days",
+    routeDaysMonFri: "Monday to Friday",
+    routeDaysMonSat: "Monday to Saturday",
+    routeDaysDaily: "Every day",
+    routeDaysWeekend: "Saturday and Sunday",
+    routeDaysOwn: "Own days …",
+    routeDayFrom: "From",
+    routeDayTo: "To",
+    routeTimeFrom: "From (time)",
+    routeTimeTo: "To (time)",
+    routeWindowBad: "The start time must be before the end time.",
+    routeRequests: "Updated every {n} min in the window, ≈ {count} requests a month (free: 20,000). Outside, the column shows the drive time without traffic.",
+    routeRequestsAlways: "Updated every 3 min, ≈ {count} requests a month (free: 20,000).",
+    routePlacesMissing: "Start and goal missing",
+    routeColumnTitle: "DRIVE TIME", routeAltTitle: "ALTERNATIVES", jamText: "Jam: {n}min", arrivalText: "arr. {t}",
     language: "Language",
     fullRefresh: "Full refresh every",
     fullRefreshHint: "Full refresh: the whole picture flashes once and removes ghosting.",
@@ -403,7 +519,7 @@ const TEXTS = {
     wifiNameMissing: "Please enter the name of the Wi-Fi.",
     good: "good", fair: "fair", weak: "weak",
     backup: "Backup",
-    backupHint: "The settings as the file config.json. The calendar address and the Wi-Fi password are never in it.",
+    backupHint: "The settings as the file config.json. The calendar address, the TomTom key and the Wi-Fi password are never in it.",
     download: "Download",
     upload: "Load file …",
     uploadLoaded: "File loaded. Please check it, then save.",
@@ -435,7 +551,7 @@ const TEXTS = {
     ntpServer: "Time server",
     restart: "Restart",
     reset: "Reset settings",
-    resetConfirm: "Reset all settings to their defaults and delete the calendar address? Wi-Fi stays. The display restarts afterwards.",
+    resetConfirm: "Reset all settings to their defaults and delete the calendar address and the TomTom key? Wi-Fi stays. The display restarts afterwards.",
     resetYes: "Reset",
     cancel: "Cancel",
     save: "Save and restart",
@@ -463,7 +579,7 @@ const TEXTS = {
     days: "days", hours: "h", minutesShort: "min",
     pathFile: "File", pathMvg: "Departures", pathWeather: "Weather", pathCalendar: "Calendar",
     pathLayout: "Layout", pathDisplay: "Display", pathLanguage: "Language", pathTimeZone: "Time zone", pathNtp: "Time server",
-    pathCalendarUrl: "Calendar address",
+    pathCalendarUrl: "Calendar address", pathRoute: "TomTom drive time", pathTomtomKey: "TomTom key",
     system: "System", sysSources: "Data sources", sysLog: "Log",
     sysLogHint: "Newest entries first. It holds fixed texts and numbers only – no addresses, Wi-Fi names or calendar titles – and can be shared to get help. Warnings and errors survive a restart; after a power cut it starts again. On the display, KEY2 shows the same.",
     sysAll: "All", sysWarn: "Warnings + errors", sysErrors: "Errors only", sysRefresh: "Refresh",
@@ -530,6 +646,7 @@ function el(tag, attrs, ...children) {
 const ICONS = {
   train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 14.5h.01M15 14.5h.01M8 17l-2 4M16 17l2 4"/>',
   cloud: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 7 18z"/>',
+  car: '<path d="M5 16h14v-4l-2.2-4.6A2 2 0 0 0 15 6H9a2 2 0 0 0-1.8 1.4L5 12z"/><path d="M5 12h14M5 16v2.5M19 16v2.5M8.5 14h.01M15.5 14h.01"/>',
   cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
   layout: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9M15 10v9"/>',
   wifi: '<path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a6 6 0 0 1 8 0M12 19h.01"/>',
@@ -808,6 +925,7 @@ function fillForm() {
   fillMvg();
   fillWeather();
   fillCalendar();
+  fillRoute();
   fillDisplay();
   fillWifi();
   fillDevice();
@@ -1438,6 +1556,350 @@ $("calendarRemove").addEventListener("click", () => {
   setDirty(true);
 });
 
+// --- TomTom drive time (R3) -------------------------------------------------------
+// Key (a secret like the calendar address), start and goal over TomTom's
+// search (through the display, which adds the key), alternatives, time
+// window and "Route testen". The key never comes back from the display.
+
+let routeKeyChange;  // undefined: unchanged, null: delete, text: new key
+const routePlace = { from: null, to: null };  // {name, region, lat, lon}
+const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const DAY_PRESETS = [["mon-fri", "routeDaysMonFri"], ["mon-sat", "routeDaysMonSat"],
+  ["daily", "routeDaysDaily"], ["sat-sun", "routeDaysWeekend"], ["own", "routeDaysOwn"]];
+const DEFAULT_WINDOW = { days: "mon-fri", from: "06:00", to: "09:30" };
+const PLACE_IDS = { from: ["routeFromPlace", "routeFromName", "routeFromLat", "routeFromLon"],
+  to: ["routeToPlace", "routeToName", "routeToLat", "routeToLon"] };
+
+const hasRouteKey = () => (routeKeyChange === null ? false : !!routeKeyChange || !!S.secrets.tomtom_key);
+// Coordinates of a place from the fields (also the "Advanced" ones).
+function routeCoords(which) {
+  const [, , latId, lonId] = PLACE_IDS[which];
+  const lat = parseNumber($(latId).value), lon = parseNumber($(lonId).value);
+  const ok = lat !== null && lon !== null && !Number.isNaN(lat) && !Number.isNaN(lon) &&
+    lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+  return ok ? { lat, lon } : null;
+}
+
+function fillRoute() {
+  const c = sec("route");
+  routeKeyChange = undefined;
+  $("routeKey").value = "";
+  routeMessage("routeKeyResult", "");
+  routeMessage("routeTestResult", "");
+  $("routePreview").hidden = true;
+  showRouteKeyState();
+  for (const which of ["from", "to"]) {
+    const p = c[which] || {};
+    const [, nameId, latId, lonId] = PLACE_IDS[which];
+    const set = typeof p.latitude === "number" && typeof p.longitude === "number";
+    routePlace[which] = set ? { name: p.name || "", region: "", lat: p.latitude, lon: p.longitude } : null;
+    $(nameId).value = p.name || "";
+    $(latId).value = set ? String(p.latitude) : "";
+    $(lonId).value = set ? String(p.longitude) : "";
+    renderRoutePlace(which);
+  }
+  segSet($("routeAlt"), String([0, 1, 2].includes(c.alternatives) ? c.alternatives : 2));
+  const w = c.window === "always" ? null : Object.assign({}, DEFAULT_WINDOW, typeof c.window === "object" ? c.window : {});
+  $("routeAlways").checked = !w;
+  const win = w || DEFAULT_WINDOW;
+  const preset = DAY_PRESETS.some(([v]) => v === win.days) ? win.days : "own";
+  $("routeDays").replaceChildren(...DAY_PRESETS.map(([v, key]) => el("option", { value: v, selected: v === preset }, t(key))));
+  const [a, b] = String(win.days).split("-");
+  const dayOptions = (sel) => DAY_KEYS.map((d, i) => el("option", { value: d, selected: d === sel },
+    new Date(2026, 10, 30 + i).toLocaleDateString(lang === "en" ? "en-GB" : "de-DE", { weekday: "long" })));
+  const own = preset === "own" ? [a, b || a] : ["mon", "fri"];
+  $("routeDayFrom").replaceChildren(...dayOptions(DAY_KEYS.includes(own[0]) ? own[0] : "mon"));
+  $("routeDayTo").replaceChildren(...dayOptions(DAY_KEYS.includes(own[1]) ? own[1] : "fri"));
+  $("routeTimeFrom").value = win.from;
+  $("routeTimeTo").value = win.to === "24:00" ? "00:00" : win.to;
+  showRouteWindow();
+}
+
+function showRouteKeyState() {
+  const p = $("routeKeyState");
+  let key = S.secrets.tomtom_key ? "routeKeySet" : "routeKeyUnset";
+  if (routeKeyChange === null) key = "routeKeyRemoving";
+  else if (routeKeyChange) key = "routeKeyReplacing";
+  p.textContent = t(key);
+  p.className = "pill" + (key === "routeKeySet" ? "" : " off");
+  $("routeKeyRemove").hidden = !S.secrets.tomtom_key || routeKeyChange === null;
+  $("routeKeyTest").hidden = !hasRouteKey();
+  // Without a key the guide is open.
+  if (!hasRouteKey() && !$("routeKeyHelp").dataset.seen) { $("routeKeyHelp").open = true; $("routeKeyHelp").dataset.seen = "1"; }
+}
+function routeMessage(id, text, ok) {
+  const out = $(id);
+  out.textContent = text || "";
+  out.className = ok ? "okmsg" : "err";
+  out.hidden = !text;
+}
+// Members every request to the display gets: the key typed in (else the
+// display takes the saved one) and the language.
+function routeRequest(extra) {
+  const r = Object.assign({ lang }, extra);
+  if (routeKeyChange) r.key = routeKeyChange;
+  return r;
+}
+async function routePost(path, body, button, timeoutMs) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), timeoutMs || 45000);
+  busy(button, true);
+  try {
+    return await api(path, { method: "POST", json: body, signal: stop.signal });
+  } finally {
+    clearTimeout(timer);
+    busy(button, false);
+  }
+}
+const routeError = (e) => t(TEXTS.de["routeErr_" + e] ? "routeErr_" + e : "routeErr_network");
+
+$("routeKey").addEventListener("input", (e) => {
+  const v = e.target.value.trim();
+  routeKeyChange = v ? v : undefined;
+  routeMessage("routeKeyResult", "");
+  showRouteKeyState();
+  for (const which of ["from", "to"]) renderRoutePlace(which);
+  setDirty(true);
+});
+$("routeKeyRemove").addEventListener("click", () => {
+  routeKeyChange = null;
+  $("routeKey").value = "";
+  routeMessage("routeKeyResult", "");
+  showRouteKeyState();
+  for (const which of ["from", "to"]) renderRoutePlace(which);
+  setDirty(true);
+});
+$("routeKeyTest").addEventListener("click", async () => {
+  const b = $("routeKeyTest");
+  if (b.classList.contains("busy")) return;
+  if (routeKeyChange && /\s/.test(routeKeyChange)) return routeMessage("routeKeyResult", t("routeKeyBad"));
+  routeMessage("routeKeyResult", "");
+  try {
+    const r = await routePost("api/route/keytest", routeRequest({}), b);
+    if (r.ok) return routeMessage("routeKeyResult", t("routeKeyOk"), true);
+    if (r.error) return routeMessage("routeKeyResult", routeError(r.error));
+    const parts = [r.routing, r.search];
+    let key = "routeErr_network";
+    if (parts.includes("quota")) key = "routeErr_quota";
+    else if (r.routing === "key" && r.search === "key") key = "routeKeyBoth";
+    else if (r.routing === "key") key = "routeKeyNoRouting";
+    else if (r.search === "key") key = "routeKeyNoSearch";
+    routeMessage("routeKeyResult", t(key));
+  } catch (e) {
+    if (!(e instanceof HttpError && e.status === 401)) routeMessage("routeKeyResult", t("testNoAnswer"));
+  }
+});
+
+// Start or goal: chosen card or search (like the place of the weather).
+function renderRoutePlace(which, keepClosed) {
+  const [boxId, nameId, latId, lonId] = PLACE_IDS[which];
+  const box = $(boxId);
+  const place = routePlace[which];
+  // The search stays open while the key changes; a chosen hit closes it.
+  const wasOpen = !keepClosed && box.querySelector(".routeSearch") && !box.querySelector(".routeSearch").hidden && place;
+  box.replaceChildren();
+  const results = el("div");
+  const input = el("input", { type: "text", placeholder: t("routeSearchPlaceholder"), "aria-label": t(which === "from" ? "routeFrom" : "routeTo") });
+  const searchButton = el("button", { type: "button", style: "flex:0 0 auto", onclick: () => run() }, t("search"));
+  const keyless = !hasRouteKey();
+  const form = el("div", { class: "routeSearch", hidden: !!place && !wasOpen },
+    keyless ? el("p", { class: "hint" }, t("routeSearchNeedsKey"))
+      : el("div", { class: "row" }, input, searchButton),
+    results);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); run(); } });
+  async function run() {
+    const q = input.value.trim();
+    if (q.length < 2 || searchButton.classList.contains("busy")) return;
+    results.replaceChildren(el("p", { class: "hint" }, el("span", { class: "spin" }), t("searching")));
+    const other = routeCoords(which === "from" ? "to" : "from");
+    const body = routeRequest({ q });
+    if (other) { body.near_lat = String(other.lat); body.near_lon = String(other.lon); }
+    try {
+      const hits = await routePost("api/route/places", body, searchButton, 30000);
+      if (!Array.isArray(hits)) { results.replaceChildren(el("p", { class: "err" }, routeError(hits.error))); return; }
+      if (!hits.length) { results.replaceChildren(el("p", { class: "hint" }, t("noHits"))); return; }
+      results.replaceChildren(el("div", { class: "hits" }, hits.map((h) =>
+        el("button", { type: "button", onclick: () => {
+          routePlace[which] = h;
+          $(nameId).value = h.name.slice(0, 32);
+          $(latId).value = String(h.lat);
+          $(lonId).value = String(h.lon);
+          $("routePreview").hidden = true;
+          setDirty(true);
+          renderRoutePlace(which, true);
+        } }, el("b", {}, h.name), " ", el("small", {}, h.region)))));
+    } catch (e) {
+      if (e.status !== 401) results.replaceChildren(el("p", { class: "err" }, t("searchFailed")));
+    }
+  }
+  if (place) {
+    box.append(el("div", { class: "chosen" },
+      el("div", {}, el("b", {}, $(nameId).value.trim() || place.name || "–"),
+        el("small", {}, [place.region, fmtCoord(place.lat) + " / " + fmtCoord(place.lon)].filter(Boolean).join(" · "))),
+      el("button", { type: "button", class: "quiet", onclick: () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); } }, t("change"))));
+  } else {
+    box.append(el("div", { class: "empty" }, t("routeNoPlace")));
+  }
+  box.append(form);
+}
+for (const which of ["from", "to"]) {
+  const [, nameId, latId, lonId] = PLACE_IDS[which];
+  for (const id of [latId, lonId]) {
+    $(id).addEventListener("change", () => {
+      const c = routeCoords(which);
+      routePlace[which] = c ? { name: $(nameId).value, region: "", lat: c.lat, lon: c.lon } : null;
+      renderRoutePlace(which);
+    });
+  }
+  $(nameId).addEventListener("change", () => renderRoutePlace(which, true));
+}
+$("routeAlt").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  segSet($("routeAlt"), b.dataset.v);
+  setDirty(true);
+});
+
+// Time window: "always", or days and hours. Days are a range like the
+// configuration knows them ("mon-fri", also "sat-sun"); "bis 00:00" is
+// midnight (24:00).
+function routeWindow() {
+  if ($("routeAlways").checked) return "always";
+  let days = $("routeDays").value;
+  if (days === "own") {
+    const a = $("routeDayFrom").value, b = $("routeDayTo").value;
+    days = a === b ? a : a + "-" + b;
+  }
+  const to = $("routeTimeTo").value === "00:00" ? "24:00" : $("routeTimeTo").value;
+  return { days, from: $("routeTimeFrom").value, to };
+}
+const clockMin = (s) => { const m = /^(\d\d):(\d\d)$/.exec(s || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : -1; };
+function windowDays(days) {
+  if (days === "daily") return 7;
+  const [a, b] = days.split("-").map((d) => DAY_KEYS.indexOf(d));
+  return b === undefined ? 1 : ((b - a + 7) % 7) + 1;
+}
+// Requests a month: like the display, every 2 minutes in the window, every
+// 3 if it is always or longer than 20 hours a day (widgets/route/config.cpp).
+function routeRequests(w) {
+  const perMonth = 365.25 / 12;
+  if (w === "always") return perMonth * 1440 / 3;
+  const minutes = clockMin(w.to) - clockMin(w.from);
+  if (minutes <= 0) return null;
+  const every = minutes > 20 * 60 ? 3 : 2;
+  return { every, count: windowDays(w.days) * perMonth / 7 * minutes / every };
+}
+function showRouteWindow() {
+  const always = $("routeAlways").checked;
+  $("routeWindowBox").hidden = always;
+  $("routeDaysOwn").hidden = $("routeDays").value !== "own";
+  const w = routeWindow();
+  const r = routeRequests(w);
+  const round = (n) => Math.max(100, Math.round(n / 100) * 100).toLocaleString(lang === "en" ? "en-GB" : "de-DE");
+  $("routeWindowError").hidden = true;
+  if (always) $("routeRequests").textContent = t("routeRequestsAlways", { count: round(r) });
+  else if (!r) $("routeRequests").textContent = "";
+  else $("routeRequests").textContent = t("routeRequests", { n: r.every, count: round(r.count) });
+}
+for (const id of ["routeAlways", "routeDays", "routeDayFrom", "routeDayTo", "routeTimeFrom", "routeTimeTo"]) {
+  $(id).addEventListener("change", showRouteWindow);
+  $(id).addEventListener("input", showRouteWindow);
+}
+
+// "Route testen": one request with the places of the form; the display
+// sends the routes back without keeping them (TomTom terms, clause 11.4).
+$("routeTest").addEventListener("click", async () => {
+  const b = $("routeTest");
+  if (b.classList.contains("busy")) return;
+  const from = routeCoords("from"), to = routeCoords("to");
+  routeMessage("routeTestResult", "");
+  $("routePreview").hidden = true;
+  if (!from || !to) return routeMessage("routeTestResult", routeError("no_places"));
+  if (!hasRouteKey()) return routeMessage("routeTestResult", routeError("no_key"));
+  try {
+    const r = await routePost("api/route/test", routeRequest({
+      from_lat: String(from.lat), from_lon: String(from.lon), to_lat: String(to.lat), to_lon: String(to.lon),
+      alternatives: segValue($("routeAlt")) || "2" }), b);
+    if (!r.ok) return routeMessage("routeTestResult", routeError(r.error));
+    renderRoutePreview(r.routes, new Date());
+  } catch (e) {
+    if (!(e instanceof HttpError && e.status === 401)) routeMessage("routeTestResult", t("testNoAnswer"));
+  }
+});
+
+// The preview: the column of the display in black and white (step L), with
+// the map turned like on the display (start left, goal right).
+const SVGNS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  return e;
+}
+const mins = (s) => Math.round(s / 60);
+function routeMap(routes, w, h) {
+  const main = routes[0].shape;
+  const end = main[main.length - 1];
+  const a = -Math.atan2(end[1], end[0]);
+  const turn = (p) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), -(p[0] * Math.sin(a) + p[1] * Math.cos(a))];
+  const all = routes.flatMap((r) => r.shape.map(turn));
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const pad = 10, minX = Math.min(...xs), minY = Math.min(...ys);
+  const spanX = Math.max(1, Math.max(...xs) - minX), spanY = Math.max(1, Math.max(...ys) - minY);
+  const k = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY);
+  const ox = (w - spanX * k) / 2, oy = (h - spanY * k) / 2;
+  const xy = (p) => { const q = turn(p); return [ox + (q[0] - minX) * k, oy + (q[1] - minY) * k]; };
+  const line = (pts) => pts.map((p) => xy(p).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const s = svg("svg", { viewBox: "0 0 " + w + " " + h, width: w, height: h, class: "map" });
+  routes.slice(1).forEach((r) => s.append(svg("polyline", { points: line(r.shape), class: "alt" })));
+  s.append(svg("polyline", { points: line(main), class: "main" }));
+  // Jams: the part of the main route between their distances.
+  for (const [f, tEnd, full] of routes[0].jams) {
+    const part = main.filter((p) => p[2] >= f && p[2] <= tEnd);
+    if (part.length < 2) continue;
+    s.append(svg("polyline", { points: line(part), class: full ? "jam" : "jam hollow-o" }));
+    if (!full) s.append(svg("polyline", { points: line(part), class: "jam hollow-i" }));
+  }
+  // Marks of the alternatives where they are farthest from the main route.
+  routes.slice(1).forEach((r, i) => {
+    let best = r.shape[0], far = -1;
+    for (const p of r.shape) {
+      const d = Math.min(...main.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
+      if (d > far) { far = d; best = p; }
+    }
+    const [x, y] = xy(best);
+    s.append(svg("circle", { cx: x, cy: y, r: 7, class: "mark" }));
+    const n = svg("text", { x, y: y + 3.5, class: "markn" });
+    n.textContent = String(i + 1);
+    s.append(n);
+  });
+  const [sx, sy] = xy(main[0]), [gx, gy] = xy(end);
+  s.append(svg("circle", { cx: sx, cy: sy, r: 4.5, class: "start" }));
+  s.append(svg("rect", { x: gx - 4.5, y: gy - 4.5, width: 9, height: 9, class: "goal" }));
+  return s;
+}
+function renderRoutePreview(routes, at) {
+  const box = $("routePreview");
+  const main = routes[0];
+  const jam = (r) => (mins(r.delay_s) > 0 ? t("jamText", { n: Math.min(99, mins(r.delay_s)) }) : "");
+  const arrival = hhmm(new Date(at.getTime() + main.travel_s * 1000));
+  const left = el("div", { class: "lead" },
+    el("b", {}, main.name || "–"),
+    el("span", { class: "big" }, mins(main.travel_s) + " min"),
+    jam(main) ? el("span", { class: "badge" }, jam(main)) : "",
+    el("span", {}, t("arrivalText", { t: arrival })));
+  const rows = routes.slice(1).map((r, i) => el("div", { class: "altrow" },
+    el("i", {}, String(i + 1)), el("span", {}, r.name || "–"), el("span", {}, mins(r.travel_s) + " min"),
+    el("span", {}, jam(r) ? "(" + jam(r) + ")" : "")));
+  const screen = el("div", { class: "eink", "aria-label": t("routeTestTitle") },
+    el("div", { class: "etitle" }, el("span", {}, t("routeColumnTitle")), el("small", {}, "© TomTom")),
+    el("div", { class: "top" }, left, el("div", { class: "mapbox" }, routeMap(routes, 210, rows.length ? 120 : 170))),
+    rows.length ? el("div", { class: "alts" }, el("div", { class: "ahead" }, t("routeAltTitle")), rows) : "");
+  box.replaceChildren(screen, el("p", { class: "hint" }, t("routeTestNote", {
+    km: (main.length_m / 1000).toLocaleString(lang === "en" ? "en-GB" : "de-DE", { maximumFractionDigits: 1 }),
+    free: mins(main.no_traffic_s), time: hhmm(at) })));
+  box.hidden = false;
+}
+
 // --- Display -----------------------------------------------------------------------
 
 // Widgets of the columns from left to right; their number is the layout
@@ -1984,6 +2446,33 @@ function buildConfig() {
   if (every === 15) delete k.refresh_minutes; else k.refresh_minutes = every;
   if (!Object.keys(k).length) delete c.widgets.calendar;
 
+  // TomTom drive time: only what differs from the defaults is stored.
+  if (routeKeyChange && /\s/.test(routeKeyChange)) errors.push(["routeKey", t("routeKeyBad")]);
+  const r = c.widgets.route = c.widgets.route || {};
+  for (const which of ["from", "to"]) {
+    const [, nameId, latId, lonId] = PLACE_IDS[which];
+    const rawLat = parseNumber($(latId).value), rawLon = parseNumber($(lonId).value);
+    const pos = routeCoords(which);
+    if (!pos && (rawLat !== null || rawLon !== null)) {
+      errors.push(["routeCoordError", t("coordinatesBad")]);
+      continue;
+    }
+    if (!pos) { delete r[which]; continue; }
+    const p = {};
+    setOrDelete(p, "name", check(nameId, 32));
+    p.latitude = pos.lat;
+    p.longitude = pos.lon;
+    r[which] = p;
+  }
+  const alt = Number(segValue($("routeAlt")) || "2");
+  if (alt === 2) delete r.alternatives; else r.alternatives = alt;
+  const win = routeWindow();
+  if (win !== "always" && !(clockMin(win.from) >= 0 && clockMin(win.to) > clockMin(win.from))) {
+    errors.push(["routeWindowError", t("routeWindowBad")]);
+  }
+  if (JSON.stringify(win) === JSON.stringify(DEFAULT_WINDOW)) delete r.window; else r.window = win;
+  if (!Object.keys(r).length) delete c.widgets.route;
+
   // Display
   c.layout = c.layout || {};
   c.layout.slots = slotIds.slice();
@@ -2010,7 +2499,7 @@ const te = (key, vars) => {
   if (vars) for (const k of Object.keys(vars)) s = s.replace("{" + k + "}", vars[k]);
   return s;
 };
-const SOURCE_NAMES = { mvg: "pathMvg", weather: "pathWeather", calendar: "pathCalendar" };
+const SOURCE_NAMES = { mvg: "pathMvg", weather: "pathWeather", calendar: "pathCalendar", route: "pathRoute" };
 const STATE_KEYS = { "ok": "stateOk", "stale": "stateStale", "waiting": "stateWaiting", "no data": "stateNoData", "not set up": "stateNotSetUp" };
 // One line of GET /api/log (core::formatLogLine()).
 const LOG_LINE = /^(.{19}) (INFO |WARN |ERROR) (\S+) +(.*)$/;
@@ -2180,7 +2669,7 @@ function back(e) {
 // an entry to correct.
 const HOME = [["g_display", ["layout"]], ["g_widgets", null],
   ["g_device", ["wifi", "firmware", "backup", "time", "restart"]], ["g_diag", ["system"]]];
-const PAGE_ICONS = { layout: "layout", mvg: "train", weather: "cloud", calendar: "cal", wifi: "wifi",
+const PAGE_ICONS = { layout: "layout", mvg: "train", weather: "cloud", calendar: "cal", route: "car", wifi: "wifi",
   firmware: "dl", backup: "file", time: "clock", restart: "power", system: "pulse" };
 function homeWidgets() {
   const shown = [];
@@ -2204,6 +2693,15 @@ function summary(name) {
     weather: () => ["Open-Meteo", parseNumber($("weatherLat").value) === null ? t("noPlace")
       : short($("weatherName").value.trim() || (place && place.name) || fmtCoord(parseNumber($("weatherLat").value)) + " / " + fmtCoord(parseNumber($("weatherLon").value)))],
     calendar: () => ["Google", t(hasAddress() ? "calendarSet" : "calendarUnset")],
+    route: () => {
+      const name = (which) => {
+        const [, nameId] = PLACE_IDS[which];
+        return routeCoords(which) ? $(nameId).value.trim() || (routePlace[which] && routePlace[which].name) || "?" : "?";
+      };
+      if (!hasRouteKey()) return ["TomTom", t("routeKeyUnset")];
+      if (!routeCoords("from") || !routeCoords("to")) return ["TomTom", t("routePlacesMissing")];
+      return ["TomTom", short(name("from"), 14) + " → " + short(name("to"), 14)];
+    },
     wifi: () => [short((S.wifi || {}).ssid || "–"), (S.wifi || {}).ip || "–"],
     firmware: () => [t("versionInstalled", { v: (S.device || {}).firmware || "–" })],
     time: () => [tzName(), short($("ntpServer").value.trim() || "pool.ntp.org")],
@@ -2216,6 +2714,7 @@ const NEEDS_SETUP = {
   mvg: () => !mvg.station || (mvg.mode === "two" && !mvg.station2),
   weather: () => parseNumber($("weatherLat").value) === null,
   calendar: () => !hasAddress(),
+  route: () => !hasRouteKey() || !routeCoords("from") || !routeCoords("to"),
 };
 // Parts of the configuration per row, to tell which ones differ from the
 // state as loaded ("geändert"). The baseline is taken from the forms
@@ -2225,6 +2724,7 @@ const AREAS = {
   layout: (c) => [c.layout, c.language, c.display],
   mvg: (c) => c.widgets.mvg, weather: (c) => c.widgets.weather,
   calendar: (c) => [c.widgets.calendar, calendarChange !== undefined],
+  route: (c) => [c.widgets.route, routeKeyChange !== undefined],
   time: (c) => [c.time_zone, c.ntp_server],
 };
 let baseline = null;
@@ -2343,13 +2843,14 @@ function pageOfPath(path) {
   const widget = /^widgets\.([a-z0-9_]+)/.exec(path);
   if (widget) return pageEl(widget[1]) ? widget[1] : "layout";
   if (path.startsWith("secrets.calendar_url")) return "calendar";
+  if (path.startsWith("secrets.tomtom_key")) return "route";
   if (/^(time_zone|ntp_server)/.test(path)) return "time";
   return "layout";
 }
 
 function showFieldErrors(errors) {
   document.querySelectorAll(".bad").forEach((e) => e.classList.remove("bad"));
-  for (const id of ["mvgLinesError", "weatherCoordError", "calendarError", "calExcludeError"]) {
+  for (const id of ["mvgLinesError", "weatherCoordError", "calendarError", "calExcludeError", "routeCoordError", "routeWindowError"]) {
     if ($(id)) $(id).hidden = true;
   }
   document.querySelectorAll(".fielderr").forEach((e) => e.remove());
@@ -2381,7 +2882,7 @@ function showFieldErrors(errors) {
 // German (or English) name of a setting the display reports.
 function pathName(path) {
   const map = [
-    ["secrets.calendar_url", "pathCalendarUrl"], ["widgets.mvg", "pathMvg"], ["widgets.weather", "pathWeather"],
+    ["secrets.calendar_url", "pathCalendarUrl"], ["secrets.tomtom_key", "pathTomtomKey"], ["widgets.route", "pathRoute"], ["widgets.mvg", "pathMvg"], ["widgets.weather", "pathWeather"],
     ["widgets.calendar", "pathCalendar"], ["layout", "pathLayout"], ["display", "pathDisplay"],
     ["language", "pathLanguage"], ["time_zone", "pathTimeZone"], ["ntp_server", "pathNtp"],
   ];
@@ -2418,7 +2919,9 @@ async function save(force) {
     return;
   }
   const request = { config: built.config, force: !!force };
-  if (calendarChange !== undefined) request.secrets = { calendar_url: calendarChange };
+  if (calendarChange !== undefined || routeKeyChange !== undefined) request.secrets = {};
+  if (calendarChange !== undefined) request.secrets.calendar_url = calendarChange;
+  if (routeKeyChange !== undefined) request.secrets.tomtom_key = routeKeyChange;
   saving = true;
   $("save").disabled = true;
   $("barText").textContent = t("saving");

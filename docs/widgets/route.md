@@ -13,20 +13,42 @@ the configuration file, a backup or the log.
 
 ## Setting it up
 
-The settings page does not have a page for it yet; until then:
+On the [settings page](../settings-page.md), page **TomTom Fahrzeit** /
+**TomTom drive time**:
 
-1. Create an account at [developer.tomtom.com](https://developer.tomtom.com/)
-   and a key in the dashboard. Allow **Routing API** and **Search API** for
-   the key (restricting a key to the products it needs limits the damage if
-   it ever leaks).
-2. Store the key over USB (the input is hidden):
-   ```sh
-   python tools/inktavla_config.py tomtom-key --port COM5
-   ```
-   `--clear` removes it again.
-3. Put `route` into `layout.slots` and set start and goal (see
-   [Settings](#settings)), then send the file with
-   `python tools/inktavla_config.py put my-config.json --port COM5`.
+1. **The key.** Create a free account at
+   [developer.tomtom.com](https://developer.tomtom.com/) (no credit card)
+   and a key in the dashboard under "Keys". Allow only **Routing API** and
+   **Search API** for it (restricting a key to the products it needs limits
+   the damage if it ever leaks). Paste it into the field and press
+   **Schlüssel testen** / **Test key**: the display asks TomTom once for a
+   short route and once for a place and says whether both work (or which
+   product is not allowed yet). The page shows a short version of this
+   guide while no key is set. The key is saved with the other settings;
+   afterwards the page only says "Schlüssel gesetzt" / "key set" – it can
+   be replaced or deleted, never read back.
+2. **Start and goal.** Search for an address, a place or a building (the
+   search is TomTom's, through the display, and uses the key; the hits name
+   the quarter and the town). Give each a name if you like ("Zuhause") –
+   it is only shown on the page. Under **Erweitert** / **Advanced** the
+   coordinates can be typed in by hand.
+3. **Alternatives:** none, 1 or 2 besides TomTom's suggestion (one request
+   either way).
+4. **Route testen** / **Test route** requests the route once with the
+   entries as they are (also before saving) and shows it like the column:
+   name, travel time, jam, arrival, the map and the alternatives, with the
+   length and the time without traffic below. The result is not kept.
+5. **Time window:** "always", or the days (Monday to Friday, Monday to
+   Saturday, every day, the weekend or an own range) and the hours. "Bis
+   00:00" / "to 00:00" means midnight. Below, the page tells how often the
+   display asks and about how many requests that makes in a month.
+6. Put **TomTom Fahrzeit** into a column (page **Layout und Darstellung**)
+   and save.
+
+Without the settings page: store the key over USB (the input is hidden)
+with `python tools/inktavla_config.py tomtom-key --port COM5` (`--clear`
+removes it) and send a configuration file with the settings below
+(`python tools/inktavla_config.py put my-config.json --port COM5`).
 
 ## The column
 
@@ -70,10 +92,12 @@ The settings page does not have a page for it yet; until then:
 - While the data is old, the age badge ("Stand 7:45") takes the place of
   "© TomTom" in the title, like in the other columns.
 
-Messages instead of the column: "TomTom-Schlüssel fehlt" (no key stored),
-"Start und Ziel fehlen", "TomTom-Schlüssel prüfen" (the key was rejected:
-wrong, or Routing not allowed for it), "Keine Route gefunden" and
-"TomTom-Kontingent aufgebraucht".
+Messages instead of the column: "TomTom-Schlüssel fehlt" (no key stored)
+and "Start und Ziel fehlen", each with "Auf der Einstellungsseite
+einrichten (Taste 3)"; "TomTom-Schlüssel prüfen" (the key was rejected:
+wrong, or Routing not allowed for it) and "Keine Route gefunden", each with
+"Auf der Einstellungsseite prüfen (Taste 3)"; "TomTom-Kontingent
+aufgebraucht".
 
 ## Settings
 
@@ -111,11 +135,16 @@ title of the column. Product attributions of TomTom's map data:
   evaluation; read the terms before using it every day.
 - The free monthly allowance is per account (all keys share it): 20,000
   routes and 2,500 searches. One update is one request for all routes.
-  Monday to Friday 6:00–9:30 every 2 minutes needs about 2,400 a month,
+  Monday to Friday 6:00–9:30 every 2 minutes needs about 2,300 a month,
   always every 3 minutes at most 14,880. Without prepaid credit, requests
   above the allowance are blocked, not charged.
 - Results are not stored: the device keeps the last routes in its memory
-  only (TomTom terms, clause 11.4).
+  only (TomTom terms, clause 11.4); the results of "Route testen" and of
+  the search go to the settings page only.
+- Setting up uses a few requests: "Schlüssel testen" one route and one
+  search, every search one search, "Route testen" one route.
 - The key is part of the request URL (the Routing API v1 knows no key
-  header); the device never logs URLs.
+  header); the device never logs URLs. The settings page sends a key typed
+  in only in the body of a request, never in an address, and the display
+  never sends it back.
 - Only driving by car, only one direction (start to goal).

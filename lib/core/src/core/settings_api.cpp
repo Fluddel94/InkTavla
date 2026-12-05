@@ -120,6 +120,7 @@ SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
 
 SettingsSaveResult resetSettings(ConfigStore& store, SecretStore& secrets) {
   if (!secrets.erase(kSecretCalendarUrl)) return failure(500, "cannot clear the calendar address");
+  if (!secrets.erase(kSecretTomtomKey)) return failure(500, "cannot clear the TomTom key");
   if (!writeConfig(store, "{}\n")) return failure(500, "cannot write the file");
   SettingsSaveResult r;
   r.json = R"({"saved":true,"issues":[]})";

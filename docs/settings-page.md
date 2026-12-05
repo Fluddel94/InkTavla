@@ -53,7 +53,7 @@ column stay in the file. The second line of a row tells the current
 entries of its page (for example "MVG · Marienplatz · Zwei Richtungen");
 a row shows at most one mark: **n Fehler** / **n errors**, **Einrichten** /
 **Set up** (departures without a station, weather without a place,
-calendar without an address) or **geändert** / **changed** (differs from
+calendar without an address, drive time without a key, start or goal) or **geändert** / **changed** (differs from
 the settings as loaded, not saved yet). In a window at least 860 px wide
 the overview stays on the left and the chosen page is shown on the right
 (without a page chosen, "Layout und Darstellung"). The bar with **Speichern und neu starten** / **Save
@@ -86,17 +86,24 @@ turns its part of the band sentence off.
   [the calendar](widgets/calendar.md#the-calendar-address)), and the settings
   of the column under **Anzeige** / **Display**, **Filter** and **Abruf** /
   **Updates**.
+- **TomTom Fahrzeit / TomTom drive time:** the own TomTom key (enter,
+  test, replace or delete; a short guide how to get one opens while none
+  is set), start and goal over TomTom's search (coordinates by hand under
+  **Erweitert** / **Advanced**), the number of alternatives, **Route
+  testen** / **Test route** with a preview like the column and the time
+  window with the requests it needs a month; see
+  [drive time](widgets/route.md#setting-it-up).
 - **WLAN / Wi-Fi:** the current network (name, signal, address) and **WLAN
   wechseln** / **Change Wi-Fi**, which tests a new network and saves it only
   if the display can connect (otherwise it goes back to the old one).
 - **Firmware:** the installed version and the update (see [below](#updating-the-firmware)).
 - **Sicherung / Backup:** download and load `config.json` (secrets are never
-  in it: loading a backup keeps the calendar address the display has; on a
-  new or reset display, enter it again).
+  in it: loading a backup keeps the calendar address and the TomTom key the
+  display has; on a new or reset display, enter them again).
 - **Zeit / Time:** time zone (also as a POSIX text) and time server.
 - **Neustart und Zurücksetzen / Restart and reset:** restart, and
   **Einstellungen zurücksetzen** / **Reset settings** (all settings to their
-  defaults and the calendar address deleted; Wi-Fi stays, so the display
+  defaults, the calendar address and the TomTom key deleted; Wi-Fi stays, so the display
   can still be reached; the page then opens again by itself after the
   restart).
 - **System** (state and diagnosis, always English): uptime, restart, Wi-Fi
@@ -108,12 +115,12 @@ turns its part of the band sentence off.
 On the page **Firmware**, **Nach Updates suchen / Check for updates**
 installs a new release over Wi-Fi, and **Firmware-Datei wählen / Choose
 firmware file** installs a `firmware.bin` you downloaded. Settings, Wi-Fi
-and the calendar address stay. See [updating.md](updating.md).
+the calendar address and the TomTom key stay. See [updating.md](updating.md).
 
 ## Security
 
 The page uses plain HTTP, since a device in the home network
 cannot get a certificate a browser trusts. Only use it in your private home
 network, not in open or shared networks, where the code, the session or a
-new Wi-Fi password or calendar address could be read along. That is also
+new Wi-Fi password, calendar address or TomTom key could be read along. That is also
 why the page only opens on request and closes again by itself.

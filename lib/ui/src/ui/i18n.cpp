@@ -154,9 +154,6 @@ const char* text(Language language, Text id) {
       return de ? "Zeitfenster" : "Time window";
     case Text::kRouteKeyMissing:
       return de ? "TomTom-Schlüssel fehlt" : "TomTom key missing";
-    case Text::kRouteKeyHow:
-      return de ? "Per USB: inktavla_config.py tomtom-key"
-                : "Over USB: inktavla_config.py tomtom-key";
     case Text::kRouteCheckKey:
       return de ? "TomTom-Schlüssel prüfen" : "Check the TomTom key";
     case Text::kRouteQuota:
