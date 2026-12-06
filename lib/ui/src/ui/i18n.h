@@ -64,7 +64,7 @@ enum class Text {
   kSetUpOnSettingsPage,    // column without settings: where to set it up
   kCheckOnSettingsPage,    // column with a wrong setting: where to check it
   // Drive time widget (widgets/route, 2026-12-04).
-  kTitleDriveTime,      // column title: "Fahrzeit"
+  kRouteTitleDefault,   // column title without an own name: "Arbeit"
   kRouteAlternatives,   // heading of the other routes: "Alternativen"
   kRouteJam,            // jam within the travel time: "Stau:" (+ " 6min")
   kRouteArrival,        // before the arrival time: "an"

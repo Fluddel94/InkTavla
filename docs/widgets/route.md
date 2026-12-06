@@ -1,11 +1,13 @@
-# TomTom Fahrzeit (drive time)
+# Fahrzeit (drive time)
 
 The travel time by car from a start to a goal with the traffic of now:
 TomTom's suggested route with its name, travel time, jam and arrival, the
 route on a small map with its jams and up to two alternatives. Widget ID
-`route`; on the settings page it is called **TomTom Fahrzeit** / **TomTom
-drive time**, the column title on the display is just **FAHRZEIT** /
-**DRIVE TIME**. It needs a column of step M or L.
+`route`; on the settings page it is called **Fahrzeit** / **Drive time**.
+The column title on the display is the name of the goal, like the stop of
+the departures or the place of the weather: **ARBEIT** / **WORK** unless
+an own name is set. The data comes from TomTom. It needs a column of step
+M or L.
 
 Every user needs an **own TomTom API key** (free, no credit card). The key
 is a secret: it is kept in the protected storage of the device, never in
@@ -13,8 +15,8 @@ the configuration file, a backup or the log.
 
 ## Setting it up
 
-On the [settings page](../settings-page.md), page **TomTom Fahrzeit** /
-**TomTom drive time**:
+On the [settings page](../settings-page.md), page **Fahrzeit** /
+**Drive time**:
 
 The page has four parts: **Schlüssel** / **Key**, **Strecke** / **Route**,
 **Karte und Test** / **Map and test** and **Zeitfenster** / **Time
@@ -36,8 +38,9 @@ window** (above them the band switch, like on every widget page).
    – it can be replaced or deleted, never read back.
 2. **Route: start, goal and alternatives.** Search for an address, a place
    or a building (the search is TomTom's, through the display, and uses
-   the key; the hits name the quarter and the town). Give each a name if
-   you like ("Zuhause") – it is only shown on the page. Under **Erweitert**
+   the key; the hits name the quarter and the town); the page shows the
+   hit. **Name für die Anzeige** / **Name on the display** is the column
+   title ("Arbeit" / "Work" unless changed, up to 32 bytes). Under **Erweitert**
    / **Advanced** the coordinates can be typed in by hand. Below:
    **Alternativen** / **Alternatives**, none, 1 or 2 besides TomTom's
    suggestion (one request either way).
@@ -51,7 +54,7 @@ window** (above them the band switch, like on every widget page).
    Saturday, every day, the weekend or an own range) and the hours. "Bis
    00:00" / "to 00:00" means midnight. Below, the page tells how often the
    display asks and about how many requests that makes in a month.
-5. Put **TomTom Fahrzeit** into a column (page **Layout und Darstellung**)
+5. Put **Fahrzeit** into a column (page **Layout und Darstellung**)
    and save.
 
 Without the settings page: store the key over USB (the input is hidden)
@@ -62,7 +65,7 @@ removes it) and send a configuration file with the settings below
 ## The column
 
 ```
- [car] FAHRZEIT                       © TomTom
+ [car] ARBEIT                         © TomTom
  A99           ╭─ map ─────────────────────╮
  41 min        │ start ○━━━███━━━━━━━■ goal │
  [Stau: 6min]  │      ①···········②         │
@@ -134,8 +137,9 @@ now. A detour that TomTom takes around a jam is seen on the map only.
 ```json
 "widgets": {
   "route": {
-    "from": { "name": "Zuhause", "latitude": 48.137, "longitude": 11.575 },
-    "to":   { "name": "Arbeit",  "latitude": 48.262, "longitude": 11.668 },
+    "from": { "name": "Marienplatz", "latitude": 48.137, "longitude": 11.575 },
+    "to":   { "name": "Ismaning", "latitude": 48.262, "longitude": 11.668 },
+    "title": "Büro",
     "alternatives": 2,
     "window": { "days": "mon-fri", "from": "06:00", "to": "09:30" }
   }
@@ -144,10 +148,11 @@ now. A detour that TomTom takes around a jam is seen on the map only.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `from`, `to` | object | none | Start and goal: `latitude` (−90 to 90), `longitude` (−180 to 180) in decimal degrees and an optional `name` (≤ 32 bytes, for the settings page). Both are needed. |
+| `from`, `to` | object | none | Start and goal: `latitude` (−90 to 90), `longitude` (−180 to 180) in decimal degrees and an optional `name` (≤ 32 bytes, the search hit shown on the settings page). Both are needed. |
+| `title` | text, ≤ 32 bytes | `"Arbeit"` / `"Work"` | Column title next to the car, the name of the goal. Empty or missing: "Arbeit" / "Work" in the display language. On the settings page: **Name für die Anzeige** / **Name on the display**; the default is not saved. |
 | `alternatives` | 0 to 2 | `2` | How many alternatives besides TomTom's suggestion. |
 | `north_up` | `true`, `false` | `false` | Map with north at the top instead of turned so that the start is on the left and the goal on the right. On the settings page: **Norden oben** / **North up**. Only `true` is saved. |
-| `band` | `true`, `false` | `true` | Mention a jam in the sentence of the band (see [above](#in-the-band)). On the settings page: the switch at the top of the page *TomTom Fahrzeit* ("Stau im Satz des Bands nennen"). Only `false` is saved. |
+| `band` | `true`, `false` | `true` | Mention a jam in the sentence of the band (see [above](#in-the-band)). On the settings page: the switch at the top of the page *Fahrzeit* ("Stau im Satz des Bands nennen"). Only `false` is saved. |
 | `window` | object or `"always"` | Mon–Fri 06:00–09:30 | When the routes are updated: `days` (`"daily"`, a day like `"sat"` or a range like `"mon-fri"`, also `"sat-sun"`), `from` and `to` (`"HH:MM"`, `to` up to `"24:00"`, `from` before `to`). `"always"`: the whole week. |
 
 The routes are updated **every 2 minutes** in the window, **every 3

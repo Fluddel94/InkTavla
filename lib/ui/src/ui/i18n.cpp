@@ -138,8 +138,8 @@ const char* text(Language language, Text id) {
     case Text::kCheckOnSettingsPage:
       return de ? "Auf der Einstellungsseite prüfen (Taste 3)"
                 : "Check on the settings page (button 3)";
-    case Text::kTitleDriveTime:
-      return de ? "Fahrzeit" : "Drive time";
+    case Text::kRouteTitleDefault:
+      return de ? "Arbeit" : "Work";
     case Text::kRouteAlternatives:
       return de ? "Alternativen" : "Alternatives";
     case Text::kRouteJam:

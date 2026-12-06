@@ -279,7 +279,7 @@ void test_config_full() {
   route::Config c;
   const auto issues = parse(
       R"({"from":{"name":"Zuhause","latitude":48.1,"longitude":11.5},
-          "to":{"name":"Arbeit","latitude":48.2,"longitude":11.6},
+          "to":{"name":"Arbeit","latitude":48.2,"longitude":11.6},"title":"Büro",
           "alternatives":1,"window":{"days":"sat-sun","from":"08:15","to":"12:00"},
           "north_up":true})",
       c);
@@ -287,6 +287,7 @@ void test_config_full() {
   TEST_ASSERT_TRUE(c.north_up);
   TEST_ASSERT_TRUE(c.from.set && c.to.set);
   TEST_ASSERT_EQUAL_STRING("Arbeit", c.to.name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Büro", c.title.c_str());
   TEST_ASSERT_EQUAL(1, c.alternatives);
   TEST_ASSERT_EQUAL_HEX8(0x41, c.window.days);
   TEST_ASSERT_EQUAL(495, c.window.from_min);
@@ -574,11 +575,28 @@ void test_view_free_road_one_alternative_long_name_english() {
   drawColumns(source, kMorning + 60, ui::Language::kEnglish, "route_columns_free_en");
 }
 
-// "North up": the map is not turned (the default routes lead north-east).
+// Column title: the own name of the goal, else "Arbeit" / "Work".
+void test_view_title() {
+  FakeApi api;
+  route::Config c = placesSet();
+  route::RouteSource source(c, api);
+  route::DriveTimeColumnView view(source, ui::SizeStep::kM);
+  TEST_ASSERT_EQUAL_STRING("Arbeit", view.title(ui::Language::kGerman).c_str());
+  TEST_ASSERT_EQUAL_STRING("Work", view.title(ui::Language::kEnglish).c_str());
+  c.title = "Büro Nord";
+  route::RouteSource own(c, api);
+  TEST_ASSERT_EQUAL_STRING(
+      "Büro Nord",
+      route::DriveTimeColumnView(own, ui::SizeStep::kM).title(ui::Language::kEnglish).c_str());
+}
+
+// "North up": the map is not turned (the default routes lead north-east),
+// with an own title.
 void test_view_north_up() {
   FakeApi api;
   route::Config c = placesSet();
   c.north_up = true;
+  c.title = "Büro Nord";
   route::RouteSource source(c, api);
   source.fetch(kMorning);
   drawColumns(source, kMorning + 60, ui::Language::kGerman, "route_columns_north_up");
@@ -722,6 +740,7 @@ int main() {
   RUN_TEST(test_map_line_is_smoothed);
   RUN_TEST(test_view_morning);
   RUN_TEST(test_view_free_road_one_alternative_long_name_english);
+  RUN_TEST(test_view_title);
   RUN_TEST(test_view_north_up);
   RUN_TEST(test_view_without_alternatives_and_stale);
   RUN_TEST(test_view_outside_window);

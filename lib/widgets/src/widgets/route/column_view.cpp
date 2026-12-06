@@ -370,7 +370,8 @@ DriveTimeColumnView::DriveTimeColumnView(const RouteSource& source, ui::SizeStep
     : source_(source), step_(step) {}
 
 std::string DriveTimeColumnView::title(ui::Language language) const {
-  return ui::text(language, ui::Text::kTitleDriveTime);
+  const std::string& own = source_.config().title;
+  return own.empty() ? ui::text(language, ui::Text::kRouteTitleDefault) : own;
 }
 
 void DriveTimeColumnView::drawTitle(ui::Canvas& canvas, ui::Language language) {

@@ -24,7 +24,7 @@ no addresses, Wi-Fi names or calendar titles.
 input is not shown) and stores it in the device's protected storage, not in
 the configuration file; it can be replaced or cleared, but never read back.
 "tomtom-key" does the same for the own TomTom API key of the drive time
-widget ("TomTom Fahrzeit").
+widget ("Fahrzeit").
 
 Requires pyserial (pip install -r tools/requirements.txt). The protocol is
 described in lib/core/src/core/config_command.h.

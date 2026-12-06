@@ -125,10 +125,12 @@ uint32_t intervalSeconds(const core::TimeWindow& window) {
 Config parseConfig(JsonObjectConst section, core::ConfigIssues& issues) {
   Config c;
   if (section.isNull()) return c;
-  core::reportUnknownKeys(section, {"from", "to", "alternatives", "window", "band", "north_up"},
+  core::reportUnknownKeys(section,
+                          {"from", "to", "title", "alternatives", "window", "band", "north_up"},
                           kPath, issues);
   readPlace(section, "from", c.from, issues);
   readPlace(section, "to", c.to, issues);
+  c.title = core::readString(section, "title", "", 32, kPath, issues);
   c.alternatives = core::readInt(section, "alternatives", 2, 0, 2, kPath, issues);
   readWindow(section, c.window, issues);
   c.north_up = core::readBool(section, "north_up", false, kPath, issues);

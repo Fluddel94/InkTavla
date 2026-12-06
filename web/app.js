@@ -155,7 +155,7 @@ const TEXTS = {
     widgetMvg: "Abfahrten",
     widgetWeather: "Wetter",
     widgetCalendar: "Kalender",
-    widgetRoute: "TomTom Fahrzeit",
+    widgetRoute: "Fahrzeit",
     routeKeyTitle: "TomTom-Schlüssel",
     routeKeyNew: "Neuer Schlüssel",
     routeKeySet: "Schlüssel gesetzt",
@@ -185,7 +185,9 @@ const TEXTS = {
     routeWay: "Strecke",
     routeFrom: "Start",
     routeTo: "Ziel",
-    routePlaceName: "Name (nur hier auf der Seite)",
+    routeTitle: "Name für die Anzeige",
+    routeTitleDefault: "Arbeit",
+    routeTitleHint: "Steht auf dem Display neben dem Auto, z. B. „Arbeit“ oder „Büro“.",
     routePlaceHint: "Gesucht wird bei TomTom: Adresse, Ort oder Gebäude. Abgefragt wird nur die Richtung Start → Ziel.",
     routeSearchPlaceholder: "Adresse oder Ort",
     routeSearchNeedsKey: "Für die Suche braucht es den Schlüssel.",
@@ -216,7 +218,7 @@ const TEXTS = {
     routeRequests: "Abfrage alle {n} min im Fenster, ≈ {count} Abfragen pro Monat (frei: 20.000). Außerhalb zeigt die Spalte die Fahrzeit ohne Verkehr.",
     routeRequestsAlways: "Abfrage alle 3 min, ≈ {count} Abfragen pro Monat (frei: 20.000).",
     routePlacesMissing: "Start und Ziel fehlen",
-    routeColumnTitle: "FAHRZEIT", routeAltTitle: "ALTERNATIVEN", jamText: "Stau: {n}min", arrivalText: "an {t}",
+    routeAltTitle: "ALTERNATIVEN", jamText: "Stau: {n}min", arrivalText: "an {t}",
     language: "Sprache",
     fullRefresh: "Voll-Refresh alle",
     fullRefreshHint: "Voll-Refresh: Das ganze Bild blinkt einmal und entfernt Geisterbilder.",
@@ -298,7 +300,7 @@ const TEXTS = {
     days: "Tagen", hours: "Std.", minutesShort: "Min.",
     pathFile: "Datei", pathMvg: "Abfahrten", pathWeather: "Wetter", pathCalendar: "Kalender",
     pathLayout: "Layout", pathDisplay: "Anzeige", pathLanguage: "Sprache", pathTimeZone: "Zeitzone", pathNtp: "Zeitserver",
-    pathCalendarUrl: "Kalender-Adresse", pathRoute: "TomTom Fahrzeit", pathTomtomKey: "TomTom-Schlüssel",
+    pathCalendarUrl: "Kalender-Adresse", pathRoute: "Fahrzeit", pathTomtomKey: "TomTom-Schlüssel",
     system: "System",  // the page itself is English (TEXTS.en, see "System" below)
   },
   en: {
@@ -448,7 +450,7 @@ const TEXTS = {
     widgetMvg: "Departures",
     widgetWeather: "Weather",
     widgetCalendar: "Calendar",
-    widgetRoute: "TomTom drive time",
+    widgetRoute: "Drive time",
     routeKeyTitle: "TomTom key",
     routeKeyNew: "New key",
     routeKeySet: "key set",
@@ -478,7 +480,9 @@ const TEXTS = {
     routeWay: "Route",
     routeFrom: "Start",
     routeTo: "Goal",
-    routePlaceName: "Name (only here on the page)",
+    routeTitle: "Name on the display",
+    routeTitleDefault: "Work",
+    routeTitleHint: "Shown on the display next to the car, e.g. “Work” or “Office”.",
     routePlaceHint: "The search is TomTom's: address, place or building. Only the direction start → goal is requested.",
     routeSearchPlaceholder: "Address or place",
     routeSearchNeedsKey: "The search needs the key.",
@@ -509,7 +513,7 @@ const TEXTS = {
     routeRequests: "Updated every {n} min in the window, ≈ {count} requests a month (free: 20,000). Outside, the column shows the drive time without traffic.",
     routeRequestsAlways: "Updated every 3 min, ≈ {count} requests a month (free: 20,000).",
     routePlacesMissing: "Start and goal missing",
-    routeColumnTitle: "DRIVE TIME", routeAltTitle: "ALTERNATIVES", jamText: "Jam: {n}min", arrivalText: "arr. {t}",
+    routeAltTitle: "ALTERNATIVES", jamText: "Jam: {n}min", arrivalText: "arr. {t}",
     language: "Language",
     fullRefresh: "Full refresh every",
     fullRefreshHint: "Full refresh: the whole picture flashes once and removes ghosting.",
@@ -591,7 +595,7 @@ const TEXTS = {
     days: "days", hours: "h", minutesShort: "min",
     pathFile: "File", pathMvg: "Departures", pathWeather: "Weather", pathCalendar: "Calendar",
     pathLayout: "Layout", pathDisplay: "Display", pathLanguage: "Language", pathTimeZone: "Time zone", pathNtp: "Time server",
-    pathCalendarUrl: "Calendar address", pathRoute: "TomTom drive time", pathTomtomKey: "TomTom key",
+    pathCalendarUrl: "Calendar address", pathRoute: "Drive time", pathTomtomKey: "TomTom key",
     system: "System", sysSources: "Data sources", sysLog: "Log",
     sysLogHint: "Newest entries first. It holds fixed texts and numbers only – no addresses, Wi-Fi names or calendar titles – and can be shared to get help. Warnings and errors survive a restart; after a power cut it starts again. On the display, KEY2 shows the same.",
     sysAll: "All", sysWarn: "Warnings + errors", sysErrors: "Errors only", sysRefresh: "Refresh",
@@ -1579,13 +1583,13 @@ const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const DAY_PRESETS = [["mon-fri", "routeDaysMonFri"], ["mon-sat", "routeDaysMonSat"],
   ["daily", "routeDaysDaily"], ["sat-sun", "routeDaysWeekend"], ["own", "routeDaysOwn"]];
 const DEFAULT_WINDOW = { days: "mon-fri", from: "06:00", to: "09:30" };
-const PLACE_IDS = { from: ["routeFromPlace", "routeFromName", "routeFromLat", "routeFromLon"],
-  to: ["routeToPlace", "routeToName", "routeToLat", "routeToLon"] };
+const PLACE_IDS = { from: ["routeFromPlace", "routeFromLat", "routeFromLon"],
+  to: ["routeToPlace", "routeToLat", "routeToLon"] };
 
 const hasRouteKey = () => (routeKeyChange === null ? false : !!routeKeyChange || !!S.secrets.tomtom_key);
 // Coordinates of a place from the fields (also the "Advanced" ones).
 function routeCoords(which) {
-  const [, , latId, lonId] = PLACE_IDS[which];
+  const [, latId, lonId] = PLACE_IDS[which];
   const lat = parseNumber($(latId).value), lon = parseNumber($(lonId).value);
   const ok = lat !== null && lon !== null && !Number.isNaN(lat) && !Number.isNaN(lon) &&
     lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
@@ -1602,14 +1606,14 @@ function fillRoute() {
   showRouteKeyState();
   for (const which of ["from", "to"]) {
     const p = c[which] || {};
-    const [, nameId, latId, lonId] = PLACE_IDS[which];
+    const [, latId, lonId] = PLACE_IDS[which];
     const set = typeof p.latitude === "number" && typeof p.longitude === "number";
     routePlace[which] = set ? { name: p.name || "", region: "", lat: p.latitude, lon: p.longitude } : null;
-    $(nameId).value = p.name || "";
     $(latId).value = set ? String(p.latitude) : "";
     $(lonId).value = set ? String(p.longitude) : "";
     renderRoutePlace(which);
   }
+  $("routeTitle").value = typeof c.title === "string" && c.title.trim() ? c.title : t("routeTitleDefault");
   segSet($("routeAlt"), String([0, 1, 2].includes(c.alternatives) ? c.alternatives : 2));
   $("routeNorthUp").checked = c.north_up === true;
   const w = c.window === "always" ? null : Object.assign({}, DEFAULT_WINDOW, typeof c.window === "object" ? c.window : {});
@@ -1705,7 +1709,7 @@ $("routeKeyTest").addEventListener("click", async () => {
 
 // Start or goal: chosen card or search (like the place of the weather).
 function renderRoutePlace(which, keepClosed) {
-  const [boxId, nameId, latId, lonId] = PLACE_IDS[which];
+  const [boxId, latId, lonId] = PLACE_IDS[which];
   const box = $(boxId);
   const place = routePlace[which];
   // The search stays open while the key changes; a chosen hit closes it.
@@ -1734,7 +1738,6 @@ function renderRoutePlace(which, keepClosed) {
       results.replaceChildren(el("div", { class: "hits" }, hits.map((h) =>
         el("button", { type: "button", onclick: () => {
           routePlace[which] = h;
-          $(nameId).value = h.name.slice(0, 32);
           $(latId).value = String(h.lat);
           $(lonId).value = String(h.lon);
           $("routePreview").hidden = true;
@@ -1747,7 +1750,7 @@ function renderRoutePlace(which, keepClosed) {
   }
   if (place) {
     box.append(el("div", { class: "chosen" },
-      el("div", {}, el("b", {}, $(nameId).value.trim() || place.name || "–"),
+      el("div", {}, el("b", {}, place.name || "–"),
         el("small", {}, [place.region, fmtCoord(place.lat) + " / " + fmtCoord(place.lon)].filter(Boolean).join(" · "))),
       el("button", { type: "button", class: "quiet", onclick: () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); } }, t("change"))));
   } else {
@@ -1756,15 +1759,14 @@ function renderRoutePlace(which, keepClosed) {
   box.append(form);
 }
 for (const which of ["from", "to"]) {
-  const [, nameId, latId, lonId] = PLACE_IDS[which];
+  const [, latId, lonId] = PLACE_IDS[which];
   for (const id of [latId, lonId]) {
     $(id).addEventListener("change", () => {
       const c = routeCoords(which);
-      routePlace[which] = c ? { name: $(nameId).value, region: "", lat: c.lat, lon: c.lon } : null;
+      routePlace[which] = c ? { name: "", region: "", lat: c.lat, lon: c.lon } : null;
       renderRoutePlace(which);
     });
   }
-  $(nameId).addEventListener("change", () => renderRoutePlace(which, true));
 }
 $("routeAlt").addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -1939,7 +1941,7 @@ function renderRoutePreview(routes, at) {
     el("i", {}, String(i + 1)), el("span", {}, r.name || "–"), el("span", {}, mins(r.travel_s) + " min"),
     el("span", {}, jam(r) ? "(" + jam(r) + ")" : "")));
   const screen = el("div", { class: "eink", "aria-label": t("routePreviewTitle") },
-    el("div", { class: "etitle" }, el("span", {}, t("routeColumnTitle")), el("small", {}, "© TomTom")),
+    el("div", { class: "etitle" }, el("span", {}, ($("routeTitle").value.trim() || t("routeTitleDefault")).toLocaleUpperCase(lang === "en" ? "en" : "de")), el("small", {}, "© TomTom")),
     el("div", { class: "top" }, left, el("div", { class: "mapbox" }, routeMap(routes, 210, rows.length ? 120 : 170))),
     rows.length ? el("div", { class: "alts" }, el("div", { class: "ahead" }, t("routeAltTitle")), rows) : "");
   box.replaceChildren(screen, el("p", { class: "hint" }, t("routeTestNote", {
@@ -2500,7 +2502,7 @@ function buildConfig() {
   if (routeKeyChange && /\s/.test(routeKeyChange)) errors.push(["routeKey", t("routeKeyBad")]);
   const r = c.widgets.route = c.widgets.route || {};
   for (const which of ["from", "to"]) {
-    const [, nameId, latId, lonId] = PLACE_IDS[which];
+    const [, latId, lonId] = PLACE_IDS[which];
     const rawLat = parseNumber($(latId).value), rawLon = parseNumber($(lonId).value);
     const pos = routeCoords(which);
     if (!pos && (rawLat !== null || rawLon !== null)) {
@@ -2509,11 +2511,14 @@ function buildConfig() {
     }
     if (!pos) { delete r[which]; continue; }
     const p = {};
-    setOrDelete(p, "name", check(nameId, 32));
+    const hit = routePlace[which] && routePlace[which].name;
+    if (hit) p.name = hit.slice(0, 32);
     p.latitude = pos.lat;
     p.longitude = pos.lon;
     r[which] = p;
   }
+  const title = check("routeTitle", 32);
+  if (!title || title === t("routeTitleDefault")) delete r.title; else r.title = title;
   const alt = Number(segValue($("routeAlt")) || "2");
   if (alt === 2) delete r.alternatives; else r.alternatives = alt;
   if ($("routeNorthUp").checked) r.north_up = true; else delete r.north_up;
@@ -2746,12 +2751,11 @@ function summary(name) {
     calendar: () => ["Google", t(hasAddress() ? "calendarSet" : "calendarUnset")],
     route: () => {
       const name = (which) => {
-        const [, nameId] = PLACE_IDS[which];
-        return routeCoords(which) ? $(nameId).value.trim() || (routePlace[which] && routePlace[which].name) || "?" : "?";
+        return routeCoords(which) ? (routePlace[which] && routePlace[which].name) || "?" : "?";
       };
       if (!hasRouteKey()) return ["TomTom", t("routeKeyUnset")];
       if (!routeCoords("from") || !routeCoords("to")) return ["TomTom", t("routePlacesMissing")];
-      return ["TomTom", short(name("from"), 14) + " → " + short(name("to"), 14)];
+      return ["TomTom", short($("routeTitle").value.trim() || t("routeTitleDefault"), 18), short(name("from"), 14) + " → " + short(name("to"), 14)];
     },
     wifi: () => [short((S.wifi || {}).ssid || "–"), (S.wifi || {}).ip || "–"],
     firmware: () => [t("versionInstalled", { v: (S.device || {}).firmware || "–" })],

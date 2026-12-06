@@ -86,11 +86,12 @@ turns its part of the band sentence off.
   [the calendar](widgets/calendar.md#the-calendar-address)), and the settings
   of the column under **Anzeige** / **Display**, **Filter** and **Abruf** /
   **Updates**.
-- **TomTom Fahrzeit / TomTom drive time:** four parts. **Schlüssel** /
+- **Fahrzeit / Drive time:** four parts. **Schlüssel** /
   **Key**: the own TomTom key (enter, test, replace or delete; a short
   guide for MyTomTom opens while none is set). **Strecke** / **Route**:
   start and goal over TomTom's search (coordinates by hand under
-  **Erweitert** / **Advanced**) and the number of alternatives. **Karte
+  **Erweitert** / **Advanced**), the name on the display (column title,
+  "Arbeit" / "Work" unless changed) and the number of alternatives. **Karte
   und Test** / **Map and test**: **Norden oben** / **North up** and
   **Route testen** / **Test route** with a preview like the column.
   **Zeitfenster** / **Time window** with the requests it needs a month;

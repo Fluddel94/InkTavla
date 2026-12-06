@@ -14,7 +14,7 @@
 namespace widgets::route {
 
 struct Place {
-  std::string name;  // shown on the settings page, e.g. "Zuhause"
+  std::string name;  // the search hit, shown on the settings page
   double latitude = 0;
   double longitude = 0;
   bool set = false;  // both coordinates valid
@@ -26,6 +26,9 @@ core::TimeWindow defaultWindow();
 struct Config {
   Place from;
   Place to;
+  // Column title next to the car, the name of the goal; empty = "Arbeit" /
+  // "Work" in the display language (2026-12-05).
+  std::string title;
   // Alternatives besides TomTom's suggestion, 0..2.
   int alternatives = 2;
   // Days and hours with updates; "always" = the whole week.

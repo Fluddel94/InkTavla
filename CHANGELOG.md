@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- New widget **TomTom Fahrzeit** (drive time, ID `route`): the travel time
+- New widget **Fahrzeit** (drive time, ID `route`, data from TomTom): the travel time
   by car from a start to a goal with the traffic of now, TomTom's suggested
   route with its name, jam and arrival on a small map, and up to two
   alternatives. Needs an own free TomTom key (never in the configuration
@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   between 46 and 59 so it never meets the departures. Its page on the
   settings page has four parts: the key with a short guide and
   **Schlüssel testen**; the route (start and goal over TomTom's search, the
-  alternatives); map and test (**Norden oben**, `widgets.route.north_up`:
+  name of the goal as the column title, `widgets.route.title`, default
+  "Arbeit" / "Work", and the alternatives); map and test (**Norden oben**, `widgets.route.north_up`:
   the map with north at the top instead of start left, goal right, and
   **Route testen** with a preview like the column); the time window with
   the requests it needs a month; over USB, `tools/inktavla_config.py tomtom-key` stores
