@@ -2749,13 +2749,11 @@ function summary(name) {
     weather: () => ["Open-Meteo", parseNumber($("weatherLat").value) === null ? t("noPlace")
       : short($("weatherName").value.trim() || (place && place.name) || fmtCoord(parseNumber($("weatherLat").value)) + " / " + fmtCoord(parseNumber($("weatherLon").value)))],
     calendar: () => ["Google", t(hasAddress() ? "calendarSet" : "calendarUnset")],
+    // Like the calendar: only whether the key is set (and the route chosen).
     route: () => {
-      const name = (which) => {
-        return routeCoords(which) ? (routePlace[which] && routePlace[which].name) || "?" : "?";
-      };
       if (!hasRouteKey()) return ["TomTom", t("routeKeyUnset")];
       if (!routeCoords("from") || !routeCoords("to")) return ["TomTom", t("routePlacesMissing")];
-      return ["TomTom", short($("routeTitle").value.trim() || t("routeTitleDefault"), 18), short(name("from"), 14) + " → " + short(name("to"), 14)];
+      return ["TomTom", t("routeKeySet")];
     },
     wifi: () => [short((S.wifi || {}).ssid || "–"), (S.wifi || {}).ip || "–"],
     firmware: () => [t("versionInstalled", { v: (S.device || {}).firmware || "–" })],
