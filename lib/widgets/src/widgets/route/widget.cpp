@@ -5,6 +5,8 @@
 #include <utility>
 
 #include "core/psram.h"
+#include "widgets/route/column_view.h"
+#include "widgets/route/texts.h"
 
 namespace widgets::route {
 
@@ -145,21 +147,20 @@ core::Schedule RouteSource::schedule() const {
 }
 
 SetupMessage RouteSource::setupMessage(ui::Language language) const {
-  const ui::Text what =
-      api_.configured() ? ui::Text::kRoutePlacesMissing : ui::Text::kRouteKeyMissing;
-  return {ui::text(language, what), ui::text(language, ui::Text::kSetUpOnSettingsPage)};
+  const Label what = api_.configured() ? Label::kPlacesMissing : Label::kKeyMissing;
+  return {label(language, what), ui::text(language, ui::Text::kSetUpOnSettingsPage)};
 }
 
 Problem RouteSource::problem(ui::Language language) const {
   switch (error_) {
     case FetchError::kKey:
-      return {ui::text(language, ui::Text::kRouteCheckKey),
-              ui::text(language, ui::Text::kCheckOnSettingsPage), true};
+      return {label(language, Label::kCheckKey), ui::text(language, ui::Text::kCheckOnSettingsPage),
+              true};
     case FetchError::kQuota:
-      return {ui::text(language, ui::Text::kRouteQuota), "", false};
+      return {label(language, Label::kQuota), "", false};
     case FetchError::kPlaces:
-      return {ui::text(language, ui::Text::kRouteNoRoute),
-              ui::text(language, ui::Text::kCheckOnSettingsPage), true};
+      return {label(language, Label::kNoRoute), ui::text(language, ui::Text::kCheckOnSettingsPage),
+              true};
     case FetchError::kNetwork:
     case FetchError::kNone:
       break;
@@ -181,6 +182,17 @@ bool RouteSource::fetch(int64_t wall_s) {
   trip_ = std::move(trip);
   error_ = FetchError::kNone;
   return true;
+}
+
+std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
+                                         core::ConfigIssues& issues) {
+  Config config = parseConfig(section, issues);
+  if (api == nullptr) return nullptr;
+  return std::make_unique<RouteSource>(std::move(config), *api);
+}
+
+std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step) {
+  return std::make_unique<DriveTimeColumnView>(static_cast<const RouteSource&>(source), step);
 }
 
 }  // namespace widgets::route

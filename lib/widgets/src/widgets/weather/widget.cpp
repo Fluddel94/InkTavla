@@ -4,13 +4,15 @@
 
 #include "core/psram.h"
 #include "widgets/briefing/sentence.h"
+#include "widgets/weather/column_view.h"
+#include "widgets/weather/texts.h"
 
 namespace widgets::weather {
 
 WeatherSource::WeatherSource(Config config, Source& api) : config_(std::move(config)), api_(api) {}
 
 SetupMessage WeatherSource::setupMessage(ui::Language language) const {
-  return {ui::text(language, ui::Text::kLocationMissing),
+  return {label(language, Label::kLocationMissing),
           ui::text(language, ui::Text::kSetUpOnSettingsPage)};
 }
 
@@ -35,6 +37,17 @@ BandName WeatherSource::bandName(ui::Language language) const {
   }
   return {"The weather cannot be loaded right now",
           "The weather cannot be loaded – please check the settings", "weather"};
+}
+
+std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
+                                         core::ConfigIssues& issues) {
+  Config config = parseConfig(section, issues);
+  if (api == nullptr) return nullptr;
+  return std::make_unique<WeatherSource>(std::move(config), *api);
+}
+
+std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step) {
+  return std::make_unique<ForecastColumnView>(static_cast<const WeatherSource&>(source), step);
 }
 
 }  // namespace widgets::weather

@@ -27,6 +27,9 @@ class ApiSource : public Source {
  public:
   bool fetchForecast(const Config& config, JsonDocument& doc) override;
 };
+
+// The API of the device, made once.
+Source* deviceSource();
 #endif
 
 }  // namespace widgets::weather

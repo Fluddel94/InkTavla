@@ -8,6 +8,8 @@
 #include "ui/icons.h"
 #include "ui/text.h"
 #include "widgets/calendar/datetime.h"
+#include "widgets/calendar/texts.h"
+#include "widgets/generated_widgets.h"
 
 namespace widgets::calendar {
 
@@ -226,7 +228,7 @@ int drawDay(ui::Canvas& c, const DayLayout& layout, int y, int title_x, bool end
             ui::Language language) {
   for (const Row& r : layout.rows) y += drawDayRow(c, r, y, title_x, end_times);
   if (layout.hint) {
-    ui::drawText(c, kMoreFont, c.width(), y + 16, ui::moreEvents(language, layout.hidden),
+    ui::drawText(c, kMoreFont, c.width(), y + 16, moreEvents(language, layout.hidden),
                  Color::kBlack, ui::Align::kRight);
     y += kColumnMoreLineHeight;
   }
@@ -250,8 +252,8 @@ void drawAgendaColumn(ui::Canvas& canvas, const std::vector<AgendaDay>& agenda,
   const int width = canvas.width();
   const int bottom = canvas.height();
   const ui::Language lang = options.language;
-  ui::drawColumnTitle(canvas, 0, width, ui::kColumnTitleBaseline, ui::text(lang, ui::Text::kToday),
-                      options.note, ui::TitleIcon::kNone, options.note_alert);
+  ui::drawColumnTitle(canvas, 0, width, ui::kColumnTitleBaseline, label(lang, Label::kToday),
+                      options.note, nullptr, options.note_alert);
   if (agenda.empty()) return;
 
   // Today: as many events as fit in single lines; then places and long
@@ -275,7 +277,7 @@ void drawAgendaColumn(ui::Canvas& canvas, const std::vector<AgendaDay>& agenda,
   const AgendaDay& day = agenda[next];
   const int weekday = weekdayFromDays(day.day);
   const std::string name = day.day == agenda[0].day + 1
-                               ? std::string(ui::text(lang, ui::Text::kTomorrow))
+                               ? std::string(label(lang, Label::kTomorrow))
                                : std::string(ui::weekdayName(lang, weekday));
   // "MORGEN  Mi" (2026-11-05: without the date), "DONNERSTAG  Do 22.".
   const bool tomorrow = day.day == agenda[0].day + 1;
@@ -331,9 +333,7 @@ void drawAgendaColumn(ui::Canvas& canvas, const std::vector<AgendaDay>& agenda,
   }
 }
 
-std::string AgendaColumnView::title(ui::Language language) const {
-  return ui::text(language, ui::Text::kTitleCalendar);
-}
+std::string AgendaColumnView::title(ui::Language language) const { return name(language); }
 
 void AgendaColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
   ColumnOptions options;
@@ -342,7 +342,7 @@ void AgendaColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
   if (!context.note.empty()) {
     options.note = context.note;  // age badge
   } else if (core::isValidUnixTime(context.now_s)) {
-    options.note = std::string(ui::text(context.language, ui::Text::kWeekShort)) + " " +
+    options.note = std::string(label(context.language, Label::kWeekShort)) + " " +
                    std::to_string(isoWeek(localDay(context.now_s)));
   }
   options.display = source_.config().display;

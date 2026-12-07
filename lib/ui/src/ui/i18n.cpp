@@ -32,12 +32,8 @@ Language languageFromCode(std::string_view code) {
 const char* text(Language language, Text id) {
   const bool de = language == Language::kGerman;
   switch (id) {
-    case Text::kNow:
-      return de ? "jetzt" : "now";
     case Text::kMinutesUnit:
       return "min";
-    case Text::kNoDepartures:
-      return de ? "Keine Abfahrten" : "No departures";
     case Text::kAsOf:
       return de ? "Stand" : "As of";
     case Text::kNoConnection:
@@ -52,40 +48,6 @@ const char* text(Language language, Text id) {
       return de ? "Nicht eingerichtet" : "Not set up";
     case Text::kNotAvailable:
       return de ? "Noch nicht verfügbar" : "Not available yet";
-    case Text::kStationMissing:
-      return de ? "Haltestelle fehlt" : "Station missing";
-    case Text::kTitleDepartures:
-      return de ? "Abfahrten" : "Departures";
-    case Text::kTitleWeather:
-      return de ? "Wetter" : "Weather";
-    case Text::kTitleCalendar:
-      return de ? "Kalender" : "Calendar";
-    case Text::kLocationMissing:
-      return de ? "Standort fehlt" : "Location missing";
-    case Text::kToday:
-      return de ? "Heute" : "Today";
-    case Text::kTomorrow:
-      return de ? "Morgen" : "Tomorrow";
-    case Text::kAllDay:
-      return de ? "ganztägig" : "all day";
-    case Text::kNoEvents:
-      return de ? "Keine Termine" : "No events";
-    case Text::kRunning:
-      return de ? "läuft" : "now";
-    case Text::kUntil:
-      return de ? "bis" : "until";
-    case Text::kIn:
-      return "in";
-    case Text::kHoursUnit:
-      return "h";
-    case Text::kWeekShort:
-      return de ? "KW" : "Wk";
-    case Text::kCalendarAddressMissing:
-      return de ? "Kalender-Adresse fehlt" : "Calendar address missing";
-    case Text::kCalendarCheckAddress:
-      return de ? "Kalender-Adresse prüfen" : "Check the calendar address";
-    case Text::kCalendarUnreachable:
-      return de ? "Kalender nicht erreichbar" : "Calendar not reachable";
     case Text::kDoesNotFit:
       return de ? "Passt hier nicht" : "Does not fit here";
     case Text::kSettingsOpen:
@@ -138,38 +100,6 @@ const char* text(Language language, Text id) {
     case Text::kCheckOnSettingsPage:
       return de ? "Auf der Einstellungsseite prüfen (Taste 3)"
                 : "Check on the settings page (button 3)";
-    case Text::kRouteTitleDefault:
-      return de ? "Arbeit" : "Work";
-    case Text::kRouteAlternatives:
-      return de ? "Alternativen" : "Alternatives";
-    case Text::kRouteJam:
-      return de ? "Stau:" : "Jam:";
-    case Text::kRouteArrival:
-      return de ? "an" : "arr.";
-    case Text::kRouteNoTraffic:
-      return de ? "ohne Verkehr" : "no traffic";
-    case Text::kRouteNextUpdate:
-      return de ? "Nächste Abfrage" : "Next update";
-    case Text::kRouteWindow:
-      return de ? "Zeitfenster" : "Time window";
-    case Text::kRouteKeyMissing:
-      return de ? "TomTom-Schlüssel fehlt" : "TomTom key missing";
-    case Text::kRouteCheckKey:
-      return de ? "TomTom-Schlüssel prüfen" : "Check the TomTom key";
-    case Text::kRouteQuota:
-      return de ? "TomTom-Kontingent aufgebraucht" : "TomTom quota used up";
-    case Text::kRoutePlacesMissing:
-      return de ? "Start und Ziel fehlen" : "Start and goal missing";
-    case Text::kRouteNoRoute:
-      return de ? "Keine Route gefunden" : "No route found";
-    case Text::kSideEast:
-      return de ? "Ost" : "East";
-    case Text::kSideNorth:
-      return de ? "Nord" : "North";
-    case Text::kSideWest:
-      return de ? "West" : "West";
-    case Text::kSideSouth:
-      return de ? "Süd" : "South";
   }
   return "";
 }
@@ -190,17 +120,6 @@ std::string longDate(Language language, int weekday, int day, int month) {
   out += std::to_string(day);
   out += language == Language::kGerman ? ". " : " ";
   out += monthName(language, month);
-  return out;
-}
-
-std::string moreEvents(Language language, int count) {
-  const bool one = count == 1;
-  std::string out = "+ " + std::to_string(count) + " ";
-  if (language == Language::kGerman) {
-    out += one ? "weiterer Termin" : "weitere Termine";
-  } else {
-    out += one ? "more event" : "more events";
-  }
   return out;
 }
 

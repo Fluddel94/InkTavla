@@ -7,9 +7,11 @@
 // week.
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "ui/layout.h"
 #include "widgets/calendar/agenda.h"
 #include "widgets/calendar/config.h"
 #include "widgets/calendar/parser.h"
@@ -99,5 +101,12 @@ class CalendarSource : public DataSource {
   FetchError error_ = FetchError::kNone;
   bool limit_reached_ = false;  // logged once when a limit is first reached
 };
+
+// For the list of widgets (generated_widgets.cpp, from widget.json): reads
+// the widget's section of the configuration (reporting problems) and makes
+// the source, nullptr without an API; makes a view of that source.
+std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
+                                         core::ConfigIssues& issues);
+std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step);
 
 }  // namespace widgets::calendar

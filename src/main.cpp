@@ -55,7 +55,7 @@ core::Wifi wifi;
 hal::TrmnlButtons buttons;
 core::SettingsServer settings;
 core::ButtonLogic button_logic[core::kKeyCount];
-// The APIs of the widgets (widgets/registry.cpp) and the app; created in
+// The APIs of the widgets (generated_widgets.cpp, from widget.json) and the app; created in
 // setup(), because the calendar API reads NVS (not possible before).
 widgets::Services services;
 widgets::App* app = nullptr;

@@ -9,6 +9,7 @@
 #include "ui/fonts.h"
 #include "ui/icons.h"
 #include "ui/text.h"
+#include "widgets/generated_widgets.h"
 
 namespace widgets::weather {
 
@@ -389,9 +390,9 @@ ColumnChart columnChart(const Forecast& forecast, int64_t now_s, int width, Char
 void drawWeatherColumn(ui::Canvas& canvas, const Forecast& forecast, const ColumnOptions& options) {
   const bool place = !options.place.empty();
   ui::drawColumnTitle(canvas, 0, canvas.width(), ui::kColumnTitleBaseline,
-                      place ? options.place : ui::text(options.language, ui::Text::kTitleWeather),
+                      place ? options.place : name(options.language),
                       options.note.empty() ? kAttribution : options.note,
-                      place ? ui::TitleIcon::kPin : ui::TitleIcon::kNone, options.note_alert);
+                      place ? &ui::kPinIcon : nullptr, options.note_alert);
   drawChart(canvas, columnChart(forecast, options.now_s, canvas.width(), options.points));
   if (options.day_parts) {
     drawDayParts(canvas, forecast, options.now_s, options.language);
@@ -429,12 +430,12 @@ std::vector<DayPart> dayParts(const Forecast& forecast, int64_t day_time) {
 
 std::string ForecastColumnView::title(ui::Language language) const {
   const std::string& place = source_.config().name;
-  return place.empty() ? std::string(ui::text(language, ui::Text::kTitleWeather)) : place;
+  return place.empty() ? std::string(name(language)) : place;
 }
 
 void ForecastColumnView::drawTitle(ui::Canvas& canvas, ui::Language language) {
   ui::drawColumnTitle(canvas, 0, canvas.width(), ui::kColumnTitleBaseline, title(language), "",
-                      source_.config().name.empty() ? ui::TitleIcon::kNone : ui::TitleIcon::kPin);
+                      source_.config().name.empty() ? nullptr : &ui::kPinIcon);
 }
 
 void ForecastColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {

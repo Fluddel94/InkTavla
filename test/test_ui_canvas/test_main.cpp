@@ -335,8 +335,8 @@ void test_i18n() {
   TEST_ASSERT_TRUE(ui::languageFromCode("en") == ui::Language::kEnglish);
   TEST_ASSERT_TRUE(ui::languageFromCode("de") == ui::Language::kGerman);
   TEST_ASSERT_TRUE(ui::languageFromCode("xx") == ui::Language::kGerman);
-  TEST_ASSERT_EQUAL_STRING("jetzt", ui::text(ui::Language::kGerman, ui::Text::kNow));
-  TEST_ASSERT_EQUAL_STRING("now", ui::text(ui::Language::kEnglish, ui::Text::kNow));
+  TEST_ASSERT_EQUAL_STRING("Stand", ui::text(ui::Language::kGerman, ui::Text::kAsOf));
+  TEST_ASSERT_EQUAL_STRING("As of", ui::text(ui::Language::kEnglish, ui::Text::kAsOf));
   TEST_ASSERT_EQUAL_STRING("Dienstag, 20. Oktober",
                            ui::longDate(ui::Language::kGerman, 2, 20, 10).c_str());
   TEST_ASSERT_EQUAL_STRING("Sunday, 1 March",
@@ -572,8 +572,8 @@ void test_column_title_note_and_badge() {
   // A note that would touch the title is left out.
   Bitmap b2(170, 30);
   BitmapCanvas c2(b2);
-  const int end2 =
-      ui::drawColumnTitle(c2, 0, 170, 20, "In die Stadt", "4 min zu Fuß", ui::TitleIcon::kArrow);
+  const int end2 = ui::drawColumnTitle(c2, ui::drawTitleArrow(c2, 0, 20), 170, 20, "In die Stadt",
+                                       "4 min zu Fuß");
   TEST_ASSERT_TRUE(blackBox(b2).x1 <= end2);
   // A title wider than the column is shortened.
   Bitmap b4(80, 30);
@@ -582,13 +582,13 @@ void test_column_title_note_and_badge() {
   // Badge: black area at the right, the title shortened.
   Bitmap b3(214, 30);
   BitmapCanvas c3(b3);
-  ui::drawColumnTitle(c3, 0, 214, 20, "Abfahrten Pasing", "Stand 07:41", ui::TitleIcon::kPin, true);
+  ui::drawColumnTitle(c3, 0, 214, 20, "Abfahrten Pasing", "Stand 07:41", &ui::kPinIcon, true);
   TEST_ASSERT_TRUE(b3.get(212, 12) == Color::kBlack);
   TEST_ASSERT_TRUE(b3.get(3, 10) == Color::kBlack);  // pin
   // Stop sign: ring on the left edge, hollow between ring and H.
   Bitmap b5(214, 30);
   BitmapCanvas c5(b5);
-  ui::drawColumnTitle(c5, 0, 214, 20, "Pasing", "", ui::TitleIcon::kStation);
+  ui::drawColumnTitle(c5, 0, 214, 20, "Pasing", "", &ui::kStationIcon);
   TEST_ASSERT_TRUE(b5.get(1, 10) == Color::kBlack);
   TEST_ASSERT_TRUE(b5.get(3, 10) == Color::kWhite);
 }

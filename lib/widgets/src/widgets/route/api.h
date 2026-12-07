@@ -33,6 +33,10 @@ class ApiSource : public Source {
   bool configured_ = false;
   FetchError error_ = FetchError::kNone;
 };
+
+// The API of the device, made once (begun before the first source asks
+// whether it is set up).
+Source* deviceSource();
 #endif
 
 }  // namespace widgets::route

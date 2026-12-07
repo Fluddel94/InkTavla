@@ -11,6 +11,8 @@
 
 namespace ui {
 
+struct Icon;  // ui/icons.h
+
 // --- Symbols ----------------------------------------------------------------
 
 // Warning sign: filled triangle with a white exclamation mark, standing on
@@ -41,25 +43,20 @@ void drawLineSymbol(Canvas& canvas, const Font& font, int x, int y, int width, i
 
 // --- Titles and messages ---------------------------------------------------------
 
-// Symbol in front of a column or section title.
-enum class TitleIcon {
-  kNone,
-  kArrow,    // direction ("IN DIE STADT")
-  kPin,      // place ("PASING" in the weather column)
-  kStation,  // station of the departure column, round stop sign
-  kCar,      // drive time column
-};
+// Arrow in front of a title for a direction ("IN DIE STADT") at x, for a
+// title with its baseline at `baseline`; returns the x where the title
+// starts.
+int drawTitleArrow(Canvas& canvas, int x, int baseline);
 
-// Column or section title with its baseline at `baseline`: optional icon,
-// the title in spaced capitals (Bold 15, +2 px) from x0 and an optional note
-// on the right ending at x1 (Medium 15, e.g. "KW 43", "4 min zu Fuß"). A
-// note that would touch the title is left out. With alert the note is
-// shown in a small black badge with a warning sign instead (age hint
-// "Stand 14:32"); then the title is shortened if needed. Returns the x
-// after the title.
+// Column or section title with its baseline at `baseline`: optional icon
+// (16 x 16 px, e.g. kStationIcon; a widget may bring its own), the title
+// in spaced capitals (Bold 15, +2 px) from x0 and an optional note on the
+// right ending at x1 (Medium 15, e.g. "KW 43", "4 min zu Fuß"). A note that
+// would touch the title is left out. With alert the note is shown in a
+// small black badge with a warning sign instead (age hint "Stand 14:32");
+// then the title is shortened if needed. Returns the x after the title.
 int drawColumnTitle(Canvas& canvas, int x0, int x1, int baseline, std::string_view title,
-                    std::string_view note = {}, TitleIcon icon = TitleIcon::kNone,
-                    bool alert = false);
+                    std::string_view note = {}, const Icon* icon = nullptr, bool alert = false);
 
 // Baseline of the first column title (y 234 on the screen, columns start at
 // y 205).

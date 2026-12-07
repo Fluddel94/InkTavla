@@ -7,9 +7,11 @@
 
 #include <ArduinoJson.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "ui/layout.h"
 #include "widgets/mvg/config.h"
 #include "widgets/mvg/departure.h"
 #include "widgets/widget.h"
@@ -86,5 +88,12 @@ class MvgSource : public DataSource {
   std::vector<Section> sections_;
   std::string station_name_;  // from the API if the configuration has no name
 };
+
+// For the list of widgets (generated_widgets.cpp, from widget.json): reads
+// the widget's section of the configuration (reporting problems) and makes
+// the source, nullptr without an API; makes a view of that source.
+std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
+                                         core::ConfigIssues& issues);
+std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step);
 
 }  // namespace widgets::mvg

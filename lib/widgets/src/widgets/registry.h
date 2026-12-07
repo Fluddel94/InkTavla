@@ -1,9 +1,11 @@
 #pragma once
 
 // The list of all widgets: one entry per widget with what is needed to put
-// it on the screen. Adding a widget means adding its folder, one entry in
-// widgetTypes() and its API object in Services and deviceServices() - all
-// in registry.cpp; main.cpp and the app stay as they are.
+// it on the screen. Each widget describes itself in widget.json in its
+// folder; tools/gen_widgets.py makes widgetTypes(), Services,
+// deviceServices() and settingsRoutes() from it (generated_widgets.*).
+// Adding a widget means adding its folder; main.cpp, the app and this file
+// stay as they are.
 
 #include <ArduinoJson.h>
 
@@ -17,35 +19,21 @@
 #if defined(ARDUINO)
 #include "core/settings_server.h"
 #endif
+#include "ui/i18n.h"
 #include "ui/layout.h"
-#include "widgets/calendar/widget.h"
-#include "widgets/mvg/widget.h"
-#include "widgets/route/widget.h"
-#include "widgets/weather/widget.h"
+#include "widgets/generated_widgets.h"
 #include "widgets/widget.h"
 
 namespace widgets {
 
-// Where the data sources get their data from: the network APIs on the
-// device, saved responses in tests. A missing entry leaves the widget
-// without data (it shows "Nicht eingerichtet").
-struct Services {
-  mvg::Source* mvg = nullptr;
-  weather::Source* weather = nullptr;
-  calendar::Source* calendar = nullptr;
-  route::Source* route = nullptr;
-};
-
 #if defined(ARDUINO)
-// The APIs of the device (created once; reads whether a calendar address is
-// set).
+// The APIs of the device (made once).
 Services deviceServices();
 #endif
 
 // What the firmware knows about a widget: its description (ID, smallest
-// size step, what it offers for the band) and how its source and view are
-// made. The description is kept in this one place so that it can later be
-// generated from a file per widget.
+// size step, what it offers for the band, from widget.json) and how its
+// source and view are made.
 struct WidgetType {
   // ID in the configuration ("layout.slots", section "widgets.<id>").
   const char* id;
@@ -67,7 +55,10 @@ struct WidgetType {
   // given step (min_step or wider); the canvas has the exact width.
   std::unique_ptr<View> (*create_view)(const DataSource& source, ui::SizeStep step);
   // The widget's secret, nullptr if it has none.
-  const core::SecretSpec* secret = nullptr;
+  const core::SecretSpec* secret;
+  // Its name on the display (title of a column without settings, system
+  // page).
+  const char* (*name)(ui::Language language);
 
   bool fits(ui::SizeStep step) const { return step >= min_step; }
 };
@@ -103,9 +94,8 @@ ui::LayoutOptions layoutOptions(const std::vector<std::string>& slots, bool divi
 std::string settingsLayoutJson();
 
 #if defined(ARDUINO)
-// The setup help of the widgets on the settings page (requests to the MVG
-// API and the Open-Meteo place search, see widgets/mvg/setup.h and
-// widgets/weather/setup.h).
+// The requests of the settings page for the widgets (help when setting them
+// up, <id>::addSettingsRoutes() in each widget's setup.h).
 std::vector<core::SettingsRoute> settingsRoutes();
 #endif
 

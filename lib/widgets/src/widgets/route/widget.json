@@ -1,0 +1,19 @@
+{
+  "id": "route",
+  "order": 40,
+  "name": {"de": "Fahrzeit", "en": "Drive time"},
+  "min_step": "M",
+  "band": true,
+  "api": true,
+  "settings_routes": true,
+  "secret": {
+    "name": "tomtom_key",
+    "label": "TomTom key",
+    "config_keys": ["key", "api_key", "tomtom_key"],
+    "noun": "key",
+    "help": [
+      "Your own TomTom API key (input is hidden).",
+      "my.tomtom.com -> Keys -> API & SDK Keys -> Create Key; tick only Routing API and Search API."
+    ]
+  }
+}

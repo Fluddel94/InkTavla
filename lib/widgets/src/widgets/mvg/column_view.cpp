@@ -5,11 +5,14 @@
 
 #include "ui/elements.h"
 #include "ui/fonts.h"
+#include "ui/icons.h"
 #include "ui/rows.h"
 #include "ui/text.h"
+#include "widgets/generated_widgets.h"
 #include "widgets/mvg/departures.h"
 #include "widgets/mvg/line_icons.h"
 #include "widgets/mvg/sections.h"
+#include "widgets/mvg/texts.h"
 
 namespace widgets::mvg {
 
@@ -175,7 +178,7 @@ std::string timeText(const TimeDisplay& t, ui::Language language) {
   char buffer[16];
   switch (t.kind) {
     case TimeDisplay::Kind::kNow:
-      return ui::text(language, ui::Text::kNow);
+      return label(language, Label::kNow);
     case TimeDisplay::Kind::kMinutes:
       std::snprintf(buffer, sizeof(buffer), "%d %s", t.minutes,
                     ui::text(language, ui::Text::kMinutesUnit));
@@ -272,8 +275,7 @@ int drawDeparturesColumn(ui::Canvas& canvas, const std::vector<Section>& section
   const bool station_title = sections.empty() || list || station_above;
   if (station_title) {
     ui::drawColumnTitle(canvas, 0, canvas.width(), first_title, options.station,
-                        age ? options.note : "", ui::TitleIcon::kStation,
-                        age && options.note_alert);
+                        age ? options.note : "", &ui::kStationIcon, age && options.note_alert);
   }
   std::vector<int> available;
   for (const Section& s : sections) available.push_back(static_cast<int>(s.departures.size()));
@@ -322,10 +324,10 @@ int drawDeparturesColumn(ui::Canvas& canvas, const std::vector<Section>& section
       // Without the station title (two stations) the age badge goes into
       // the first section title.
       const bool badge = s == 0 && age && !station_above;
-      ui::drawColumnTitle(canvas, 0, canvas.width(), title, sections[s].name,
-                          badge ? options.note : "",
-                          sections[s].own_station ? ui::TitleIcon::kStation : ui::TitleIcon::kArrow,
-                          badge && options.note_alert);
+      const bool station = sections[s].own_station;
+      ui::drawColumnTitle(canvas, station ? 0 : ui::drawTitleArrow(canvas, 0, title),
+                          canvas.width(), title, sections[s].name, badge ? options.note : "",
+                          station ? &ui::kStationIcon : nullptr, badge && options.note_alert);
     }
     int top = title + 6;
     if (s == 0 && text_in_section && !plan.lines.empty()) {
@@ -335,7 +337,7 @@ int drawDeparturesColumn(ui::Canvas& canvas, const std::vector<Section>& section
     const std::vector<Departure>& deps = sections[s].departures;
     if (deps.empty() && rows[s] > 0) {
       ui::drawText(canvas, destinationFont(), 0, top + kColumnRowHeight / 2 + 7,
-                   ui::text(options.language, ui::Text::kNoDepartures));
+                   label(options.language, Label::kNoDepartures));
       top += kColumnRowHeight;
     }
     const int count = std::min(rows[s], static_cast<int>(deps.size()));
@@ -351,12 +353,12 @@ int drawDeparturesColumn(ui::Canvas& canvas, const std::vector<Section>& section
 
 std::string DeparturesColumnView::title(ui::Language language) const {
   const std::string& name = source_.stationName();
-  return name.empty() ? std::string(ui::text(language, ui::Text::kTitleDepartures)) : name;
+  return name.empty() ? std::string(mvg::name(language)) : name;
 }
 
 void DeparturesColumnView::drawTitle(ui::Canvas& canvas, ui::Language language) {
   ui::drawColumnTitle(canvas, 0, canvas.width(), ui::kColumnTitleBaseline, title(language), "",
-                      ui::TitleIcon::kStation);
+                      &ui::kStationIcon);
 }
 
 void DeparturesColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {

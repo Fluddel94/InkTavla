@@ -12,34 +12,15 @@ enum class Language { kGerman, kEnglish };
 Language languageFromCode(std::string_view code);
 
 enum class Text {
-  kNow,           // departure in this minute
   kMinutesUnit,   // after a number of minutes: "4 min"
-  kNoDepartures,  // empty departure list
   kAsOf,          // age hint: "Stand 14:32"
   kNoConnection,  // a widget has never received data
   kNoConnectionDetail,
-  kNoData,          // a widget's data could not be read
-  kLoading,         // a widget waiting for its first data
-  kNotSetUp,        // a column or widget without the settings it needs
-  kNotAvailable,    // a widget that does not exist (yet)
-  kStationMissing,  // MVG widget without a station
-  kTitleDepartures,
-  kTitleWeather,
-  kTitleCalendar,
-  kLocationMissing,         // weather widget without coordinates
-  kToday,                   // agenda: "Heute"
-  kTomorrow,                // agenda: "Morgen"
-  kAllDay,                  // after an all-day event: "ganztägig"
-  kNoEvents,                // a day without events
-  kRunning,                 // an event that has started: "läuft"
-  kUntil,                   // end of a multi-day event: "bis Fr"
-  kIn,                      // countdown: "in 48 min"
-  kHoursUnit,               // after a number of hours: "in 2 h"
-  kWeekShort,               // week number in the column title: "KW 43"
-  kCalendarAddressMissing,  // calendar widget without an iCal address
-  kCalendarCheckAddress,    // the server rejected the iCal address or sent no iCal file
-  kCalendarUnreachable,     // the calendar server could not be reached
-  kDoesNotFit,              // a widget in a column of a size it is not made for
+  kNoData,        // a widget's data could not be read
+  kLoading,       // a widget waiting for its first data
+  kNotSetUp,      // a column or widget without the settings it needs
+  kNotAvailable,  // a widget that does not exist (yet)
+  kDoesNotFit,    // a widget in a column of a size it is not made for
   // Settings page open (band instead of the sentence).
   kSettingsOpen,     // "Die Einstellungsseite ist offen."
   kSettingsBrowser,  // before the address: "Im Browser:"
@@ -63,23 +44,6 @@ enum class Text {
   kWifiCheckPassword,      // footer: check the password, set up again over USB
   kSetUpOnSettingsPage,    // column without settings: where to set it up
   kCheckOnSettingsPage,    // column with a wrong setting: where to check it
-  // Drive time widget (widgets/route, 2026-12-04).
-  kRouteTitleDefault,   // column title without an own name: "Arbeit"
-  kRouteAlternatives,   // heading of the other routes: "Alternativen"
-  kRouteJam,            // jam within the travel time: "Stau:" (+ " 6min")
-  kRouteArrival,        // before the arrival time: "an"
-  kRouteNoTraffic,      // outside the window, travel time with free roads: "ohne Verkehr"
-  kRouteNextUpdate,     // outside the window: "Nächste Abfrage"
-  kRouteWindow,         // heading outside the window: "Zeitfenster"
-  kRouteKeyMissing,     // no TomTom key
-  kRouteCheckKey,       // key rejected
-  kRouteQuota,          // TomTom requests used up
-  kRoutePlacesMissing,  // start or goal missing
-  kRouteNoRoute,        // TomTom found no route
-  kSideEast,            // side of a route: "Ost"
-  kSideNorth,
-  kSideWest,
-  kSideSouth,
 };
 
 const char* text(Language language, Text id);
@@ -94,9 +58,5 @@ const char* weekdayShort(Language language, int weekday);
 
 // Long date for the header: "Dienstag, 20. Oktober" / "Tuesday, 20 October".
 std::string longDate(Language language, int weekday, int day, int month);
-
-// Hint below a list of events that did not all fit: "+ 2 weitere Termine" /
-// "+ 2 more events" (singular for 1).
-std::string moreEvents(Language language, int count);
 
 }  // namespace ui

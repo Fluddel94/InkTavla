@@ -8,7 +8,9 @@
 #include <ArduinoJson.h>
 
 #include <cstdint>
+#include <memory>
 
+#include "ui/layout.h"
 #include "widgets/route/config.h"
 #include "widgets/route/trip.h"
 #include "widgets/widget.h"
@@ -90,5 +92,12 @@ class RouteSource : public DataSource {
   Trip trip_;
   FetchError error_ = FetchError::kNone;
 };
+
+// For the list of widgets (generated_widgets.cpp, from widget.json): reads
+// the widget's section of the configuration (reporting problems) and makes
+// the source, nullptr without an API; makes a view of that source.
+std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
+                                         core::ConfigIssues& issues);
+std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step);
 
 }  // namespace widgets::route

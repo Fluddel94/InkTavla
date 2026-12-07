@@ -200,7 +200,7 @@ void test_briefing_symbols() {
   caption(c, 447, 364, "ganztägig");
   ui::drawIcon(c, 500, 329, ui::kStationIcon);
   caption(c, 508, 364, "Haltestelle");
-  ui::drawColumnTitle(c, 560, 600, 344, "", "", ui::TitleIcon::kArrow);
+  ui::drawTitleArrow(c, 560, 344);
   caption(c, 566, 364, "Richtung");
   ui::drawWarningSign(c, 620, 345, 15);
   ui::drawWarningSign(c, 646, 345, 18);
@@ -290,10 +290,11 @@ void test_briefing_parts() {
     ui::drawText(c, ui::fonts::kRobotoCondensedMedium17, 52, 254 + 20 * static_cast<int>(i),
                  text[i]);
   }
-  ui::drawColumnTitle(c, 28, 292, 322, "In die Stadt", "", ui::TitleIcon::kArrow);
-  ui::drawColumnTitle(c, 28, 292, 352, "Pasing", "Bahnhof", ui::TitleIcon::kStation);
-  ui::drawColumnTitle(c, 28, 292, 382, "Pasing Marienpl.", "4 min zu Fuß", ui::TitleIcon::kStation);
-  ui::drawColumnTitle(c, 28, 292, 412, "Raus", "Stand 07:41", ui::TitleIcon::kArrow, true);
+  ui::drawColumnTitle(c, ui::drawTitleArrow(c, 28, 322), 292, 322, "In die Stadt");
+  ui::drawColumnTitle(c, 28, 292, 352, "Pasing", "Bahnhof", &ui::kStationIcon);
+  ui::drawColumnTitle(c, 28, 292, 382, "Pasing Marienpl.", "4 min zu Fuß", &ui::kStationIcon);
+  ui::drawColumnTitle(c, ui::drawTitleArrow(c, 28, 412), 292, 412, "Raus", "Stand 07:41", nullptr,
+                      true);
   ui::drawText(c, ui::fonts::kRobotoCondensedBold21, 262, 446, "07:47", ui::Color::kBlack,
                ui::Align::kRight);
   ui::drawText(c, ui::fonts::kRobotoCondensedBold15, 265, 446, "+8");

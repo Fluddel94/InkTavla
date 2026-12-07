@@ -12,6 +12,7 @@
 #include "ui/i18n.h"
 #include "ui/layout.h"
 #include "ui/text.h"
+#include "widgets/registry.h"
 
 namespace widgets::briefing {
 
@@ -37,10 +38,8 @@ std::string megabytes(uint32_t bytes) {
 std::string seconds(uint32_t ms) { return decimal((ms + 50) / 100) + " s"; }
 
 std::string sourceTitle(const std::string& name) {
-  if (name == "mvg") return ui::text(ui::Language::kEnglish, ui::Text::kTitleDepartures);
-  if (name == "weather") return ui::text(ui::Language::kEnglish, ui::Text::kTitleWeather);
-  if (name == "calendar") return ui::text(ui::Language::kEnglish, ui::Text::kTitleCalendar);
-  return name;
+  const WidgetType* type = findWidgetType(name);
+  return type == nullptr ? name : type->name(ui::Language::kEnglish);
 }
 
 const char* stateText(core::DataState state) {

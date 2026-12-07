@@ -8,6 +8,11 @@
 #include "core/url.h"
 #include "widgets/mvg/line_selection.h"
 
+#if defined(ARDUINO)
+#include "core/http.h"
+#include "widgets/mvg/api.h"
+#endif
+
 namespace widgets::mvg {
 
 namespace {
@@ -187,5 +192,64 @@ std::string LineCatalog::toJson() const {
   serializeJson(out, text);
   return text;
 }
+
+#if defined(ARDUINO)
+void addSettingsRoutes(std::vector<core::SettingsRoute>& routes) {
+  routes.push_back({"mvg/stations", [](const auto& args, std::string& json) {
+                      const std::string query = core::settingsArgument(args, "q");
+                      if (query.size() < 2 || query.size() > 64) {
+                        json = "[]";
+                        return true;
+                      }
+                      JsonDocument doc;
+                      if (!core::fetchJsonStream(locationsUrl(query), doc, locationsFilter())) {
+                        return false;
+                      }
+                      json = stationsJson(doc.as<JsonArrayConst>());
+                      return true;
+                    }});
+  routes.push_back({"mvg/lines", [](const auto& args, std::string& json) {
+                      const std::string station = core::settingsArgument(args, "station");
+                      if (!isValidStationId(station)) return false;
+                      LineCatalog catalog;
+                      JsonDocument doc;
+                      if (!core::fetchJsonStream(linesUrl(station), doc, linesFilter())) {
+                        return false;
+                      }
+                      catalog.addLines(doc.as<JsonArrayConst>());
+                      // Example destinations; a failed request only leaves
+                      // some out.
+                      for (int offset : kSampleOffsets) {
+                        doc.clear();
+                        if (core::fetchJsonStream(sampleDeparturesUrl(station, offset), doc,
+                                                  sampleDeparturesFilter())) {
+                          catalog.addDepartures(doc.as<JsonArrayConst>());
+                        }
+                      }
+                      json = catalog.toJson();
+                      return true;
+                    }});
+  // Station by its global ID (settings page, "Advanced"): its name, which
+  // also confirms that the MVG knows it.
+  routes.push_back({"mvg/station", [](const auto& args, std::string& json) {
+                      const std::string station = core::settingsArgument(args, "id");
+                      if (!isValidStationId(station)) return false;
+                      JsonDocument filter;
+                      filter["name"] = true;
+                      JsonDocument doc;
+                      if (!core::fetchJsonStream(stationNameUrl(station), doc, filter)) {
+                        return false;
+                      }
+                      const char* name = doc["name"];
+                      if (name == nullptr || *name == '\0') return false;
+                      JsonDocument out;
+                      out["id"] = station;
+                      out["name"] = name;
+                      json.clear();
+                      serializeJson(out, json);
+                      return true;
+                    }});
+}
+#endif
 
 }  // namespace widgets::mvg

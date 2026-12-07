@@ -1,0 +1,9 @@
+{
+  "id": "mvg",
+  "order": 10,
+  "name": {"de": "Abfahrten", "en": "Departures"},
+  "min_step": "M",
+  "band": true,
+  "api": true,
+  "settings_routes": true
+}

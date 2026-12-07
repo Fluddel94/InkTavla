@@ -22,9 +22,12 @@
 #include "hal/png_display.h"
 #include "widgets/app.h"
 #include "widgets/calendar/parser.h"
+#include "widgets/calendar/widget.h"
 #include "widgets/mvg/departures.h"
+#include "widgets/mvg/widget.h"
 #include "widgets/route/widget.h"
 #include "widgets/weather/forecast.h"
+#include "widgets/weather/widget.h"
 
 namespace {
 

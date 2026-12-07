@@ -4,6 +4,10 @@
 
 #include "core/url.h"
 
+#if defined(ARDUINO)
+#include "core/http.h"
+#endif
+
 namespace widgets::weather {
 
 namespace {
@@ -45,5 +49,25 @@ std::string placesJson(JsonObjectConst response) {
   serializeJson(out, text);
   return text;
 }
+
+#if defined(ARDUINO)
+void addSettingsRoutes(std::vector<core::SettingsRoute>& routes) {
+  routes.push_back(
+      {"weather/places", [](const auto& args, std::string& json) {
+         const std::string query = core::settingsArgument(args, "q");
+         if (query.size() < 2 || query.size() > 64) {
+           json = "[]";
+           return true;
+         }
+         JsonDocument doc;
+         if (!core::fetchJsonStream(placeSearchUrl(query, core::settingsArgument(args, "lang")),
+                                    doc, placeSearchFilter())) {
+           return false;
+         }
+         json = placesJson(doc.as<JsonObjectConst>());
+         return true;
+       }});
+}
+#endif
 
 }  // namespace widgets::weather

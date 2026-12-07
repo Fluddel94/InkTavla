@@ -74,16 +74,20 @@ A widget consists of two parts (`widgets/widget.h`):
 - a **view** draws one area of the screen from the data of one or more
   sources.
 
-All widgets are listed in `widgets/registry.cpp` with their ID, the
-smallest column width their view is made for, whether they have something
-for the band and how their source and view are created.
+Each widget describes itself in `widget.json` in its folder: its ID, its
+name, the smallest column width its view is made for, whether it has
+something for the band and its secret, if any (the fields are explained at
+the top of `tools/gen_widgets.py`). The script makes the list of widgets
+from these files (`widgets/generated_widgets.*`, in the repository, checked
+by the tool tests); PlatformIO runs it before every build. The folder also
+has the widget's texts (`texts.*`) and its `createSource()` and
+`createView()`.
 The screen follows the "Briefing" design: a band with the date, the time, a
 sentence and the weather at the top and three or two columns below. The
 columns only come in three widths (steps S 214, M 280 and L 367 px). A
 widget placed in a column that is too narrow for it is reported and the
 column shows "Passt hier nicht" instead of a clipped view. Adding a widget means adding
-its folder and one entry in `registry.cpp` (plus its API object in
-`Services` and `deviceServices()` in the same file).
+its folder; the settings page still needs its entries in `web/`.
 
 ### Screen
 

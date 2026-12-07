@@ -69,6 +69,13 @@ struct SettingsRoute {
   bool post = false;
 };
 
+// A parameter of a request to a SettingsRoute, "" if it is missing.
+inline std::string settingsArgument(const std::map<std::string, std::string>& args,
+                                    const char* name) {
+  const auto it = args.find(name);
+  return it == args.end() ? "" : it->second;
+}
+
 struct SettingsServerOptions {
   const uint8_t* page_gz = nullptr;  // the page, gzip-compressed
   size_t page_gz_size = 0;

@@ -15,6 +15,10 @@
 #include <string>
 #include <vector>
 
+#if defined(ARDUINO)
+#include "core/settings_server.h"
+#endif
+
 namespace widgets::mvg {
 
 // https://www.mvg.de/api/bgw-pt/v3/locations?query=<urlencoded>
@@ -72,5 +76,11 @@ class LineCatalog {
 
   std::vector<Line> lines_;
 };
+
+#if defined(ARDUINO)
+// The requests of the settings page for this widget (help when setting it
+// up); collected by widgets::settingsRoutes().
+void addSettingsRoutes(std::vector<core::SettingsRoute>& routes);
+#endif
 
 }  // namespace widgets::mvg

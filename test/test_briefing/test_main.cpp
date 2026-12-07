@@ -32,6 +32,7 @@
 #include "widgets/calendar/agenda.h"
 #include "widgets/calendar/column_view.h"
 #include "widgets/calendar/parser.h"
+#include "widgets/calendar/texts.h"
 #include "widgets/calendar/widget.h"
 #include "widgets/mvg/column_view.h"
 #include "widgets/mvg/config.h"
@@ -1028,8 +1029,10 @@ void test_calendar_more_hint() {
   TEST_ASSERT_GREATER_THAN(0, blackRows(without, 37 + 7 * 27, 37 + 8 * 27));
   TEST_ASSERT_EQUAL_INT(0, blackRows(with, 37 + 7 * 27, 37 + 7 * 27 + 4));
   TEST_ASSERT_GREATER_THAN(0, blackRows(with, 37 + 7 * 27 + 4, 37 + 7 * 27 + 20));
-  TEST_ASSERT_EQUAL_STRING("+ 2 weitere Termine", ui::moreEvents(ui::Language::kGerman, 2).c_str());
-  TEST_ASSERT_EQUAL_STRING("+ 1 more event", ui::moreEvents(ui::Language::kEnglish, 1).c_str());
+  TEST_ASSERT_EQUAL_STRING("+ 2 weitere Termine",
+                           widgets::calendar::moreEvents(ui::Language::kGerman, 2).c_str());
+  TEST_ASSERT_EQUAL_STRING("+ 1 more event",
+                           widgets::calendar::moreEvents(ui::Language::kEnglish, 1).c_str());
 }
 
 std::vector<widgets::mvg::Section> pasing(bool sections) {

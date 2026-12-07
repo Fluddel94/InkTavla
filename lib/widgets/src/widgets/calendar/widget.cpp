@@ -7,7 +7,9 @@
 #include "ui/fonts.h"
 #include "ui/text.h"
 #include "widgets/briefing/sentence.h"
+#include "widgets/calendar/column_view.h"
 #include "widgets/calendar/datetime.h"
+#include "widgets/calendar/texts.h"
 #include "widgets/calendar/timezone.h"
 
 namespace widgets::calendar {
@@ -153,7 +155,7 @@ CalendarSource::CalendarSource(Source& api, Config config)
     : api_(api), config_(std::move(config)) {}
 
 SetupMessage CalendarSource::setupMessage(ui::Language language) const {
-  return {ui::text(language, ui::Text::kCalendarAddressMissing),
+  return {label(language, Label::kAddressMissing),
           ui::text(language, ui::Text::kSetUpOnSettingsPage)};
 }
 
@@ -173,11 +175,11 @@ FetchError errorForStatus(int status) {
 Problem CalendarSource::problem(ui::Language language) const {
   switch (error_) {
     case FetchError::kAddress:
-      return {ui::text(language, ui::Text::kCalendarCheckAddress),
+      return {label(language, Label::kCheckAddress),
               ui::text(language, ui::Text::kCheckOnSettingsPage), true};
     case FetchError::kNetwork:
     case FetchError::kTimeout:
-      return {ui::text(language, ui::Text::kCalendarUnreachable), "", false};
+      return {label(language, Label::kUnreachable), "", false};
     case FetchError::kNone:
       break;
   }
@@ -218,6 +220,17 @@ bool CalendarSource::fetch(int64_t wall_s) {
   }
   limit_reached_ = reached;
   return true;
+}
+
+std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
+                                         core::ConfigIssues& issues) {
+  Config config = parseConfig(section, issues);
+  if (api == nullptr) return nullptr;
+  return std::make_unique<CalendarSource>(*api, std::move(config));
+}
+
+std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step) {
+  return std::make_unique<AgendaColumnView>(static_cast<const CalendarSource&>(source), step);
 }
 
 }  // namespace widgets::calendar

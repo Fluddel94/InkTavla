@@ -34,6 +34,9 @@ class ApiSource : public Source {
   bool fetchDepartures(const Config& config, JsonDocument& doc) override;
   bool fetchStationName(const std::string& station, std::string& name) override;
 };
+
+// The API of the device, made once.
+Source* deviceSource();
 #endif
 
 }  // namespace widgets::mvg

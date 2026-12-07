@@ -125,22 +125,18 @@ const Font& columnNoteFont() { return fonts::kRobotoCondensedMedium15; }
 
 }  // namespace
 
+int drawTitleArrow(Canvas& canvas, int x, int baseline) {
+  const int centre = baseline - 5;
+  canvas.fillRect(x, centre - 1, 8, 2, Color::kBlack);
+  canvas.fillTriangle(x + 6, centre - 5, x + 12, centre, x + 6, centre + 4, Color::kBlack);
+  return x + 18;
+}
+
 int drawColumnTitle(Canvas& canvas, int x0, int x1, int baseline, std::string_view title,
-                    std::string_view note, TitleIcon icon, bool alert) {
+                    std::string_view note, const Icon* icon, bool alert) {
   int x = x0;
-  if (icon == TitleIcon::kArrow) {
-    const int centre = baseline - 5;
-    canvas.fillRect(x, centre - 1, 8, 2, Color::kBlack);
-    canvas.fillTriangle(x + 6, centre - 5, x + 12, centre, x + 6, centre + 4, Color::kBlack);
-    x += 18;
-  } else if (icon == TitleIcon::kPin) {
-    drawIcon(canvas, x, baseline - 15, kPinIcon);
-    x += 22;
-  } else if (icon == TitleIcon::kStation) {
-    drawIcon(canvas, x, baseline - 15, kStationIcon);
-    x += 22;
-  } else if (icon == TitleIcon::kCar) {
-    drawIcon(canvas, x, baseline - 15, kCarIcon);
+  if (icon != nullptr) {
+    drawIcon(canvas, x, baseline - 15, *icon);
     x += 22;
   }
   std::string text = toUpper(title);

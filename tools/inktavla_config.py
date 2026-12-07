@@ -33,28 +33,28 @@ described in lib/core/src/core/config_command.h.
 import argparse
 import getpass
 import json
+import os
 import re
 import sys
 import time
 import zlib
+
+from gen_widgets import load as load_widgets
 
 PREFIX = b"INKTAVLA "
 MAX_BYTES = 16384
 MAX_SECRET_BYTES = 1024
 TIMEOUT_S = 10.0
 
-# The secrets of the widgets, by their name on the device (as in
-# widgets::widgetSecrets() of the firmware): what is asked for, and the help
-# shown before. The command is the name with "-". Also used by mock_device.py.
-SECRETS = {
-    "calendar_url": ("address", (
-        "Private iCal address of the calendar (input is hidden).",
-        "Google Calendar: the calendar's 'Settings and sharing' -> 'Integrate calendar'",
-        "-> 'Secret address in iCal format'.")),
-    "tomtom_key": ("key", (
-        "Your own TomTom API key (input is hidden).",
-        "my.tomtom.com -> Keys -> API & SDK Keys -> Create Key; tick only Routing API and Search API.")),
-}
+# The secrets of the widgets, from their widget.json (as in
+# widgets::widgetSecrets() of the firmware): name on the device -> what is
+# asked for and the help shown before. The command is the name with "-".
+# Also used by mock_device.py.
+SECRETS = {w["secret"]["name"]: (w["secret"]["noun"], tuple(w["secret"]["help"]))
+           for w in load_widgets(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+           if "secret" in w}
+if not SECRETS:
+    raise SystemExit("inktavla_config.py: no widget.json found; run it from the repository")
 
 
 def open_port(port, baud):

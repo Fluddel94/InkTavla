@@ -27,6 +27,11 @@ std::string forecastUrl(const Config& config) {
 bool ApiSource::fetchForecast(const Config& config, JsonDocument& doc) {
   return core::fetchJsonStream(forecastUrl(config), doc, forecastFilter());
 }
+
+Source* deviceSource() {
+  static ApiSource api;
+  return &api;
+}
 #endif
 
 }  // namespace widgets::weather

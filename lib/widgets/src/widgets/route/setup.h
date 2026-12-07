@@ -3,7 +3,7 @@
 // Setup help of the drive time widget on the settings page (R3,
 // 2026-12-05): the place search, "Schlüssel testen" and "Route testen"
 // (POST /api/route/places, /api/route/keytest, /api/route/test, see
-// widgets/registry.cpp). The TomTom key is a secret: it is part of the
+// addSettingsRoutes() in route/setup.cpp). The TomTom key is a secret: it is part of the
 // request URLs (TomTom knows no key header for these APIs), never part of a
 // reply and never logged. Answers of TomTom are not stored (terms, clause
 // 11.4): a test result goes to the page and is dropped.
@@ -11,11 +11,16 @@
 #include <ArduinoJson.h>
 
 #include <string>
+#include <vector>
 
 #include "ui/i18n.h"
 #include "widgets/route/config.h"
 #include "widgets/route/trip.h"
 #include "widgets/route/widget.h"
+
+#if defined(ARDUINO)
+#include "core/settings_server.h"
+#endif
 
 namespace widgets::route {
 
@@ -72,5 +77,11 @@ const char* fetchErrorName(FetchError error);
 std::string tripJson(const Trip& trip, ui::Language language);
 
 std::string errorJson(const char* error);
+
+#if defined(ARDUINO)
+// The requests of the settings page for this widget (help when setting it
+// up); collected by widgets::settingsRoutes().
+void addSettingsRoutes(std::vector<core::SettingsRoute>& routes);
+#endif
 
 }  // namespace widgets::route

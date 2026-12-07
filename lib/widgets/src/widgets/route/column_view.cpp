@@ -8,7 +8,9 @@
 #include "core/time.h"
 #include "ui/elements.h"
 #include "ui/fonts.h"
+#include "ui/icons.h"
 #include "ui/text.h"
+#include "widgets/route/texts.h"
 
 namespace widgets::route {
 
@@ -269,10 +271,10 @@ int badge(ui::Canvas& canvas, int baseline, const std::string& text) {
   return w;
 }
 
-void heading(ui::Canvas& canvas, int width, ui::Text text, ui::Language language) {
+void heading(ui::Canvas& canvas, int width, Label text, ui::Language language) {
   canvas.dottedHLine(0, kRuleY, width, 2);
   ui::drawTrackedText(canvas, f::kRobotoCondensedBold15, 0, kHeadingBaseline,
-                      ui::toUpper(ui::text(language, text)), 16);
+                      ui::toUpper(label(language, text)), 16);
 }
 
 void alternativeRows(ui::Canvas& canvas, const Trip& trip, int width, ui::Language language) {
@@ -303,7 +305,7 @@ std::string nextUpdate(const core::TimeWindow& window, int64_t now_s, ui::Langua
   const int64_t next = core::nextInWindow(window, now_s);
   core::LocalTime now, at;
   if (!core::toLocalTime(now_s, now) || !core::toLocalTime(next, at)) return "";
-  std::string text = ui::text(language, ui::Text::kRouteNextUpdate);
+  std::string text = label(language, Label::kNextUpdate);
   text += " ";
   if (now.day != at.day || next - now_s >= 86400) {
     text += ui::weekdayShort(language, at.weekday);
@@ -352,17 +354,17 @@ std::vector<PointF> linePart(const std::vector<MapPoint>& line, float from_m, fl
 }
 
 std::string routeName(const Route& route, ui::Language language) {
-  static constexpr ui::Text kSides[] = {ui::Text::kSideEast, ui::Text::kSideNorth,
-                                        ui::Text::kSideWest, ui::Text::kSideSouth};
+  static constexpr Label kSides[] = {Label::kSideEast, Label::kSideNorth, Label::kSideWest,
+                                     Label::kSideSouth};
   const std::string side =
-      route.side == Side::kNone ? "" : ui::text(language, kSides[static_cast<int>(route.side)]);
+      route.side == Side::kNone ? "" : label(language, kSides[static_cast<int>(route.side)]);
   if (route.road.empty()) return side;
   if (route.with_side && !side.empty()) return route.road + " " + side;
   return route.road;
 }
 
 std::string jamText(int delay_s, ui::Language language) {
-  return std::string(ui::text(language, ui::Text::kRouteJam)) + " " +
+  return std::string(label(language, Label::kJam)) + " " +
          std::to_string(std::min(kMaxMinutes, minutes(delay_s))) + "min";
 }
 
@@ -371,12 +373,12 @@ DriveTimeColumnView::DriveTimeColumnView(const RouteSource& source, ui::SizeStep
 
 std::string DriveTimeColumnView::title(ui::Language language) const {
   const std::string& own = source_.config().title;
-  return own.empty() ? ui::text(language, ui::Text::kRouteTitleDefault) : own;
+  return own.empty() ? label(language, Label::kTitleDefault) : own;
 }
 
 void DriveTimeColumnView::drawTitle(ui::Canvas& canvas, ui::Language language) {
   ui::drawColumnTitle(canvas, 0, canvas.width(), ui::kColumnTitleBaseline, title(language), "",
-                      ui::TitleIcon::kCar);
+                      &ui::kCarIcon);
 }
 
 void DriveTimeColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
@@ -384,7 +386,7 @@ void DriveTimeColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
   const int width = canvas.width();
   // The age badge replaces the credit while the data is old.
   ui::drawColumnTitle(canvas, 0, width, ui::kColumnTitleBaseline, title(language),
-                      context.note.empty() ? kAttribution : context.note, ui::TitleIcon::kCar,
+                      context.note.empty() ? kAttribution : context.note, &ui::kCarIcon,
                       context.note_alert);
   const Trip& trip = source_.trip();
   if (trip.routes.empty()) return;
@@ -409,14 +411,14 @@ void DriveTimeColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
     }
     text_right =
         std::max(text_right, ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, arrival,
-                                          std::string(ui::text(language, ui::Text::kRouteArrival)) +
-                                              " " + clock(trip.fetched_s + main.travel_s)));
+                                          std::string(label(language, Label::kArrival)) + " " +
+                                              clock(trip.fetched_s + main.travel_s)));
   } else {
     text_right =
         std::max(text_right, bigTime(canvas, kTimeBaseline, minutes(main.no_traffic_s), language));
     text_right = std::max(
         text_right, ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, kArrivalNoJamBaseline,
-                                 ui::text(language, ui::Text::kRouteNoTraffic)));
+                                 label(language, Label::kNoTraffic)));
   }
 
   const bool bottom = !live || trip.routes.size() > 1;
@@ -426,10 +428,10 @@ void DriveTimeColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
           map_bottom - kMapTop);
 
   if (live && trip.routes.size() > 1) {
-    heading(canvas, width, ui::Text::kRouteAlternatives, language);
+    heading(canvas, width, Label::kAlternatives, language);
     alternativeRows(canvas, trip, width, language);
   } else if (!live) {
-    heading(canvas, width, ui::Text::kRouteWindow, language);
+    heading(canvas, width, Label::kWindow, language);
     ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, kRowBaseline,
                  nextUpdate(source_.config().window, context.now_s, language));
   }

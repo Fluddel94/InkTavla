@@ -58,6 +58,11 @@ bool ApiSource::fetchStationName(const std::string& station, std::string& name) 
   name = value;
   return true;
 }
+
+Source* deviceSource() {
+  static ApiSource api;
+  return &api;
+}
 #endif
 
 }  // namespace widgets::mvg

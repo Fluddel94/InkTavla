@@ -1,0 +1,10 @@
+{
+  "id": "weather",
+  "order": 20,
+  "name": {"de": "Wetter", "en": "Weather"},
+  "min_step": "S",
+  "band": true,
+  "band_alone": true,
+  "api": true,
+  "settings_routes": true
+}

@@ -6,9 +6,11 @@
 
 #include <ArduinoJson.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "ui/layout.h"
 #include "widgets/weather/config.h"
 #include "widgets/weather/forecast.h"
 #include "widgets/widget.h"
@@ -53,5 +55,12 @@ class WeatherSource : public DataSource {
   Source& api_;
   Forecast forecast_;
 };
+
+// For the list of widgets (generated_widgets.cpp, from widget.json): reads
+// the widget's section of the configuration (reporting problems) and makes
+// the source, nullptr without an API; makes a view of that source.
+std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
+                                         core::ConfigIssues& issues);
+std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step);
 
 }  // namespace widgets::weather

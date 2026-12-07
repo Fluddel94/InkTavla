@@ -75,6 +75,13 @@ bool UrlSource::fetchCalendar(Parser& parser) {
   return fetchUrl(url_, parser, error_, kTestTimeoutMs);
 }
 
+Source* deviceSource() {
+  static ApiSource api;
+  static const bool begun = (api.begin(), true);
+  (void)begun;
+  return &api;
+}
+
 }  // namespace widgets::calendar
 
 #endif

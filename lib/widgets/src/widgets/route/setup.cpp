@@ -8,6 +8,16 @@
 #include "core/url.h"
 #include "widgets/route/column_view.h"
 
+#if defined(ARDUINO)
+#include <ctime>
+
+#include "core/http.h"
+#include "core/psram.h"
+#include "core/secrets.h"
+#include "core/syslog.h"
+#include "widgets/route/api.h"
+#endif
+
 namespace widgets::route {
 
 namespace {
@@ -213,5 +223,124 @@ std::string errorJson(const char* error) {
   serializeJson(out, text);
   return text;
 }
+
+#if defined(ARDUINO)
+namespace {
+
+// The TomTom key typed in on the page (not saved yet), else the saved one.
+// Never sent back and never logged.
+bool tomtomKey(const std::map<std::string, std::string>& args, std::string& key) {
+  key = core::settingsArgument(args, "key");
+  if (key.empty()) {
+    core::NvsSecretStore secrets;
+    secrets.read(kSecret.name, key);
+  }
+  std::string reason;
+  return !key.empty() && core::checkSecret(kSecret.name, key, reason);
+}
+
+}  // namespace
+
+void addSettingsRoutes(std::vector<core::SettingsRoute>& routes) {
+  // TomTom (drive time, R3): POST, since the key may be in the request.
+  routes.push_back({"route/places",
+                    [](const auto& args, std::string& json) {
+                      const std::string query = core::settingsArgument(args, "q");
+                      if (query.size() < 2 || query.size() > 64) {
+                        json = "[]";
+                        return true;
+                      }
+                      std::string key;
+                      if (!tomtomKey(args, key)) {
+                        json = errorJson("no_key");
+                        return true;
+                      }
+                      Place near;
+                      parsePlace(core::settingsArgument(args, "near_lat"),
+                                 core::settingsArgument(args, "near_lon"), near);
+                      JsonDocument doc;
+                      core::HttpResult result;
+                      if (!core::fetchJsonStream(
+                              searchUrl(query, key, core::settingsArgument(args, "lang"), near),
+                              doc, searchFilter(), &result)) {
+                        const FetchError error = errorForStatus(result.status);
+                        if (error == FetchError::kNetwork) return false;
+                        json = errorJson(fetchErrorName(error));
+                        return true;
+                      }
+                      json = placesJson(doc.as<JsonObjectConst>());
+                      return true;
+                    },
+                    true});
+  // "Schlüssel testen": one search and one short route.
+  routes.push_back({"route/keytest",
+                    [](const auto& args, std::string& json) {
+                      std::string key;
+                      if (!tomtomKey(args, key)) {
+                        json = errorJson("no_key");
+                        return true;
+                      }
+                      JsonDocument filter;
+                      filter["routes"][0]["summary"]["lengthInMeters"] = true;
+                      JsonDocument doc;
+                      core::HttpResult result;
+                      bool ok = core::fetchJsonStream(keyTestRouteUrl(key), doc, filter, &result) &&
+                                doc["routes"][0]["summary"]["lengthInMeters"].is<int>();
+                      const char* routing = keyTestPart(result.status, ok);
+                      filter.clear();
+                      filter["results"][0]["type"] = true;
+                      doc.clear();
+                      result = core::HttpResult{};
+                      ok = core::fetchJsonStream(keyTestSearchUrl(key), doc, filter, &result);
+                      const char* search = keyTestPart(result.status, ok);
+                      core::logInfo("route", "key test: routing %s, search %s", routing, search);
+                      json = keyTestJson(routing, search);
+                      return true;
+                    },
+                    true});
+  // "Route testen": one request with the places of the form (not saved);
+  // the result goes to the page only (TomTom terms, clause 11.4).
+  routes.push_back(
+      {"route/test",
+       [](const auto& args, std::string& json) {
+         Config config;
+         if (!parsePlace(core::settingsArgument(args, "from_lat"),
+                         core::settingsArgument(args, "from_lon"), config.from) ||
+             !parsePlace(core::settingsArgument(args, "to_lat"),
+                         core::settingsArgument(args, "to_lon"), config.to)) {
+           json = errorJson("no_places");
+           return true;
+         }
+         const std::string alternatives = core::settingsArgument(args, "alternatives");
+         config.alternatives = alternatives == "0" ? 0 : alternatives == "1" ? 1 : 2;
+         std::string key;
+         if (!tomtomKey(args, key)) {
+           json = errorJson("no_key");
+           return true;
+         }
+         JsonDocument doc(core::jsonAllocator());
+         core::HttpResult result;
+         Trip trip;
+         const int64_t now = static_cast<int64_t>(time(nullptr));
+         if (!core::fetchJsonStream(routeUrl(config, key), doc, responseFilter(), &result)) {
+           const FetchError error = errorForStatus(result.status);
+           core::logWarning("route", "route test failed: %s", fetchErrorName(error));
+           json = errorJson(fetchErrorName(error));
+           return true;
+         }
+         if (!buildTrip(doc.as<JsonObjectConst>(), config.alternatives, Trip{}, now, trip)) {
+           core::logWarning("route", "route test failed: places");
+           json = errorJson("places");
+           return true;
+         }
+         doc.clear();
+         core::logInfo("route", "route test: works, %u routes",
+                       static_cast<unsigned>(trip.routes.size()));
+         json = tripJson(trip, ui::languageFromCode(core::settingsArgument(args, "lang")));
+         return true;
+       },
+       true});
+}
+#endif
 
 }  // namespace widgets::route

@@ -53,6 +53,12 @@ bool ApiSource::fetchRoutes(const Config& config, JsonDocument& doc) {
   return ok;
 }
 
+Source* deviceSource() {
+  static ApiSource api;
+  static const bool begun = (api.begin(), true);
+  (void)begun;
+  return &api;
+}
 #endif
 
 }  // namespace widgets::route

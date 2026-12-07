@@ -7,6 +7,11 @@
 #include <ArduinoJson.h>
 
 #include <string>
+#include <vector>
+
+#if defined(ARDUINO)
+#include "core/settings_server.h"
+#endif
 
 namespace widgets::weather {
 
@@ -20,5 +25,11 @@ JsonDocument placeSearchFilter();
 // "Bayern, Landkreis Miesbach", "country": "Deutschland", "lat": 47.8766,
 // "lon": 11.7018}]; coordinates with 4 decimals.
 std::string placesJson(JsonObjectConst response);
+
+#if defined(ARDUINO)
+// The requests of the settings page for this widget (help when setting it
+// up); collected by widgets::settingsRoutes().
+void addSettingsRoutes(std::vector<core::SettingsRoute>& routes);
+#endif
 
 }  // namespace widgets::weather

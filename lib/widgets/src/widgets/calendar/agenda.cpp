@@ -6,6 +6,7 @@
 
 #include "core/time.h"
 #include "ui/emoji.h"
+#include "widgets/calendar/texts.h"
 #include "widgets/calendar/timezone.h"
 
 namespace widgets::calendar {
@@ -66,7 +67,7 @@ std::string clockText(int64_t utc) {
 
 // "bis Fr" for a last day within the week, "bis 3.11." after that.
 std::string untilDay(int64_t last_day, int64_t day, ui::Language language) {
-  std::string out = ui::text(language, ui::Text::kUntil);
+  std::string out = label(language, Label::kUntil);
   out += ' ';
   if (last_day - day < 7) {
     out += ui::weekdayShort(language, weekdayFromDays(last_day));
@@ -80,12 +81,12 @@ std::string untilDay(int64_t last_day, int64_t day, ui::Language language) {
 
 std::string countdown(int64_t now_s, int64_t start, ui::Language language) {
   const int64_t minutes = core::minutesUntil(now_s, start);
-  std::string out = ui::text(language, ui::Text::kIn);
+  std::string out = label(language, Label::kIn);
   out += ' ';
   if (minutes < kCountdownMinutes) {
     out += std::to_string(minutes) + " " + ui::text(language, ui::Text::kMinutesUnit);
   } else {
-    out += std::to_string((minutes + 30) / 60) + " " + ui::text(language, ui::Text::kHoursUnit);
+    out += std::to_string((minutes + 30) / 60) + " " + label(language, Label::kHoursUnit);
   }
   return out;
 }
@@ -194,16 +195,16 @@ std::vector<AgendaDay> buildAgenda(const Occurrences& occurrences, int64_t now_s
       if (o.all_day) {
         entry.kind = Entry::Kind::kAllDay;
         entry.continues = o.first_day < d;
-        entry.suffix = o.last_day > d ? untilDay(o.last_day, d, language)
-                                      : ui::text(language, ui::Text::kAllDay);
+        entry.suffix =
+            o.last_day > d ? untilDay(o.last_day, d, language) : label(language, Label::kAllDay);
         day.entries.push_back(std::move(entry));
       } else if (!timed_start) {
         // Continues from an earlier day: shown like an all-day event.
         entry.kind = Entry::Kind::kAllDay;
         entry.continues = true;
-        entry.suffix = o.last_day == d ? std::string(ui::text(language, ui::Text::kUntil)) + " " +
-                                             clockText(o.end)
-                                       : untilDay(o.last_day, d, language);
+        entry.suffix = o.last_day == d
+                           ? std::string(label(language, Label::kUntil)) + " " + clockText(o.end)
+                           : untilDay(o.last_day, d, language);
         day.entries.push_back(std::move(entry));
       } else {
         entry.kind = Entry::Kind::kTimed;
@@ -213,7 +214,7 @@ std::vector<AgendaDay> buildAgenda(const Occurrences& occurrences, int64_t now_s
         if (o.end > o.start && localDay(o.end - 1) == d) entry.end = clockText(o.end);
         if (d == today && !entry.past) {
           if (o.start <= now_s) {
-            entry.note = ui::text(language, ui::Text::kRunning);
+            entry.note = label(language, Label::kRunning);
           } else if (!next_found) {
             next_found = true;
             entry.next = true;
@@ -228,7 +229,7 @@ std::vector<AgendaDay> buildAgenda(const Occurrences& occurrences, int64_t now_s
       if (d > today + 1) continue;
       Entry none;
       none.kind = Entry::Kind::kNone;
-      none.title = ui::text(language, ui::Text::kNoEvents);
+      none.title = label(language, Label::kNoEvents);
       day.entries.push_back(std::move(none));
     }
     agenda.push_back(std::move(day));

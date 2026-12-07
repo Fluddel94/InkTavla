@@ -12,12 +12,9 @@
 #include <vector>
 
 #include "core/config.h"
+#include "widgets/generated_widgets.h"  // kSecret, from widget.json
 
 namespace widgets::calendar {
-
-// The private iCal address.
-inline constexpr core::SecretSpec kSecret = {
-    "calendar", "calendar_url", "calendar address", {"url", "ical", "ical_url", "address"}};
 
 // Limits of the settings.
 // Days of the agenda: today, today and tomorrow, three days or a week.

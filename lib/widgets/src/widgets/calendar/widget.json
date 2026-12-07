@@ -1,0 +1,20 @@
+{
+  "id": "calendar",
+  "order": 30,
+  "name": {"de": "Kalender", "en": "Calendar"},
+  "min_step": "S",
+  "band": true,
+  "api": true,
+  "settings_routes": true,
+  "secret": {
+    "name": "calendar_url",
+    "label": "calendar address",
+    "config_keys": ["url", "ical", "ical_url", "address"],
+    "noun": "address",
+    "help": [
+      "Private iCal address of the calendar (input is hidden).",
+      "Google Calendar: the calendar's 'Settings and sharing' -> 'Integrate calendar'",
+      "-> 'Secret address in iCal format'."
+    ]
+  }
+}

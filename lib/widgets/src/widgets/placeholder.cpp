@@ -1,5 +1,7 @@
 #include "widgets/placeholder.h"
 
+#include "widgets/registry.h"
+
 namespace widgets {
 
 PlaceholderView PlaceholderView::notAvailable(std::string id) {
@@ -11,10 +13,8 @@ PlaceholderView PlaceholderView::doesNotFit(std::string id) {
 }
 
 std::string PlaceholderView::title(ui::Language language) const {
-  if (id_ == "weather") return ui::text(language, ui::Text::kTitleWeather);
-  if (id_ == "calendar") return ui::text(language, ui::Text::kTitleCalendar);
-  if (id_ == "mvg") return ui::text(language, ui::Text::kTitleDepartures);
-  return id_;
+  const WidgetType* type = findWidgetType(id_);
+  return type == nullptr ? id_ : type->name(language);
 }
 
 void PlaceholderView::draw(ui::Canvas& canvas, const DrawContext& context) {

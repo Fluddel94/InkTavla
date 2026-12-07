@@ -6,8 +6,10 @@
 
 #include "core/psram.h"
 #include "core/time.h"
+#include "widgets/mvg/column_view.h"
 #include "widgets/mvg/departures.h"
 #include "widgets/mvg/sections.h"
+#include "widgets/mvg/texts.h"
 
 namespace widgets::mvg {
 
@@ -93,7 +95,7 @@ BandName MvgSource::bandName(ui::Language language) const {
 MvgSource::MvgSource(Config config, Source& api) : config_(std::move(config)), api_(api) {}
 
 SetupMessage MvgSource::setupMessage(ui::Language language) const {
-  return {ui::text(language, ui::Text::kStationMissing),
+  return {label(language, Label::kStationMissing),
           ui::text(language, ui::Text::kSetUpOnSettingsPage)};
 }
 
@@ -148,6 +150,17 @@ bool MvgSource::fetch(int64_t wall_s) {
     api_.fetchStationName(config_.station, station_name_);
   }
   return true;
+}
+
+std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
+                                         core::ConfigIssues& issues) {
+  Config config = parseConfig(section, issues);
+  if (api == nullptr) return nullptr;
+  return std::make_unique<MvgSource>(std::move(config), *api);
+}
+
+std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step) {
+  return std::make_unique<DeparturesColumnView>(static_cast<const MvgSource&>(source), step);
 }
 
 }  // namespace widgets::mvg
