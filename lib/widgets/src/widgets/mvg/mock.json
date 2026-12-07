@@ -1,0 +1,35 @@
+{
+  "config": {
+    "station": "de:09162:2",
+    "name": "Marienplatz",
+    "sections": [
+      {"name": "Zentrum", "lines": ["S1:R:S", "U6:H:U"]},
+      {"name": "Auswärts", "lines": ["S1:H:S", "S8:H:S"]}
+    ]
+  },
+  "answers": {
+    "mvg/stations": [
+      {"id": "de:09162:2", "name": "Marienplatz", "place": "München", "types": "SUB"},
+      {"id": "de:09162:6", "name": "Hauptbahnhof", "place": "München", "types": "SUTB"}
+    ],
+    "mvg/lines": [
+      {
+        "key": "S1",
+        "label": "S1",
+        "type": "S",
+        "H": ["Freising", "Flughafen"],
+        "R": ["Ostbahnhof", "Leuchtenbergring"]
+      },
+      {"key": "S8", "label": "S8", "type": "S", "H": ["Flughafen München"], "R": ["Herrsching"]},
+      {"key": "U3", "label": "U3", "type": "U", "H": ["Moosach"], "R": ["Fürstenried West"]},
+      {
+        "key": "U6",
+        "label": "U6",
+        "type": "U",
+        "H": ["Garching-Forschungszentrum"],
+        "R": ["Klinikum Großhadern"]
+      },
+      {"key": "N40", "label": "N40", "type": "B", "H": [], "R": []}
+    ]
+  }
+}

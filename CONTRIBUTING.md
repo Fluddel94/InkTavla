@@ -76,18 +76,25 @@ A widget consists of two parts (`widgets/widget.h`):
 
 Each widget describes itself in `widget.json` in its folder: its ID, its
 name, the smallest column width its view is made for, whether it has
-something for the band and its secret, if any (the fields are explained at
-the top of `tools/gen_widgets.py`). The script makes the list of widgets
-from these files (`widgets/generated_widgets.*`, in the repository, checked
-by the tool tests); PlatformIO runs it before every build. The folder also
-has the widget's texts (`texts.*`) and its `createSource()` and
-`createView()`.
+something for the band, its secret, if any, and its page of the settings
+page: cards of fields (text, number choices, switches, lists, the secret
+with a test, places with search), texts in German and English (the fields
+are explained at the top of `tools/gen_widgets.py`). The script makes the
+list of widgets and the widgets' part of the settings page from these files
+(`widgets/generated_widgets.*` and `web/widgets.js`, in the repository,
+checked by the tool tests); PlatformIO runs it before every build. What the
+fields cannot do (the line choice of the departures, "Route testen") the
+widget draws in `settings.js` in its folder. `test_widget_settings` checks
+the fields against the widget's configuration reader (`config.cpp`). The
+folder also has the widget's texts on the display (`texts.*`), its
+`createSource()` and `createView()` and, for `tools/mock_device.py`, example
+data (`mock.json`).
 The screen follows the "Briefing" design: a band with the date, the time, a
 sentence and the weather at the top and three or two columns below. The
 columns only come in three widths (steps S 214, M 280 and L 367 px). A
 widget placed in a column that is too narrow for it is reported and the
 column shows "Passt hier nicht" instead of a clipped view. Adding a widget means adding
-its folder; the settings page still needs its entries in `web/`.
+its folder.
 
 ### Screen
 
@@ -292,8 +299,8 @@ Pages for every release by `.github/workflows/pages.yml`.
 |---|---|
 | `tools/png_strip.py` | Removes metadata from PNG files and personal details from STL headers (`--check` only looks); runs on each commit with the [Git hook](#git-hook). |
 | `tools/inktavla_config.py` | Sends `config.json` and the calendar address over USB, reads the log ([docs/configuration.md](docs/configuration.md#over-the-usb-cable)). The commands are plain text lines on the serial line, next to Improv; see `lib/core/src/core/config_command.h` for the protocol. |
-| `tools/mock_device.py` | Serves the settings page with made-up data at `http://localhost:8080/?code=123456`, to try it without the display. |
-| `tools/embed_web.py` | Inlines and compresses the settings page (`web/`) into `src/generated/settings_page.h` before every build (not in the repository). |
+| `tools/mock_device.py` | Serves the settings page with made-up data at `http://localhost:8080/?code=123456`, to try it without the display (the widgets' data from their `mock.json`). |
+| `tools/embed_web.py` | Inlines and compresses the settings page (`web/`) into `src/generated/settings_page.h` before every build (not in the repository), without the comment lines of its scripts. |
 | `tools/build_installer.py` | Builds the web installer ([below](#firmware-files-and-the-web-installer)). |
 | `tools/full_image.py` | Writes `firmware-full.bin` after the build. |
 | `tools/frame_screen.py` | Draws `docs/images/screen-de.png` and `screen-en.png`, the pictures of the screen in the README, from the reference images `sim_briefing_morning.png` and `sim_briefing_morning_en.png`; run it when one of them changes (needs Pillow). |

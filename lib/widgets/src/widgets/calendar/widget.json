@@ -16,5 +16,194 @@
       "Google Calendar: the calendar's 'Settings and sharing' -> 'Integrate calendar'",
       "-> 'Secret address in iCal format'."
     ]
+  },
+  "settings": {
+    "icon": "cal",
+    "provider": "Google",
+    "band": {
+      "label": {
+        "de": "Nächsten Termin im Satz des Bands nennen",
+        "en": "Mention the next event in the band sentence"
+      }
+    },
+    "groups": [
+      {
+        "title": {"de": "Kalender-Adresse", "en": "Calendar address"},
+        "fields": [
+          {
+            "type": "secret",
+            "label": {"de": "Neue Adresse", "en": "New address"},
+            "placeholder": "https://calendar.google.com/calendar/ical/…",
+            "states": {
+              "set": {"de": "Adresse gesetzt", "en": "address set"},
+              "unset": {"de": "keine Adresse", "en": "no address"},
+              "removing": {"de": "wird beim Speichern entfernt", "en": "removed when saving"},
+              "replacing": {"de": "wird beim Speichern ersetzt", "en": "replaced when saving"}
+            },
+            "check": {
+              "pattern": "^(https|webcal)://",
+              "message": {
+                "de": "Die Adresse muss mit https:// oder webcal:// beginnen.",
+                "en": "The address must start with https:// or webcal://."
+              }
+            },
+            "hint": {
+              "de": "Private iCal-Adresse, z. B. aus Google Kalender („Privatadresse im iCal-Format“). Sie wird nie angezeigt und lässt sich nicht auslesen, nur ersetzen oder entfernen.",
+              "en": "Private iCal address, e.g. from Google Calendar (“Secret address in iCal format”). It is never shown and cannot be read back, only replaced or removed."
+            },
+            "test": {"de": "Adresse testen", "en": "Test address"},
+            "remove": {"de": "Adresse entfernen", "en": "Remove address"},
+            "required": true
+          }
+        ]
+      },
+      {
+        "title": {"de": "Anzeige", "en": "Display"},
+        "fields": [
+          {
+            "type": "choice",
+            "key": "days",
+            "label": {"de": "Zeitraum", "en": "Period"},
+            "default": 7,
+            "choices": [
+              [1, {"de": "Heute", "en": "Today"}],
+              [2, {"de": "Heute und morgen", "en": "Today and tomorrow"}],
+              [3, {"de": "Nächste 3 Tage", "en": "Next 3 days"}],
+              [7, {"de": "Nächste 7 Tage", "en": "Next 7 days"}]
+            ]
+          },
+          {
+            "type": "switch",
+            "key": "all_day",
+            "label": {
+              "de": "Ganztägige und mehrtägige Termine anzeigen",
+              "en": "Show all-day and multi-day events"
+            },
+            "default": true
+          },
+          {
+            "type": "switch",
+            "key": "past",
+            "label": {
+              "de": "Vergangene Termine von heute bis Mitternacht anzeigen",
+              "en": "Show past events of today until midnight"
+            },
+            "default": true
+          },
+          {
+            "type": "switch",
+            "key": "location",
+            "label": {
+              "de": "Ort unter dem Titel anzeigen (heute und am nächsten Tag)",
+              "en": "Show the place below the title (today and the next day)"
+            },
+            "default": false
+          },
+          {
+            "type": "switch",
+            "key": "more",
+            "label": {
+              "de": "„+ 2 weitere Termine“ anzeigen, wenn nicht alle Termine passen",
+              "en": "Show “+ 2 more events” if not all events fit"
+            },
+            "default": false
+          },
+          {
+            "type": "switch",
+            "key": "wrap",
+            "label": {"de": "Lange Titel in zwei Zeilen", "en": "Long titles in two lines"},
+            "default": true
+          },
+          {
+            "type": "hint",
+            "text": {
+              "de": "Ort und zweite Zeilen kommen nur dazu, wo Platz ist; dafür kann der nächste Tag entfallen.",
+              "en": "Places and second lines are only added where there is room; the next day may give way for them."
+            }
+          }
+        ]
+      },
+      {
+        "title": {"de": "Filter", "en": "Filter"},
+        "fields": [
+          {
+            "type": "list",
+            "key": "exclude",
+            "label": {
+              "de": "Termine ausblenden mit diesen Wörtern im Titel",
+              "en": "Hide events with these words in the title"
+            },
+            "max_items": 10,
+            "max_length": 32,
+            "too_many": {"de": "Höchstens {n} Wörter.", "en": "At most {n} words."},
+            "hint": {
+              "de": "Durch Komma getrennt, z. B. „Geburtstag, Müll“. Groß- und Kleinschreibung egal, ein Teil des Titels genügt.",
+              "en": "Separated by commas, e.g. “Birthday, Bins”. Upper and lower case do not matter, part of the title is enough."
+            }
+          }
+        ]
+      },
+      {
+        "title": {"de": "Abruf", "en": "Updates"},
+        "fields": [
+          {
+            "type": "choice",
+            "key": "refresh_minutes",
+            "label": {"de": "Kalender abrufen alle", "en": "Fetch the calendar every"},
+            "default": 15,
+            "unit": "minutes",
+            "choices": [5, 10, 15, 30, 60, 120, 180, 360],
+            "hint": {
+              "de": "Änderungen im Kalender erscheinen beim nächsten Abruf. Jeder Abruf lädt die ganze Kalenderdatei und hält die Anzeige einige Sekunden an.",
+              "en": "Changes in the calendar appear with the next fetch. Every fetch loads the whole calendar file and holds the display for a few seconds."
+            }
+          }
+        ]
+      }
+    ],
+    "sketch": {
+      "rank": 40,
+      "alone": {
+        "de": "Heute um 18:30: Kino mit Lena, danach um 21:00 Essen.",
+        "en": "Today at 18:30: cinema with Lena, then dinner at 21:00."
+      },
+      "pair": {"de": "18:30 Kino mit Lena.", "en": "18:30 cinema with Lena."},
+      "many": {"de": "18:30 Kino mit Lena.", "en": "18:30 cinema with Lena."}
+    },
+    "texts": {
+      "testOk": {
+        "de": "Die Adresse funktioniert: {n} Termine in den nächsten {days} Tagen.",
+        "en": "The address works: {n} events in the next {days} days."
+      },
+      "testOne": {
+        "de": "Die Adresse funktioniert: 1 Termin in den nächsten {days} Tagen.",
+        "en": "The address works: 1 event in the next {days} days."
+      },
+      "testNone": {
+        "de": "Die Adresse funktioniert, in den nächsten {days} Tagen stehen keine Termine.",
+        "en": "The address works; there are no events in the next {days} days."
+      },
+      "test_address": {
+        "de": "Der Kalender lehnt die Adresse ab. Kopiere die Privatadresse im iCal-Format neu.",
+        "en": "The calendar rejects the address. Copy the secret address in iCal format again."
+      },
+      "test_not_ical": {
+        "de": "Unter dieser Adresse liegt kein Kalender. Ist es die „Privatadresse im iCal-Format“?",
+        "en": "There is no calendar at this address. Is it the “secret address in iCal format”?"
+      },
+      "test_network": {
+        "de": "Der Kalender war nicht erreichbar. Versuche es gleich noch einmal.",
+        "en": "The calendar could not be reached. Try again in a moment."
+      },
+      "test_timeout": {
+        "de": "Der Abruf dauerte zu lange (über 30 s).",
+        "en": "The request took too long (over 30 s)."
+      },
+      "test_no_time": {
+        "de": "Das Display kennt die Uhrzeit noch nicht. Versuche es in einer Minute noch einmal.",
+        "en": "The display does not know the time yet. Try again in a minute."
+      },
+      "test_no_address": {"de": "Es ist keine Adresse gesetzt.", "en": "No address is set."}
+    }
   }
 }

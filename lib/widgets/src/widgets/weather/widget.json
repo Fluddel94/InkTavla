@@ -6,5 +6,49 @@
   "band": true,
   "band_alone": true,
   "api": true,
-  "settings_routes": true
+  "settings_routes": true,
+  "settings": {
+    "icon": "cloud",
+    "provider": "Open-Meteo",
+    "band": {
+      "label": {"de": "Wetter im Satz des Bands nennen", "en": "Mention the weather in the band sentence"},
+      "hint": {
+        "de": "Das Wetterbild rechts im Band bleibt. Steht das Wetter auf keinem Platz und ist der Haken aus, wird es nicht abgerufen, und das Band zeigt dort einen Platzhalter.",
+        "en": "The weather picture on the right of the band stays. If the weather is in no column and this box is off, it is not fetched and the band shows a placeholder there."
+      },
+      "hint_off": true
+    },
+    "groups": [
+      {
+        "title": {"de": "Ort", "en": "Place"},
+        "fields": [
+          {
+            "type": "place",
+            "name_key": "name",
+            "search": "api/weather/places",
+            "placeholder": {"de": "Name des Orts", "en": "Name of the place"},
+            "empty": {"de": "Noch kein Ort gewählt.", "en": "No place chosen yet."},
+            "required": true
+          },
+          {
+            "type": "text",
+            "key": "name",
+            "label": {"de": "Anzeigename", "en": "Display name"},
+            "max": 32
+          },
+          {"type": "advanced", "fields": [{"type": "coords"}]}
+        ]
+      }
+    ],
+    "foot": "Weather data by <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>",
+    "sketch": {
+      "rank": 30,
+      "alone": {
+        "de": "Mal Sonne, mal Wolken, bis 12°. Am Abend noch 8°.",
+        "en": "Sun and clouds, up to 12°. Still 8° in the evening."
+      },
+      "pair": {"de": "Mal Sonne, mal Wolken, bis 12°.", "en": "Sun and clouds, up to 12°."},
+      "many": {"de": "Mal Sonne, mal Wolken.", "en": "Sun and clouds."}
+    }
+  }
 }

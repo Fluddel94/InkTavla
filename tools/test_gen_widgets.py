@@ -69,6 +69,56 @@ class GenWidgetsTest(unittest.TestCase):
         finally:
             shutil.rmtree(root)
 
+    def test_mistakes_in_the_settings_are_reported(self):
+        text = {"de": "Probe", "en": "Demo"}
+        good = {"id": "demo", "order": 50, "name": text, "min_step": "S", "band": False,
+                "settings": {"icon": "blank", "provider": "Demo", "groups": [
+                    {"title": text, "fields": [{"type": "switch", "key": "on", "label": text, "default": True}]}]}}
+
+        def fields(*f):
+            return dict(good, settings=dict(good["settings"], groups=[{"title": text, "fields": list(f)}]))
+        cases = [
+            (fields({"type": "slider", "key": "x"}), "unknown field type"),
+            (fields({"type": "switch", "key": "on", "label": text}), "needs default"),
+            (fields({"type": "choice", "key": "n", "label": text, "default": 3, "choices": [1, 2]}),
+             "not one of its choices"),
+            (fields({"type": "switch", "key": "on", "label": {"de": "Probe"}, "default": True}), "de and en"),
+            (fields({"type": "text", "key": "a", "label": text, "max": 9},
+                    {"type": "text", "key": "a", "label": text, "max": 9}), "twice"),
+            (dict(good, band=True), "band and sketch"),
+            (fields({"type": "secret", "label": text, "states": {}, "check": {}, "test": text,
+                     "remove": text}), "one secret field"),
+        ]
+        for widget, message in cases:
+            root = tempfile.mkdtemp()
+            try:
+                self.write(root, "demo", widget)
+                with self.assertRaises(SystemExit) as raised:
+                    gen_widgets.load(root)
+                self.assertIn(message, str(raised.exception))
+            finally:
+                shutil.rmtree(root)
+
+    def test_the_page_of_a_widget(self):
+        root = tempfile.mkdtemp()
+        try:
+            text = {"de": "Probe", "en": "Demo"}
+            self.write(root, "qr", {"id": "qr", "order": 50, "min_step": "S", "name": {"de": "QR-Code", "en": "QR code"},
+                                    "band": False, "settings": {
+                                        "icon": "blank", "provider": "QR", "texts": {"done": text},
+                                        "groups": [{"title": text, "fields": [{"type": "part", "name": "code"}]}]}})
+            with open(os.path.join(root, gen_widgets.WIDGETS_DIR, "qr", "settings.js"), "w") as f:
+                f.write("return { part: () => [] };\n")
+            gen_widgets.build(root)
+            with open(os.path.join(root, gen_widgets.WEB_FILE), encoding="utf-8") as f:
+                js = f.read()
+            # The name, the texts of settings.js, then those of the fields.
+            self.assertIn('"qr":{"name":"qr.0","icon":"blank","provider":"QR","groups":[{"title":"qr.1",', js)
+            self.assertIn('"qr.0":"QR-Code","qr.done":"Probe","qr.1":"Probe"', js)
+            self.assertIn("WIDGET_PAGES.qr.extra = (() => {\nreturn { part: () => [] };\n})();", js)
+        finally:
+            shutil.rmtree(root)
+
     def test_the_same_order_twice_is_reported(self):
         root = tempfile.mkdtemp()
         try:

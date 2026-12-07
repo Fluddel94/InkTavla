@@ -1,6 +1,7 @@
 """Embeds the settings page (web/) into the firmware.
 
-Inlines web/style.css and web/app.js into web/index.html, compresses the
+Inlines web/style.css, web/widgets.js (written by tools/gen_widgets.py) and
+web/app.js into web/index.html, compresses the
 result with gzip and writes it as a C array to src/generated/settings_page.h
 (not in the repository; written before every build of the device, so the
 page always matches the firmware).
@@ -9,6 +10,10 @@ Runs as a PlatformIO pre-build script (extra_scripts in platformio.ini) and
 also on its own:
 
     python tools/embed_web.py
+
+Lines of the scripts that hold only a comment are left out (the page on the
+display needs no comments); that is why the scripts must not use template
+literals (backticks), in which such a line could be text.
 
 Uses the Python standard library only. The output only changes when the
 page changes (gzip without a time stamp), so the firmware is not rebuilt
@@ -28,20 +33,25 @@ def build(project_dir):
         html = f.read()
     with open(os.path.join(web, "style.css"), encoding="utf-8") as f:
         css = f.read()
-    with open(os.path.join(web, "app.js"), encoding="utf-8") as f:
-        js = f.read()
-
     link = '<link rel="stylesheet" href="style.css">'
-    script = '<script src="app.js"></script>'
-    if link not in html or script not in html:
-        raise SystemExit("embed_web.py: web/index.html must reference style.css and app.js")
+    if link not in html:
+        raise SystemExit("embed_web.py: web/index.html must reference style.css")
     # The browser ends an inline block at the first closing tag, in any case.
-    if re.search(r"</script", js, re.IGNORECASE):
-        raise SystemExit("embed_web.py: app.js must not contain </script")
     if re.search(r"</style", css, re.IGNORECASE):
         raise SystemExit("embed_web.py: style.css must not contain </style")
     html = html.replace(link, "<style>\n" + css + "</style>")
-    html = html.replace(script, "<script>\n" + js + "</script>")
+    for name in ("widgets.js", "app.js"):
+        script = '<script src="%s"></script>' % name
+        with open(os.path.join(web, name), encoding="utf-8") as f:
+            js = f.read()
+        if script not in html:
+            raise SystemExit("embed_web.py: web/index.html must reference " + name)
+        if re.search(r"</script", js, re.IGNORECASE):
+            raise SystemExit("embed_web.py: %s must not contain </script" % name)
+        if "`" in js:
+            raise SystemExit("embed_web.py: %s must not use template literals (backticks)" % name)
+        js = re.sub(r"(?m)^[ \t]*//.*\n", "", js)
+        html = html.replace(script, "<script>\n" + js + "</script>")
 
     buffer = io.BytesIO()
     with gzip.GzipFile(fileobj=buffer, mode="wb", compresslevel=9, mtime=0) as gz:

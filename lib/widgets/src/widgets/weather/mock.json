@@ -1,0 +1,14 @@
+{
+  "config": {"name": "München", "latitude": 48.137, "longitude": 11.575},
+  "answers": {
+    "weather/places": [
+      {
+        "name": "München",
+        "region": "Bayern",
+        "country": "Deutschland",
+        "lat": 48.137,
+        "lon": 11.575
+      }
+    ]
+  }
+}

@@ -15,5 +15,233 @@
       "Your own TomTom API key (input is hidden).",
       "my.tomtom.com -> Keys -> API & SDK Keys -> Create Key; tick only Routing API and Search API."
     ]
+  },
+  "settings": {
+    "icon": "car",
+    "provider": "TomTom",
+    "band": {
+      "label": {"de": "Stau im Satz des Bands nennen", "en": "Mention traffic jams in the band sentence"},
+      "hint": {
+        "de": "Ab 5 Minuten Stau oder bei einer Sperrung auf TomToms Route, nur im Zeitfenster.",
+        "en": "From a 5-minute delay or a closure on TomTom's route, only in the time window."
+      }
+    },
+    "groups": [
+      {
+        "title": {"de": "TomTom-Schlüssel", "en": "TomTom key"},
+        "fields": [
+          {
+            "type": "secret",
+            "label": {"de": "Neuer Schlüssel", "en": "New key"},
+            "states": {
+              "set": {"de": "Schlüssel gesetzt", "en": "key set"},
+              "unset": {"de": "kein Schlüssel", "en": "no key"},
+              "removing": {"de": "wird beim Speichern gelöscht", "en": "deleted when saving"},
+              "replacing": {"de": "wird beim Speichern ersetzt", "en": "replaced when saving"}
+            },
+            "check": {
+              "pattern": "^\\S*$",
+              "message": {
+                "de": "Der Schlüssel darf keine Leerzeichen enthalten.",
+                "en": "The key must not contain spaces."
+              }
+            },
+            "hint": {
+              "de": "Jeder braucht einen eigenen, kostenlosen Schlüssel von TomTom. Er wird nie angezeigt und lässt sich nicht auslesen, nur ersetzen oder löschen.",
+              "en": "Everybody needs an own free key from TomTom. It is never shown and cannot be read back, only replaced or deleted."
+            },
+            "help": {
+              "title": {"de": "So bekommst du einen Schlüssel", "en": "How to get a key"},
+              "steps": [
+                {
+                  "de": "Kostenloses Konto bei MyTomTom anlegen (ohne Kreditkarte): <a href=\"https://my.tomtom.com/\" target=\"_blank\" rel=\"noopener\">my.tomtom.com</a>",
+                  "en": "Create a free MyTomTom account (no credit card): <a href=\"https://my.tomtom.com/\" target=\"_blank\" rel=\"noopener\">my.tomtom.com</a>"
+                },
+                {
+                  "de": "Unter „Keys“ → „API & SDK Keys“ auf „Create Key“ klicken und einen Namen eingeben (der fertige „My First API key“ geht auch, gibt aber alles frei).",
+                  "en": "Under “Keys” → “API & SDK Keys”, click “Create Key” and enter a name (the ready-made “My First API key” works too, but allows everything)."
+                },
+                {
+                  "de": "Unter „Products“ nur „Routing API“ und „Search API“ anhaken, dann „Create key“ – so richtet ein verlorener Schlüssel wenig Schaden an.",
+                  "en": "Under “Products”, tick only “Routing API” and “Search API”, then “Create key” – so a lost key can do little harm."
+                },
+                {
+                  "de": "Den Schlüssel in der Spalte „Key“ anklicken (kopiert ihn), hier einfügen und „Schlüssel testen“ drücken.",
+                  "en": "Click the key in the “Key” column (copies it), paste it here and press “Test key”."
+                }
+              ],
+              "note": {
+                "de": "Frei sind je Konto und Monat 20.000 Routen und 2.500 Suchen; ohne Guthaben sperrt TomTom darüber, es kostet nichts. Mit dem Schlüssel gelten TomToms Bedingungen für dich.",
+                "en": "Free per account and month: 20,000 routes and 2,500 searches; without credit TomTom blocks above that, it costs nothing. With the key, TomTom's terms apply to you."
+              }
+            },
+            "test": {"de": "Schlüssel testen", "en": "Test key"},
+            "remove": {"de": "Schlüssel löschen", "en": "Delete key"},
+            "required": true
+          }
+        ]
+      },
+      {
+        "title": {"de": "Strecke", "en": "Route"},
+        "fields": [
+          {
+            "type": "place",
+            "key": "from",
+            "label": {"de": "Start", "en": "Start"},
+            "placeholder": {"de": "Adresse oder Ort", "en": "Address or place"},
+            "empty": {"de": "Noch nicht gewählt.", "en": "Not chosen yet."},
+            "required": true
+          },
+          {
+            "type": "place",
+            "key": "to",
+            "label": {"de": "Ziel", "en": "Goal"},
+            "sep": true,
+            "placeholder": {"de": "Adresse oder Ort", "en": "Address or place"},
+            "empty": {"de": "Noch nicht gewählt.", "en": "Not chosen yet."},
+            "required": true
+          },
+          {
+            "type": "hint",
+            "text": {
+              "de": "Gesucht wird bei TomTom: Adresse, Ort oder Gebäude. Abgefragt wird nur die Richtung Start → Ziel.",
+              "en": "The search is TomTom's: address, place or building. Only the direction start → goal is requested."
+            }
+          },
+          {
+            "type": "text",
+            "key": "title",
+            "label": {"de": "Name für die Anzeige", "en": "Name on the display"},
+            "max": 32,
+            "default": {"de": "Arbeit", "en": "Work"},
+            "hint": {
+              "de": "Steht auf dem Display neben dem Auto, z. B. „Arbeit“ oder „Büro“.",
+              "en": "Shown on the display next to the car, e.g. “Work” or “Office”."
+            }
+          },
+          {
+            "type": "advanced",
+            "fields": [
+              {"type": "coords", "place": "from", "label": {"de": "Start", "en": "Start"}},
+              {"type": "coords", "place": "to", "label": {"de": "Ziel", "en": "Goal"}}
+            ]
+          },
+          {
+            "type": "choice",
+            "key": "alternatives",
+            "label": {"de": "Alternativen", "en": "Alternatives"},
+            "sep": true,
+            "style": "seg",
+            "default": 2,
+            "choices": [[0, {"de": "Keine", "en": "None"}], [1, "1"], [2, "2"]],
+            "hint": {
+              "de": "Bis zu zwei Wege neben TomToms Vorschlag; die Abfrage kostet gleich viel.",
+              "en": "Up to two ways besides TomTom's suggestion; the request costs the same."
+            }
+          }
+        ]
+      },
+      {
+        "title": {"de": "Karte und Test", "en": "Map and test"},
+        "fields": [
+          {
+            "type": "switch",
+            "key": "north_up",
+            "label": {"de": "Norden oben", "en": "North up"},
+            "default": false,
+            "hint": {
+              "de": "Aus: Start links, Ziel rechts. An: Norden oben wie auf einer Landkarte; führt der Weg nach Norden oder Süden, wird die Karte schmal.",
+              "en": "Off: start on the left, goal on the right. On: north at the top like on a paper map; if the way leads north or south, the map gets narrow."
+            }
+          },
+          {"type": "part", "name": "test"}
+        ]
+      },
+      {
+        "title": {"de": "Zeitfenster", "en": "Time window"},
+        "fields": [{"type": "part", "name": "window"}]
+      }
+    ],
+    "foot": "Routes and search by TomTom, © TomTom · <a href=\"https://www.tomtom.com/legal/product-attributions/\" target=\"_blank\" rel=\"noopener\">Attributions</a> · <a href=\"https://docs.tomtom.com/legal/terms-and-conditions\" target=\"_blank\" rel=\"noopener\">Terms</a>",
+    "sketch": {
+      "rank": 20,
+      "alone": {"de": "9 Minuten Stau auf der A99.", "en": "A 9-minute delay on the A99."},
+      "pair": {"de": "9 min Stau auf der A99.", "en": "9 min delay on the A99."},
+      "many": {"de": "+9 min Stau.", "en": "+9 min delay."}
+    },
+    "texts": {
+      "routeSearchNeedsKey": {"de": "Für die Suche braucht es den Schlüssel.", "en": "The search needs the key."},
+      "routeKeyOk": {
+        "de": "Der Schlüssel funktioniert für Routen und Suche.",
+        "en": "The key works for routes and search."
+      },
+      "routeKeyBoth": {
+        "de": "TomTom lehnt den Schlüssel ab. Ist er vollständig kopiert?",
+        "en": "TomTom rejects the key. Is it copied completely?"
+      },
+      "routeKeyNoRouting": {
+        "de": "Die Suche geht, Routen nicht: Gib beim Schlüssel die „Routing API“ frei.",
+        "en": "Search works, routes do not: allow the “Routing API” for the key."
+      },
+      "routeKeyNoSearch": {
+        "de": "Routen gehen, die Suche nicht: Gib beim Schlüssel die „Search API“ frei.",
+        "en": "Routes work, search does not: allow the “Search API” for the key."
+      },
+      "routeErr_no_key": {"de": "Es ist noch kein Schlüssel gesetzt.", "en": "No key is set yet."},
+      "routeErr_key": {
+        "de": "TomTom lehnt den Schlüssel ab. Teste ihn oben.",
+        "en": "TomTom rejects the key. Test it above."
+      },
+      "routeErr_quota": {
+        "de": "Das TomTom-Kontingent ist für diesen Monat aufgebraucht.",
+        "en": "The TomTom allowance is used up for this month."
+      },
+      "routeErr_network": {
+        "de": "TomTom war nicht erreichbar. Versuche es gleich noch einmal.",
+        "en": "TomTom could not be reached. Try again in a moment."
+      },
+      "routeErr_places": {
+        "de": "TomTom hat keine Route gefunden. Liegen Start und Ziel an einer Straße?",
+        "en": "TomTom found no route. Are start and goal on a road?"
+      },
+      "routeErr_no_places": {"de": "Wähle zuerst Start und Ziel.", "en": "Choose start and goal first."},
+      "routePlacesMissing": {"de": "Start und Ziel fehlen", "en": "Start and goal missing"},
+      "routePreviewTitle": {"de": "Vorschau", "en": "Preview"},
+      "routeTestHint": {
+        "de": "Fragt die Strecke einmal ab, ohne zu speichern, und zeigt sie wie auf dem Display.",
+        "en": "Requests the route once, without saving, and shows it like on the display."
+      },
+      "routeTest": {"de": "Route testen", "en": "Test route"},
+      "routeTestNote": {
+        "de": "Länge {km} km · ohne Verkehr {free} min · Abfrage {time}",
+        "en": "Length {km} km · no traffic {free} min · requested {time}"
+      },
+      "routeAlways": {"de": "Immer abfragen (rund um die Uhr)", "en": "Always update (around the clock)"},
+      "routeDays": {"de": "Tage", "en": "Days"},
+      "routeDaysMonFri": {"de": "Montag bis Freitag", "en": "Monday to Friday"},
+      "routeDaysMonSat": {"de": "Montag bis Samstag", "en": "Monday to Saturday"},
+      "routeDaysDaily": {"de": "Jeden Tag", "en": "Every day"},
+      "routeDaysWeekend": {"de": "Samstag und Sonntag", "en": "Saturday and Sunday"},
+      "routeDaysOwn": {"de": "Eigene Tage …", "en": "Own days …"},
+      "routeDayFrom": {"de": "Von", "en": "From"},
+      "routeDayTo": {"de": "Bis", "en": "To"},
+      "routeTimeFrom": {"de": "Von (Uhrzeit)", "en": "From (time)"},
+      "routeTimeTo": {"de": "Bis (Uhrzeit)", "en": "To (time)"},
+      "routeWindowBad": {
+        "de": "Die Startzeit muss vor der Endzeit liegen.",
+        "en": "The start time must be before the end time."
+      },
+      "routeRequests": {
+        "de": "Abfrage alle {n} min im Fenster, ≈ {count} Abfragen pro Monat (frei: 20.000). Außerhalb zeigt die Spalte die Fahrzeit ohne Verkehr.",
+        "en": "Updated every {n} min in the window, ≈ {count} requests a month (free: 20,000). Outside, the column shows the drive time without traffic."
+      },
+      "routeRequestsAlways": {
+        "de": "Abfrage alle 3 min, ≈ {count} Abfragen pro Monat (frei: 20.000).",
+        "en": "Updated every 3 min, ≈ {count} requests a month (free: 20,000)."
+      },
+      "routeAltTitle": {"de": "ALTERNATIVEN", "en": "ALTERNATIVES"},
+      "jamText": {"de": "Stau: {n}min", "en": "Jam: {n}min"},
+      "arrivalText": {"de": "an {t}", "en": "arr. {t}"}
+    }
   }
 }

@@ -24,201 +24,36 @@ const TEXTS = {
     p_layout: "Layout und Darstellung", p_restart: "Neustart und Zurücksetzen", firmware: "Firmware", time: "Zeit",
     s_backup: "Einstellungen als config.json", s_restart: "Display neu starten, Standardwerte",
     s_system: "Zustand der Quellen, Systemlog (englisch)", s_none: "Ohne Einstellungen",
-    noStation: "keine Haltestelle", noPlace: "kein Ort", versionInstalled: "Version {v} installiert",
+    noPlace: "kein Ort", versionInstalled: "Version {v} installiert",
     nErrors: "{n} Fehler", oneError: "1 Fehler", setupMark: "Einrichten", changedMark: "geändert",
     tapHint: "Tippe auf einen Platz und wähle darunter das Widget für diesen Platz.",
     slotPos: "Platz {n} ({pos})", posLeft: "linke Spalte", posMid: "mittlere Spalte", posRight: "rechte Spalte",
     openSettings: "Einstellungen von „{name}“ öffnen",
-    yourDisplay: "Dein Display", calendarAddress: "Kalender-Adresse", fromFile: "Aus einer Datei",
+    yourDisplay: "Dein Display", fromFile: "Aus einer Datei",
     restartTitle: "Display neu starten", restartHint: "Die Einstellungen bleiben. Die Seite lädt sich danach von selbst neu.",
     resetHint: "Stellt die Standardwerte her und löscht die Kalender-Adresse und den TomTom-Schlüssel. Das WLAN bleibt.",
-    transportModes: "Verkehrsmittel an dieser Haltestelle",
-    transportHint: "Ein Knopf wählt alle Linien des Verkehrsmittels ab und blendet sie aus; erneut gedrückt sind alle wieder gewählt. Einzelne Linien lassen sich danach in den Listen ändern.",
-    transportHintDir: "Ein Knopf blendet alle Linien des Verkehrsmittels aus; erneut gedrückt gilt wieder die vorherige Zuordnung.",
-    sectionDefault1: "Zentrum", sectionDefault2: "Auswärts",
-    station: "Haltestelle",
-    stationNone: "Noch keine Haltestelle gewählt.",
-    choose: "Auswählen",
     change: "Ändern",
     search: "Suchen",
-    searchPlaceholder: "Name der Haltestelle",
     searching: "Suche läuft …",
     noHits: "Nichts gefunden.",
     searchFailed: "Die Suche hat nicht geklappt. Ist das Display mit dem Internet verbunden?",
-    displayName: "Anzeigename",
-    displayNamePlaceholder: "wie bei der MVG",
-    globalId: "Global-ID",
-    globalIdHint: "Für Haltestellen, die die Suche nicht findet: die MVG-Global-ID, z. B. de:09162:10.",
-    globalIdApply: "Übernehmen",
-    globalIdBad: "Format: zwei Kleinbuchstaben, dann durch Doppelpunkte getrennte Teile, z. B. de:09162:10.",
-    globalIdChecking: "Haltestelle wird geprüft …",
-    globalIdUnknown: "Unter dieser ID hat die MVG keine Haltestelle gefunden (oder das Display ist nicht mit dem Internet verbunden).",
-    globalIdSet: "Global-ID setzen",
-    noLinesChosen: "Noch keine Linie gewählt.",
-    firstSectionTitle: "Überschrift: der Anzeigename oben.",
-    layout: "Darstellung",
-    modeList: "Eine Liste",
-    modeDir: "Zwei Richtungen",
-    modeTwo: "Zwei Haltestellen",
-    section: "Abschnitt",
-    linesAndDirections: "Linien und Richtungen",
-    dirHint: "Je Richtung auswählen, in welchem Abschnitt sie erscheint. Die Ziele sind Beispiele aus den Abfahrten der nächsten Stunden.",
-    listHint: "Haken bei den Richtungen, die angezeigt werden. Sind alle angehakt, erscheinen auch Linien, die später hinzukommen.",
-    twoHint: "Jeder Abschnitt zeigt eine Haltestelle. Sind alle angehakt, erscheinen auch Linien, die später hinzukommen.",
-    secondStation: "Zweite Haltestelle",
-    sectionName: "Überschrift",
-    hidden: "ausblenden",
-    direction: "Richtung",
-    noDestinations: "keine Abfahrten in den nächsten 12 Stunden",
-    inactiveLines: "Ohne Abfahrten in den nächsten 12 Stunden",
-    loadLines: "Linien laden",
-    loadingLines: "Linien werden geladen (dauert einige Sekunden) …",
-    linesFailed: "Die Linien konnten nicht geladen werden.",
-    retry: "Nochmal",
-    typeS: "S-Bahn", typeU: "U-Bahn", typeT: "Tram", typeB: "Bus", typeR: "Regionalbus", typeZ: "Regionalzug",
-    timeFormat: "Abfahrtszeit als",
-    mvgIncidents: "Störungsmeldungen unter der Haltestelle",
-    incidentsOff: "Aus",
-    incidentsOne: "1 Zeile",
-    incidentsTwo: "2 Zeilen",
-    bandMvg: "Ausfälle im Satz des Bands nennen",
-    bandCalendar: "Nächsten Termin im Satz des Bands nennen",
-    bandRoute: "Stau im Satz des Bands nennen",
-    bandRouteHint: "Ab 5 Minuten Stau oder bei einer Sperrung auf TomToms Route, nur im Zeitfenster.",
-    bandWeather: "Wetter im Satz des Bands nennen",
-    bandWeatherHint: "Das Wetterbild rechts im Band bleibt. Steht das Wetter auf keinem Platz und ist der Haken aus, wird es nicht abgerufen, und das Band zeigt dort einen Platzhalter.",
-    clock: "Uhrzeit",
-    minutes: "Minuten",
-    mvgUnofficial: "Inoffizielle MVG-Schnittstelle; sie kann sich jederzeit ändern.",
-    weather: "Wetter",
-    place: "Ort",
-    placeNone: "Noch kein Ort gewählt.",
-    placePlaceholder: "Name des Orts",
     latitude: "Breite",
     longitude: "Länge",
-    calendar: "Kalender",
-    calendarSet: "Adresse gesetzt",
-    calendarUnset: "keine Adresse",
-    calendarRemoving: "wird beim Speichern entfernt",
-    calendarReplacing: "wird beim Speichern ersetzt",
-    calendarHint: "Private iCal-Adresse, z. B. aus Google Kalender („Privatadresse im iCal-Format“). Sie wird nie angezeigt und lässt sich nicht auslesen, nur ersetzen oder entfernen.",
-    calendarNew: "Neue Adresse",
-    calendarRemove: "Adresse entfernen",
-    calendarTest: "Adresse testen",
-    testOk: "Die Adresse funktioniert: {n} Termine in den nächsten {days} Tagen.",
-    testOne: "Die Adresse funktioniert: 1 Termin in den nächsten {days} Tagen.",
-    testNone: "Die Adresse funktioniert, in den nächsten {days} Tagen stehen keine Termine.",
-    test_address: "Der Kalender lehnt die Adresse ab. Kopiere die Privatadresse im iCal-Format neu.",
-    test_not_ical: "Unter dieser Adresse liegt kein Kalender. Ist es die „Privatadresse im iCal-Format“?",
-    test_network: "Der Kalender war nicht erreichbar. Versuche es gleich noch einmal.",
-    test_timeout: "Der Abruf dauerte zu lange (über 30 s).",
-    test_no_time: "Das Display kennt die Uhrzeit noch nicht. Versuche es in einer Minute noch einmal.",
-    test_no_address: "Es ist keine Adresse gesetzt.",
     testNoAnswer: "Keine Antwort vom Display.",
     stConnected: "Verbunden mit „{ssid}“", stNoWifi: "Nicht verbunden", stSignal: "Signal {q}", stVersion: "Version {v}",
     stUp: "läuft seit {d}", upMin: "{n} Min.", upH: "{n} Std.", upD1: "1 Tag", upD: "{n} Tagen",
     agoNow: "gerade eben", agoMin: "vor {n} Min.", agoH: "vor {n} Std.", agoD1: "vor 1 Tag", agoD: "vor {n} Tagen",
     stNotSetUp: "nicht eingerichtet", stNoData: "keine Daten", stWaiting: "wartet", stFailing: "Abruf gestört",
     stStale: "veraltet, {ago}",
-    calShow: "Anzeige",
-    calDays: "Zeitraum",
-    calDaysOne: "Heute",
-    calDaysTwo: "Heute und morgen",
-    calDaysThree: "Nächste 3 Tage",
-    calDaysWeek: "Nächste 7 Tage",
-    calAllDay: "Ganztägige und mehrtägige Termine anzeigen",
-    calPast: "Vergangene Termine von heute bis Mitternacht anzeigen",
-    calLocation: "Ort unter dem Titel anzeigen (heute und am nächsten Tag)",
-    calMore: "„+ 2 weitere Termine“ anzeigen, wenn nicht alle Termine passen",
-    calWrap: "Lange Titel in zwei Zeilen",
-    calSpaceHint: "Ort und zweite Zeilen kommen nur dazu, wo Platz ist; dafür kann der nächste Tag entfallen.",
-    calFilter: "Filter",
-    calExclude: "Termine ausblenden mit diesen Wörtern im Titel",
-    calExcludeHint: "Durch Komma getrennt, z. B. „Geburtstag, Müll“. Groß- und Kleinschreibung egal, ein Teil des Titels genügt.",
-    calExcludeTooMany: "Höchstens {n} Wörter.",
-    calFetch: "Abruf",
-    calRefresh: "Kalender abrufen alle",
-    calRefreshHint: "Änderungen im Kalender erscheinen beim nächsten Abruf. Jeder Abruf lädt die ganze Kalenderdatei und hält die Anzeige einige Sekunden an.",
     display: "Anzeige",
     arrangement: "Aufteilung",
     nWidgets: "Band + {n}",
     exMorning: "Guten Morgen.", exDay: "Guten Tag.", exEvening: "Guten Abend.",
-    exRouteLong: "9\u00a0Minuten Stau auf der A99.", exRoute: "9\u00a0min Stau auf der A99.", exRouteShort: "+9\u00a0min Stau.",
-    exMvgLong: "Die S2 um\u00a007:54 nach Dachau fällt aus, die nächste fährt um\u00a008:14.", exMvg: "Die S2 um\u00a007:54 nach Dachau fällt aus.", exMvgShort: "S2 um\u00a007:54 fällt aus.",
-    exWeatherLong: "Mal Sonne, mal Wolken, bis 12°. Am Abend noch 8°.", exWeather: "Mal Sonne, mal Wolken, bis 12°.", exWeatherShort: "Mal Sonne, mal Wolken.",
-    exCalendarLong: "Heute um 18:30: Kino mit Lena, danach um 21:00 Essen.", exCalendarShort: "18:30 Kino mit Lena.",
     exMorningAlone: "Guten Morgen und einen schönen {day}.", exDayAlone: "Guten Tag und noch einen schönen {day}.",
     exEveningAlone: "Guten Abend und einen schönen {day}abend.",
     swapWith: "{name} (tauscht mit Platz {n})",
     assignmentHint: "Jedes Widget gibt es einmal. Wählst du eines, das schon auf einem anderen Platz steht, tauschen die beiden.",
     wideHint: "Der breite Platz liegt dort, wo ein Widget ihn braucht ({names}).",
-    widgetMvg: "Abfahrten",
-    widgetWeather: "Wetter",
-    widgetCalendar: "Kalender",
-    widgetRoute: "Fahrzeit",
-    routeKeyTitle: "TomTom-Schlüssel",
-    routeKeyNew: "Neuer Schlüssel",
-    routeKeySet: "Schlüssel gesetzt",
-    routeKeyUnset: "kein Schlüssel",
-    routeKeyRemoving: "wird beim Speichern gelöscht",
-    routeKeyReplacing: "wird beim Speichern ersetzt",
-    routeKeyHint: "Jeder braucht einen eigenen, kostenlosen Schlüssel von TomTom. Er wird nie angezeigt und lässt sich nicht auslesen, nur ersetzen oder löschen.",
-    routeKeyHow: "So bekommst du einen Schlüssel",
-    routeKeyStep1: "Kostenloses Konto bei MyTomTom anlegen (ohne Kreditkarte):",
-    routeKeyStep2: "Unter „Keys“ → „API & SDK Keys“ auf „Create Key“ klicken und einen Namen eingeben (der fertige „My First API key“ geht auch, gibt aber alles frei).",
-    routeKeyStep3: "Unter „Products“ nur „Routing API“ und „Search API“ anhaken, dann „Create key“ – so richtet ein verlorener Schlüssel wenig Schaden an.",
-    routeKeyStep4: "Den Schlüssel in der Spalte „Key“ anklicken (kopiert ihn), hier einfügen und „Schlüssel testen“ drücken.",
-    routeKeyFree: "Frei sind je Konto und Monat 20.000 Routen und 2.500 Suchen; ohne Guthaben sperrt TomTom darüber, es kostet nichts. Mit dem Schlüssel gelten TomToms Bedingungen für dich.",
-    routeKeyTest: "Schlüssel testen",
-    routeKeyRemove: "Schlüssel löschen",
-    routeKeyBad: "Der Schlüssel darf keine Leerzeichen enthalten.",
-    routeKeyOk: "Der Schlüssel funktioniert für Routen und Suche.",
-    routeKeyBoth: "TomTom lehnt den Schlüssel ab. Ist er vollständig kopiert?",
-    routeKeyNoRouting: "Die Suche geht, Routen nicht: Gib beim Schlüssel die „Routing API“ frei.",
-    routeKeyNoSearch: "Routen gehen, die Suche nicht: Gib beim Schlüssel die „Search API“ frei.",
-    routeErr_no_key: "Es ist noch kein Schlüssel gesetzt.",
-    routeErr_key: "TomTom lehnt den Schlüssel ab. Teste ihn oben.",
-    routeErr_quota: "Das TomTom-Kontingent ist für diesen Monat aufgebraucht.",
-    routeErr_network: "TomTom war nicht erreichbar. Versuche es gleich noch einmal.",
-    routeErr_places: "TomTom hat keine Route gefunden. Liegen Start und Ziel an einer Straße?",
-    routeErr_no_places: "Wähle zuerst Start und Ziel.",
-    routeWay: "Strecke",
-    routeFrom: "Start",
-    routeTo: "Ziel",
-    routeTitle: "Name für die Anzeige",
-    routeTitleDefault: "Arbeit",
-    routeTitleHint: "Steht auf dem Display neben dem Auto, z. B. „Arbeit“ oder „Büro“.",
-    routePlaceHint: "Gesucht wird bei TomTom: Adresse, Ort oder Gebäude. Abgefragt wird nur die Richtung Start → Ziel.",
-    routeSearchPlaceholder: "Adresse oder Ort",
-    routeSearchNeedsKey: "Für die Suche braucht es den Schlüssel.",
-    routeNoPlace: "Noch nicht gewählt.",
-    routeAlternatives: "Alternativen",
-    routeAltNone: "Keine",
-    routeAltHint: "Bis zu zwei Wege neben TomToms Vorschlag; die Abfrage kostet gleich viel.",
-    routeMapTest: "Karte und Test",
-    routeNorthUp: "Norden oben",
-    routeNorthUpHint: "Aus: Start links, Ziel rechts. An: Norden oben wie auf einer Landkarte; führt der Weg nach Norden oder Süden, wird die Karte schmal.",
-    routePreviewTitle: "Vorschau",
-    routeTestHint: "Fragt die Strecke einmal ab, ohne zu speichern, und zeigt sie wie auf dem Display.",
-    routeTest: "Route testen",
-    routeTestNote: "Länge {km} km · ohne Verkehr {free} min · Abfrage {time}",
-    routeWindow: "Zeitfenster",
-    routeAlways: "Immer abfragen (rund um die Uhr)",
-    routeDays: "Tage",
-    routeDaysMonFri: "Montag bis Freitag",
-    routeDaysMonSat: "Montag bis Samstag",
-    routeDaysDaily: "Jeden Tag",
-    routeDaysWeekend: "Samstag und Sonntag",
-    routeDaysOwn: "Eigene Tage …",
-    routeDayFrom: "Von",
-    routeDayTo: "Bis",
-    routeTimeFrom: "Von (Uhrzeit)",
-    routeTimeTo: "Bis (Uhrzeit)",
-    routeWindowBad: "Die Startzeit muss vor der Endzeit liegen.",
-    routeRequests: "Abfrage alle {n} min im Fenster, ≈ {count} Abfragen pro Monat (frei: 20.000). Außerhalb zeigt die Spalte die Fahrzeit ohne Verkehr.",
-    routeRequestsAlways: "Abfrage alle 3 min, ≈ {count} Abfragen pro Monat (frei: 20.000).",
-    routePlacesMissing: "Start und Ziel fehlen",
-    routeAltTitle: "ALTERNATIVEN", jamText: "Stau: {n}min", arrivalText: "an {t}",
     language: "Sprache",
     fullRefresh: "Voll-Refresh alle",
     fullRefreshHint: "Voll-Refresh: Das ganze Bild blinkt einmal und entfernt Geisterbilder.",
@@ -291,16 +126,10 @@ const TEXTS = {
     connectionLost: "Keine Verbindung zum Display.",
     required: "Bitte ausfüllen.",
     tooLong: "Zu lang (höchstens {n} Zeichen).",
-    tooManyLines: "Höchstens 16 Linien je Abschnitt (Linien mit beiden Richtungen zählen einmal).",
-    noLinesInSection: "Abschnitt „{name}“ hat noch keine Linie.",
-    stationMissing: "Bitte eine Haltestelle wählen.",
-    secondStationMissing: "Bitte die zweite Haltestelle wählen.",
     coordinatesBad: "Breite −90 bis 90, Länge −180 bis 180, beide angeben oder beide leer lassen.",
-    urlBad: "Die Adresse muss mit https:// oder webcal:// beginnen.",
     days: "Tagen", hours: "Std.", minutesShort: "Min.",
-    pathFile: "Datei", pathMvg: "Abfahrten", pathWeather: "Wetter", pathCalendar: "Kalender",
+    pathFile: "Datei",
     pathLayout: "Layout", pathDisplay: "Anzeige", pathLanguage: "Sprache", pathTimeZone: "Zeitzone", pathNtp: "Zeitserver",
-    pathCalendarUrl: "Kalender-Adresse", pathRoute: "Fahrzeit", pathTomtomKey: "TomTom-Schlüssel",
     system: "System",  // the page itself is English (TEXTS.en, see "System" below)
   },
   en: {
@@ -319,201 +148,36 @@ const TEXTS = {
     p_layout: "Layout and display", p_restart: "Restart and reset", firmware: "Firmware", time: "Time",
     s_backup: "Settings as config.json", s_restart: "Restart the display, default settings",
     s_system: "State of the sources, system log", s_none: "No settings",
-    noStation: "no stop", noPlace: "no place", versionInstalled: "Version {v} installed",
+    noPlace: "no place", versionInstalled: "Version {v} installed",
     nErrors: "{n} errors", oneError: "1 error", setupMark: "Set up", changedMark: "changed",
     tapHint: "Tap a slot and choose its widget below.",
     slotPos: "Slot {n} ({pos})", posLeft: "left column", posMid: "middle column", posRight: "right column",
     openSettings: "Open the settings of “{name}”",
-    yourDisplay: "Your display", calendarAddress: "Calendar address", fromFile: "From a file",
+    yourDisplay: "Your display", fromFile: "From a file",
     restartTitle: "Restart the display", restartHint: "The settings stay. The page then reloads by itself.",
     resetHint: "Restores the default settings and deletes the calendar address and the TomTom key. The Wi-Fi stays.",
-    transportModes: "Modes of transport at this station",
-    transportHint: "A button clears and hides all lines of that mode; pressed again, they are all selected again. Single lines can then be changed in the lists.",
-    transportHintDir: "A button hides all lines of that mode; pressed again, the previous assignment applies again.",
-    sectionDefault1: "Centre", sectionDefault2: "Outbound",
-    station: "Station",
-    stationNone: "No station chosen yet.",
-    choose: "Choose",
     change: "Change",
     search: "Search",
-    searchPlaceholder: "Name of the station",
     searching: "Searching …",
     noHits: "Nothing found.",
     searchFailed: "The search did not work. Is the display connected to the internet?",
-    displayName: "Display name",
-    displayNamePlaceholder: "as named by MVG",
-    globalId: "Global ID",
-    globalIdHint: "For stations the search does not find: the MVG global ID, e.g. de:09162:10.",
-    globalIdApply: "Apply",
-    globalIdBad: "Format: two lower-case letters, then parts separated by colons, e.g. de:09162:10.",
-    globalIdChecking: "Checking the station …",
-    globalIdUnknown: "The MVG has no station with this ID (or the display is not connected to the internet).",
-    globalIdSet: "Set global ID",
-    noLinesChosen: "No line chosen yet.",
-    firstSectionTitle: "Title: the display name above.",
-    layout: "Layout",
-    modeList: "One list",
-    modeDir: "Two directions",
-    modeTwo: "Two stations",
-    section: "Section",
-    linesAndDirections: "Lines and directions",
-    dirHint: "Choose for each direction in which section it appears. The destinations are examples from the departures of the next hours.",
-    listHint: "Tick the directions to show. With all ticked, lines added later appear too.",
-    twoHint: "Each section shows one station. With all ticked, lines added later appear too.",
-    secondStation: "Second station",
-    sectionName: "Heading",
-    hidden: "hide",
-    direction: "Direction",
-    noDestinations: "no departures in the next 12 hours",
-    inactiveLines: "No departures in the next 12 hours",
-    loadLines: "Load lines",
-    loadingLines: "Loading the lines (takes a few seconds) …",
-    linesFailed: "The lines could not be loaded.",
-    retry: "Retry",
-    typeS: "S-Bahn", typeU: "U-Bahn", typeT: "Tram", typeB: "Bus", typeR: "Regional bus", typeZ: "Regional train",
-    timeFormat: "Departure time as",
-    mvgIncidents: "Disruption messages under the station",
-    incidentsOff: "Off",
-    incidentsOne: "1 line",
-    incidentsTwo: "2 lines",
-    bandMvg: "Mention cancellations in the band sentence",
-    bandCalendar: "Mention the next event in the band sentence",
-    bandRoute: "Mention traffic jams in the band sentence",
-    bandRouteHint: "From a 5-minute delay or a closure on TomTom's route, only in the time window.",
-    bandWeather: "Mention the weather in the band sentence",
-    bandWeatherHint: "The weather picture on the right of the band stays. If the weather is in no column and this box is off, it is not fetched and the band shows a placeholder there.",
-    clock: "Clock time",
-    minutes: "Minutes",
-    mvgUnofficial: "Unofficial MVG interface; it may change at any time.",
-    weather: "Weather",
-    place: "Place",
-    placeNone: "No place chosen yet.",
-    placePlaceholder: "Name of the place",
     latitude: "Latitude",
     longitude: "Longitude",
-    calendar: "Calendar",
-    calendarSet: "address set",
-    calendarUnset: "no address",
-    calendarRemoving: "removed when saving",
-    calendarReplacing: "replaced when saving",
-    calendarHint: "Private iCal address, e.g. from Google Calendar (“Secret address in iCal format”). It is never shown and cannot be read back, only replaced or removed.",
-    calendarNew: "New address",
-    calendarRemove: "Remove address",
-    calendarTest: "Test address",
-    testOk: "The address works: {n} events in the next {days} days.",
-    testOne: "The address works: 1 event in the next {days} days.",
-    testNone: "The address works; there are no events in the next {days} days.",
-    test_address: "The calendar rejects the address. Copy the secret address in iCal format again.",
-    test_not_ical: "There is no calendar at this address. Is it the “secret address in iCal format”?",
-    test_network: "The calendar could not be reached. Try again in a moment.",
-    test_timeout: "The request took too long (over 30 s).",
-    test_no_time: "The display does not know the time yet. Try again in a minute.",
-    test_no_address: "No address is set.",
     testNoAnswer: "No answer from the display.",
     stConnected: "Connected to “{ssid}”", stNoWifi: "Not connected", stSignal: "Signal {q}", stVersion: "Version {v}",
     stUp: "running for {d}", upMin: "{n} min", upH: "{n} h", upD1: "1 day", upD: "{n} days",
     agoNow: "just now", agoMin: "{n} min ago", agoH: "{n} h ago", agoD1: "1 day ago", agoD: "{n} days ago",
     stNotSetUp: "not set up", stNoData: "no data", stWaiting: "waiting", stFailing: "fetch failing",
     stStale: "outdated, {ago}",
-    calShow: "Display",
-    calDays: "Period",
-    calDaysOne: "Today",
-    calDaysTwo: "Today and tomorrow",
-    calDaysThree: "Next 3 days",
-    calDaysWeek: "Next 7 days",
-    calAllDay: "Show all-day and multi-day events",
-    calPast: "Show past events of today until midnight",
-    calLocation: "Show the place below the title (today and the next day)",
-    calMore: "Show “+ 2 more events” if not all events fit",
-    calWrap: "Long titles in two lines",
-    calSpaceHint: "Places and second lines are only added where there is room; the next day may give way for them.",
-    calFilter: "Filter",
-    calExclude: "Hide events with these words in the title",
-    calExcludeHint: "Separated by commas, e.g. “Birthday, Bins”. Upper and lower case do not matter, part of the title is enough.",
-    calExcludeTooMany: "At most {n} words.",
-    calFetch: "Updates",
-    calRefresh: "Fetch the calendar every",
-    calRefreshHint: "Changes in the calendar appear with the next fetch. Every fetch loads the whole calendar file and holds the display for a few seconds.",
     display: "Display",
     arrangement: "Arrangement",
     nWidgets: "Band + {n}",
     exMorning: "Good morning.", exDay: "Good afternoon.", exEvening: "Good evening.",
-    exRouteLong: "A 9-minute delay on the A99.", exRoute: "9\u00a0min delay on the A99.", exRouteShort: "+9\u00a0min delay.",
-    exMvgLong: "The S2 at\u00a007:54 to Dachau is cancelled, the next one leaves at\u00a008:14.", exMvg: "The S2 at\u00a007:54 to Dachau is cancelled.", exMvgShort: "S2 at\u00a007:54 cancelled.",
-    exWeatherLong: "Sun and clouds, up to 12°. Still 8° in the evening.", exWeather: "Sun and clouds, up to 12°.", exWeatherShort: "Sun and clouds.",
-    exCalendarLong: "Today at 18:30: cinema with Lena, then dinner at 21:00.", exCalendarShort: "18:30 cinema with Lena.",
     exMorningAlone: "Good morning, have a nice {day}.", exDayAlone: "Good afternoon, enjoy the rest of your {day}.",
     exEveningAlone: "Good evening, have a nice {day} evening.",
     swapWith: "{name} (swaps with slot {n})",
     assignmentHint: "Every widget is there once. If you choose one that is in another slot already, the two swap.",
     wideHint: "The wide slot is where a widget needs it ({names}).",
-    widgetMvg: "Departures",
-    widgetWeather: "Weather",
-    widgetCalendar: "Calendar",
-    widgetRoute: "Drive time",
-    routeKeyTitle: "TomTom key",
-    routeKeyNew: "New key",
-    routeKeySet: "key set",
-    routeKeyUnset: "no key",
-    routeKeyRemoving: "deleted when saving",
-    routeKeyReplacing: "replaced when saving",
-    routeKeyHint: "Everybody needs an own free key from TomTom. It is never shown and cannot be read back, only replaced or deleted.",
-    routeKeyHow: "How to get a key",
-    routeKeyStep1: "Create a free MyTomTom account (no credit card):",
-    routeKeyStep2: "Under “Keys” → “API & SDK Keys”, click “Create Key” and enter a name (the ready-made “My First API key” works too, but allows everything).",
-    routeKeyStep3: "Under “Products”, tick only “Routing API” and “Search API”, then “Create key” – so a lost key can do little harm.",
-    routeKeyStep4: "Click the key in the “Key” column (copies it), paste it here and press “Test key”.",
-    routeKeyFree: "Free per account and month: 20,000 routes and 2,500 searches; without credit TomTom blocks above that, it costs nothing. With the key, TomTom's terms apply to you.",
-    routeKeyTest: "Test key",
-    routeKeyRemove: "Delete key",
-    routeKeyBad: "The key must not contain spaces.",
-    routeKeyOk: "The key works for routes and search.",
-    routeKeyBoth: "TomTom rejects the key. Is it copied completely?",
-    routeKeyNoRouting: "Search works, routes do not: allow the “Routing API” for the key.",
-    routeKeyNoSearch: "Routes work, search does not: allow the “Search API” for the key.",
-    routeErr_no_key: "No key is set yet.",
-    routeErr_key: "TomTom rejects the key. Test it above.",
-    routeErr_quota: "The TomTom allowance is used up for this month.",
-    routeErr_network: "TomTom could not be reached. Try again in a moment.",
-    routeErr_places: "TomTom found no route. Are start and goal on a road?",
-    routeErr_no_places: "Choose start and goal first.",
-    routeWay: "Route",
-    routeFrom: "Start",
-    routeTo: "Goal",
-    routeTitle: "Name on the display",
-    routeTitleDefault: "Work",
-    routeTitleHint: "Shown on the display next to the car, e.g. “Work” or “Office”.",
-    routePlaceHint: "The search is TomTom's: address, place or building. Only the direction start → goal is requested.",
-    routeSearchPlaceholder: "Address or place",
-    routeSearchNeedsKey: "The search needs the key.",
-    routeNoPlace: "Not chosen yet.",
-    routeAlternatives: "Alternatives",
-    routeAltNone: "None",
-    routeAltHint: "Up to two ways besides TomTom's suggestion; the request costs the same.",
-    routeMapTest: "Map and test",
-    routeNorthUp: "North up",
-    routeNorthUpHint: "Off: start on the left, goal on the right. On: north at the top like on a paper map; if the way leads north or south, the map gets narrow.",
-    routePreviewTitle: "Preview",
-    routeTestHint: "Requests the route once, without saving, and shows it like on the display.",
-    routeTest: "Test route",
-    routeTestNote: "Length {km} km · no traffic {free} min · requested {time}",
-    routeWindow: "Time window",
-    routeAlways: "Always update (around the clock)",
-    routeDays: "Days",
-    routeDaysMonFri: "Monday to Friday",
-    routeDaysMonSat: "Monday to Saturday",
-    routeDaysDaily: "Every day",
-    routeDaysWeekend: "Saturday and Sunday",
-    routeDaysOwn: "Own days …",
-    routeDayFrom: "From",
-    routeDayTo: "To",
-    routeTimeFrom: "From (time)",
-    routeTimeTo: "To (time)",
-    routeWindowBad: "The start time must be before the end time.",
-    routeRequests: "Updated every {n} min in the window, ≈ {count} requests a month (free: 20,000). Outside, the column shows the drive time without traffic.",
-    routeRequestsAlways: "Updated every 3 min, ≈ {count} requests a month (free: 20,000).",
-    routePlacesMissing: "Start and goal missing",
-    routeAltTitle: "ALTERNATIVES", jamText: "Jam: {n}min", arrivalText: "arr. {t}",
     language: "Language",
     fullRefresh: "Full refresh every",
     fullRefreshHint: "Full refresh: the whole picture flashes once and removes ghosting.",
@@ -586,16 +250,10 @@ const TEXTS = {
     connectionLost: "No connection to the display.",
     required: "Please fill in.",
     tooLong: "Too long (at most {n} characters).",
-    tooManyLines: "At most 16 lines per section (lines with both directions count once).",
-    noLinesInSection: "Section “{name}” has no line yet.",
-    stationMissing: "Please choose a station.",
-    secondStationMissing: "Please choose the second station.",
     coordinatesBad: "Latitude −90 to 90, longitude −180 to 180; give both or leave both empty.",
-    urlBad: "The address must start with https:// or webcal://.",
     days: "days", hours: "h", minutesShort: "min",
-    pathFile: "File", pathMvg: "Departures", pathWeather: "Weather", pathCalendar: "Calendar",
+    pathFile: "File",
     pathLayout: "Layout", pathDisplay: "Display", pathLanguage: "Language", pathTimeZone: "Time zone", pathNtp: "Time server",
-    pathCalendarUrl: "Calendar address", pathRoute: "Drive time", pathTomtomKey: "TomTom key",
     system: "System", sysSources: "Data sources", sysLog: "Log",
     sysLogHint: "Newest entries first. It holds fixed texts and numbers only – no addresses, Wi-Fi names or calendar titles – and can be shared to get help. Warnings and errors survive a restart; after a power cut it starts again. On the display, KEY2 shows the same.",
     sysAll: "All", sysWarn: "Warnings + errors", sysErrors: "Errors only", sysRefresh: "Refresh",
@@ -625,10 +283,6 @@ const TIME_ZONES = [
 ];
 const DEFAULT_TZ = TIME_ZONES[0][0];
 const REFRESH_CHOICES = [15, 30, 60, 120, 180, 360, 720, 1440];
-const CAL_REFRESH_CHOICES = [5, 10, 15, 30, 60, 120, 180, 360];
-const CAL_DAYS = [1, 2, 3, 7], CAL_MAX_WORDS = 10, CAL_MAX_WORD = 32;
-const TYPE_ORDER = "SUTBRZ";
-const MAX_LINES = 16;
 
 // --- Small helpers ----------------------------------------------------------
 
@@ -694,6 +348,319 @@ function brand(h) {
   h.replaceChildren(s, "InkTavla");
 }
 document.querySelectorAll(".brand").forEach(brand);
+// --- Pages of the widgets (widget.json -> web/widgets.js) ---------------------------
+// Each widget's page comes from its description: the switch for the band,
+// cards of fields, the secret with its test and places with search. What
+// fields cannot do, the widget's settings.js draws as parts ("extra").
+// Element ids: "<widget>-<key>".
+
+for (const l of ["de", "en"]) Object.assign(TEXTS[l], WIDGET_TEXTS[l]);
+const PAGES = {};  // widget id -> state of its page
+const fieldId = (w, key) => w.id + "-" + key;
+const hintOf = (f) => f.hint && el("p", { class: "hint", "data-t": f.hint });
+
+function pageState(id, page) {
+  const w = { id, page, extra: page.extra || {}, places: {}, secretChange: undefined };
+  w.fields = (page.groups || []).flatMap((g) => g.fields.flatMap((f) => (f.type === "advanced" ? f.fields : [f])));
+  w.secret = w.fields.find((f) => f.type === "secret");
+  w.input = (key) => $(fieldId(w, key));
+  // undefined: unchanged, null: remove, text: new value.
+  w.hasSecret = () => (w.secretChange === null ? false : !!w.secretChange || !!S.secrets[page.secret]);
+  // Coordinates of a place from its fields (also the "Advanced" ones), if valid.
+  w.coords = (key) => {
+    const lat = parseNumber(w.input((key || "place") + "-lat").value), lon = parseNumber(w.input((key || "place") + "-lon").value);
+    return lat !== null && lon !== null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 ? { lat, lon } : null;
+  };
+  return w;
+}
+
+const FIELD_ELS = {
+  text: (w, f) => [el("label", { for: fieldId(w, f.key), "data-t": f.label }),
+    el("input", { id: fieldId(w, f.key), type: "text", maxlength: f.max }), hintOf(f)],
+  switch: (w, f) => [el("div", { class: "sw" }, el("label", { for: fieldId(w, f.key), "data-t": f.label }),
+    el("input", { id: fieldId(w, f.key), type: "checkbox", role: "switch" })), hintOf(f)],
+  choice: (w, f) => (f.style === "seg" ? [el("span", { class: f.sep ? "label sep" : "label", "data-t": f.label }),
+    el("div", { class: "seg", id: fieldId(w, f.key), onclick: (e) => {
+      const b = e.target.closest("button");
+      if (b) { segSet(e.currentTarget, b.dataset.v); setDirty(true); }
+    } }, f.choices.map(([v, label, small]) => el("button", { type: "button", "data-v": String(v) },
+      el("span", { "data-t": label }), small && el("small", {}, small)))), hintOf(f)]
+    : [el("label", { for: fieldId(w, f.key), "data-t": f.label }), el("select", { id: fieldId(w, f.key) }), hintOf(f)]),
+  // Room for the words, commas and spaces.
+  list: (w, f) => [el("label", { for: fieldId(w, f.key), "data-t": f.label }),
+    el("input", { id: fieldId(w, f.key), type: "text", maxlength: f.max_items * (f.max_length + 8) }),
+    el("p", { id: fieldId(w, f.key + "-err"), class: "err", hidden: true, "data-err": "" }), hintOf(f)],
+  hint: (w, f) => [el("p", { class: "hint", "data-t": f.text })],
+  part: (w, f) => w.extra.part(f.name, w),
+  place: (w, f) => [f.label && el("span", { class: f.sep ? "label sep" : "label", "data-t": f.label }),
+    el("div", { id: fieldId(w, (f.key || "place") + "-box") })],
+  advanced: (w, f) => [el("details", {}, el("summary", { "data-t": "advanced" }), f.fields.flatMap((c) => {
+    const id = fieldId(w, c.place || "place");
+    const coord = (which, label) => el("div", {}, el("label", { for: id + "-" + which, "data-t": label }),
+      el("input", { id: id + "-" + which, type: "text", inputmode: "decimal", onchange: () => {
+        const pos = w.coords(c.place);
+        w.places[c.place || "place"] = pos ? { name: "", region: "", lat: pos.lat, lon: pos.lon } : null;
+        renderPlace(w, w.fields.find((f) => f.type === "place" && f.key === c.place));
+      } }));
+    return [c.label && el("span", { class: "label", "data-t": c.label }),
+      el("div", { class: "row" }, coord("lat", "latitude"), coord("lon", "longitude"))];
+  }), el("p", { id: fieldId(w, "coords-err"), class: "err", hidden: true, "data-err": "" }))],
+  secret: (w, f) => {
+    const id = fieldId(w, "secret");
+    const input = el("input", { id, type: "password", autocomplete: "off", spellcheck: "false", placeholder: f.placeholder,
+      oninput: () => { const v = input.value.trim(); w.secretChange = v ? v : undefined; secretChanged(w); } });
+    const test = el("button", { id: id + "-test", type: "button", "data-t": f.test, onclick: () => testSecret(w, test) });
+    const remove = el("button", { class: "danger", id: id + "-remove", type: "button", "data-t": f.remove,
+      onclick: () => { w.secretChange = null; input.value = ""; secretChanged(w); } });
+    return [el("div", { class: "labelrow" }, el("label", { for: id, "data-t": f.label }), el("span", { class: "pill", id: id + "-state" })),
+      input, hintOf(f),
+      f.help && el("details", { id: id + "-help" }, el("summary", { "data-t": f.help.title }),
+        el("ol", { class: "steps" }, f.help.steps.map((s) => el("li", { "data-h": s }))),
+        el("p", { class: "hint", "data-t": f.help.note })),
+      el("div", { class: "actions" }, test, remove), el("p", { id: id + "-result", role: "status", hidden: true })];
+  },
+};
+
+// The page of a widget, built once at the start; the texts come with
+// applyTexts() ("data-h" may hold links; a text that is no key is shown as
+// it is, see t()).
+function widgetSection(w) {
+  const p = w.page;
+  const section = el("section", { class: "page", "data-page": w.id, "data-title": p.name });
+  if (p.band) {
+    section.append(el("div", { class: "card", "data-band": w.id, hidden: true },
+      el("div", { class: "sw" }, el("label", { for: "band-" + w.id, "data-t": p.band.label }),
+        el("input", { id: "band-" + w.id, type: "checkbox", role: "switch", onchange: updateBandHints })),
+      p.band.hint && el("p", { class: "hint", "data-t": p.band.hint, "data-hint-off": p.band.hint_off })));
+  }
+  for (const g of p.groups) {
+    section.append(el("h2", { "data-t": g.title }),
+      el("div", { class: "card" }, g.fields.flatMap((f) => FIELD_ELS[f.type](w, f))));
+  }
+  if (p.foot) section.append(el("p", { class: "hint foot", "data-h": p.foot }));
+  return section;
+}
+for (const [id, page] of Object.entries(WIDGET_PAGES)) {
+  const w = PAGES[id] = pageState(id, page);
+  if (page.groups) $("secWifi").before(widgetSection(w));
+  if (w.extra.init) w.extra.init(w);
+}
+
+// A note on the band switch that is only for when it is off (the weather).
+function updateBandHints() {
+  document.querySelectorAll("p[data-hint-off]").forEach((hint) => {
+    const id = hint.closest("[data-band]").dataset.band, info = widgetInfo(id);
+    hint.hidden = !(info && info.band) || $("band-" + id).checked;
+  });
+}
+
+// Place: chosen card or search; the search stays open while the secret
+// changes, a chosen hit closes it.
+function renderPlace(w, f, keepClosed) {
+  const key = f.key || "place", box = w.input(key + "-box"), place = w.places[key];
+  const wasOpen = !keepClosed && box.querySelector(".search") && !box.querySelector(".search").hidden && place;
+  box.replaceChildren();
+  const results = el("div");
+  const input = el("input", { type: "text", placeholder: t(f.placeholder),
+    "aria-label": t(f.label || w.page.groups.find((g) => g.fields.includes(f)).title) });
+  const searchButton = el("button", { type: "button", style: "flex:0 0 auto", onclick: () => run() }, t("search"));
+  const locked = w.extra.locked && w.extra.locked(w);
+  const form = el("div", { class: "search", hidden: !!place && !wasOpen },
+    locked ? el("p", { class: "hint" }, locked) : el("div", { class: "row" }, input, searchButton),
+    results);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); run(); } });
+  async function run() {
+    const q = input.value.trim();
+    if (q.length < 2 || searchButton.classList.contains("busy")) return;
+    results.replaceChildren(el("p", { class: "hint" }, el("span", { class: "spin" }), t("searching")));
+    busy(searchButton, true);
+    try {
+      const hits = f.search ? await api(f.search + "?q=" + encodeURIComponent(q) + "&lang=" + lang) : await w.extra.search(q, f.key, w);
+      if (!Array.isArray(hits)) { results.replaceChildren(el("p", { class: "err" }, hits)); return; }
+      if (!hits.length) { results.replaceChildren(el("p", { class: "hint" }, t("noHits"))); return; }
+      results.replaceChildren(el("div", { class: "hits" }, hits.map((h) =>
+        el("button", { type: "button", onclick: () => {
+          w.places[key] = h;
+          if (f.name_key) w.input(f.name_key).value = h.name;
+          w.input(key + "-lat").value = String(h.lat);
+          w.input(key + "-lon").value = String(h.lon);
+          if (w.extra.changed) w.extra.changed(w);
+          setDirty(true);
+          renderPlace(w, f, true);
+        } }, el("b", {}, h.name), " ", el("small", {}, [h.region, h.country].filter(Boolean).join(", "))))));
+    } catch (e) {
+      if (e.status !== 401) results.replaceChildren(el("p", { class: "err" }, t("searchFailed")));
+    } finally {
+      busy(searchButton, false);
+    }
+  }
+  if (place) {
+    box.append(el("div", { class: "chosen" },
+      el("div", {}, el("b", {}, place.name || (f.name_key && w.input(f.name_key).value) || "–"),
+        el("small", {}, [place.region, fmtCoord(place.lat) + " / " + fmtCoord(place.lon)].filter(Boolean).join(" · "))),
+      el("button", { type: "button", class: "quiet", onclick: () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); } }, t("change"))));
+  } else {
+    box.append(el("div", { class: "empty" }, t(f.empty)));
+  }
+  box.append(form);
+}
+
+// The secret: never shown, the display only tells whether it is set.
+function secretChanged(w) {
+  secretResult(w, "");
+  secretState(w);
+  for (const f of w.fields) if (f.type === "place") renderPlace(w, f);
+  setDirty(true);
+}
+function secretState(w) {
+  const id = fieldId(w, "secret"), saved = !!S.secrets[w.page.secret];
+  let state = saved ? "set" : "unset";
+  if (w.secretChange === null) state = "removing";
+  else if (w.secretChange) state = "replacing";
+  const pill = $(id + "-state");
+  pill.textContent = t(w.secret.states[state]);
+  pill.className = "pill" + (state === "set" ? "" : " off");
+  $(id + "-remove").hidden = !saved || w.secretChange === null;
+  $(id + "-test").hidden = !w.hasSecret();
+  // Without the secret the guide is open.
+  const help = $(id + "-help");
+  if (help && !w.hasSecret() && !help.dataset.seen) { help.open = true; help.dataset.seen = "1"; }
+}
+// A message below a button: ok (green) or an error, none without a text.
+function say(out, text, ok) {
+  out.textContent = text || "";
+  out.className = ok ? "okmsg" : "err";
+  out.hidden = !text;
+}
+const secretResult = (w, text, ok) => say($(fieldId(w, "secret-result")), text, ok);
+const secretBad = (w, value) => !!value && !new RegExp(w.secret.check.pattern, "i").test(value);
+// The test: the display tries the value typed in (without saving it), else
+// the saved one; settings.js tells what the answer means.
+async function testSecret(w, b) {
+  if (b.classList.contains("busy")) return;
+  const value = w.secretChange || "";
+  if (secretBad(w, value)) return secretResult(w, t(w.secret.check.message));
+  busy(b, true);
+  secretResult(w, "");
+  try {
+    // The display stops after 30 s.
+    secretResult(w, ...await w.extra.test(value, AbortSignal.timeout(45000), w));
+  } catch (e) {
+    if (!(e instanceof HttpError && e.status === 401)) secretResult(w, t("testNoAnswer"));
+  } finally {
+    busy(b, false);
+  }
+}
+
+const FILL = {
+  text: (w, f, c) => { w.input(f.key).value = typeof c[f.key] === "string" && c[f.key].trim() ? c[f.key] : f.default ? t(f.default) : ""; },
+  switch: (w, f, c) => { w.input(f.key).checked = f.default ? c[f.key] !== false : c[f.key] === true; },
+  choice: (w, f, c) => {
+    const values = f.choices.map((ch) => (Array.isArray(ch) ? ch[0] : ch));
+    let v = c[f.key];
+    // Plain numbers keep a value of their own (from a file written by hand).
+    if (!values.includes(v)) v = f.unit && Number.isInteger(v) ? v : f.default;
+    if (f.style === "seg") return segSet(w.input(f.key), String(v));
+    const all = values.includes(v) ? values : [...values, v].sort((a, b) => a - b);
+    w.input(f.key).replaceChildren(...all.map((x) => {
+      const ch = f.choices.find((y) => Array.isArray(y) && y[0] === x);
+      return el("option", { value: x, selected: x === v }, ch ? t(ch[1]) : minutesText(x));
+    }));
+  },
+  list: (w, f, c) => { w.input(f.key).value = Array.isArray(c[f.key]) ? c[f.key].filter((x) => typeof x === "string").join(", ") : ""; },
+  secret: (w) => {
+    w.secretChange = undefined;
+    w.input("secret").value = "";
+    secretResult(w, "");
+    secretState(w);
+  },
+  place: (w, f, c) => {
+    const key = f.key || "place", p = f.key ? c[f.key] || {} : c;
+    const set = typeof p.latitude === "number" && typeof p.longitude === "number";
+    w.places[key] = set ? { name: (f.name_key ? c[f.name_key] : p.name) || "", region: "", lat: p.latitude, lon: p.longitude } : null;
+    w.input(key + "-lat").value = set ? String(p.latitude) : "";
+    w.input(key + "-lon").value = set ? String(p.longitude) : "";
+  },
+};
+function fillPage(w) {
+  const c = sec(w.id);
+  for (const f of w.fields) if (FILL[f.type]) FILL[f.type](w, f, c);
+  for (const f of w.fields) if (f.type === "place") renderPlace(w, f);
+  if (w.extra.fill) w.extra.fill(c, w);
+}
+
+// Only what differs from the defaults is stored.
+const COLLECT = {
+  text: (w, f, k, errors) => {
+    const v = w.input(f.key).value.trim();
+    if (bytes(v) > f.max) errors.push([fieldId(w, f.key), t("tooLong", { n: f.max })]);
+    if (!v || (f.default && v === t(f.default))) delete k[f.key]; else k[f.key] = v;
+  },
+  switch: (w, f, k) => { if (w.input(f.key).checked === f.default) delete k[f.key]; else k[f.key] = !f.default; },
+  choice: (w, f, k) => {
+    let v = f.style === "seg" ? segValue(w.input(f.key)) : w.input(f.key).value;
+    v = v === "" ? f.default : typeof f.default === "number" ? Number(v) : v;
+    if (v === f.default && !f.keep) delete k[f.key]; else k[f.key] = v;
+  },
+  list: (w, f, k, errors) => {
+    const words = w.input(f.key).value.split(",").map((x) => x.trim()).filter((x) => x);
+    const err = fieldId(w, f.key + "-err");
+    if (words.length > f.max_items) errors.push([err, t(f.too_many, { n: f.max_items })]);
+    if (words.some((x) => bytes(x) > f.max_length)) errors.push([err, t("tooLong", { n: f.max_length })]);
+    if (words.length) k[f.key] = words; else delete k[f.key];
+  },
+  secret: (w, f, k, errors) => { if (secretBad(w, w.secretChange)) errors.push([fieldId(w, "secret"), t(f.check.message)]); },
+  place: (w, f, k, errors) => {
+    const key = f.key || "place", pos = w.coords(f.key);
+    if (!pos && (parseNumber(w.input(key + "-lat").value) !== null || parseNumber(w.input(key + "-lon").value) !== null)) {
+      errors.push([fieldId(w, "coords-err"), t("coordinatesBad")]);
+    } else if (!f.key) {
+      if (pos) { k.latitude = pos.lat; k.longitude = pos.lon; } else { delete k.latitude; delete k.longitude; }
+    } else if (!pos) {
+      delete k[f.key];
+    } else {
+      const p = {}, name = w.places[key] && w.places[key].name;
+      if (name) p.name = name.slice(0, 32);
+      p.latitude = pos.lat;
+      p.longitude = pos.lon;
+      k[f.key] = p;
+    }
+  },
+};
+function collectPage(w, c, errors) {
+  const k = c.widgets[w.id] = c.widgets[w.id] || {};
+  for (const f of w.fields) if (COLLECT[f.type]) COLLECT[f.type](w, f, k, errors);
+  if (w.extra.collect) w.extra.collect(k, errors, w);
+  if (!Object.keys(k).length) delete c.widgets[w.id];
+}
+
+// Line on the overview: the provider and the secret (whether it is set) or
+// the place.
+function widgetSummary(w) {
+  if (w.extra.summary) return w.extra.summary(w);
+  const place = w.fields.find((f) => f.type === "place" && f.name_key);
+  if (w.secret) return [w.page.provider, t(w.secret.states[w.hasSecret() ? "set" : "unset"])];
+  if (!place) return [w.page.provider];
+  const lat = parseNumber(w.input("place-lat").value), lon = parseNumber(w.input("place-lon").value);
+  return [w.page.provider, lat === null ? t("noPlace")
+    : short(w.input(place.name_key).value.trim() || (w.places.place && w.places.place.name) || fmtCoord(lat) + " / " + fmtCoord(lon))];
+}
+// Widgets that cannot show anything yet: a required secret or place is
+// missing.
+const needsSetup = (w) => (w.extra.needsSetup ? w.extra.needsSetup(w)
+  : w.fields.some((f) => f.required && (f.type === "secret" ? !w.hasSecret() : !w.coords(f.key))));
+
+function parseNumber(text) {
+  const s = String(text).trim().replace(",", ".");
+  if (!s) return null;
+  const v = Number(s);
+  return Number.isFinite(v) ? v : NaN;
+}
+function fmtCoord(v) { return Number(v).toLocaleString(lang === "en" ? "en-GB" : "de-DE", { maximumFractionDigits: 4 }); }
+function minutesText(m) {
+  return m % 60 === 0 && m >= 60 ? m / 60 + " h" : m + " min";
+}
+
 // Head of every page but the overview: back link and title.
 document.querySelectorAll("main .page[data-title]").forEach((p) => {
   p.prepend(el("header", { class: "ph" },
@@ -707,6 +674,8 @@ function applyTexts() {
   document.querySelectorAll("[data-t]").forEach((e) => {
     e.textContent = e.closest("#secSystem") ? te(e.dataset.t) : t(e.dataset.t);
   });
+  // Texts of widget.json that may hold links.
+  document.querySelectorAll("[data-h]").forEach((e) => { e.innerHTML = t(e.dataset.h); });
 }
 function show(id) {
   for (const v of ["loading", "login", "closed", "restarting", "main"]) $(v).hidden = v !== id;
@@ -772,30 +741,9 @@ function busy(button, on) {
 
 let S = null;          // state from the display
 let config = {};       // configuration as loaded (other settings are kept as they are)
-let calendarChange;    // undefined: unchanged, null: remove
 let closesAt = 0;      // ms (local clock)
 let dirty = false;
 let saving = false;
-const mvg = {          // the departures form
-  station: null,       // {id, name, place}
-  station2: null,
-  mode: "list",
-  catalogs: {},        // station id -> {state: "loading"|"ok"|"failed", lines: [...]}
-  // Assignment per station: key -> {type, H: value, R: value}
-  // list/two: true = shown; dir: 0 / 1 = section, -1 = hidden
-  pick: {},
-  pick2: {},
-  names: ["", ""],
-  // Per station (0: first, 1: second): modes of transport switched off,
-  // saved assignments of switched-off modes (dir), set-up still to do once
-  // the lines are loaded, and whether everything is to be ticked then.
-  st: [],
-};
-
-function resetStationState(i, fillAll) {
-  mvg.st[i] = { off: new Set(), saved: {}, pending: true, fillAll };
-}
-
 function touched() {
   if (S) closesAt = Date.now() + S.timeout_s * 1000;
   showOpenUntil();
@@ -916,17 +864,10 @@ function fillBand() {
   document.querySelectorAll("[data-band]").forEach((row) => {
     const id = row.dataset.band, info = widgetInfo(id);
     row.hidden = !(info && info.band);
-    const box = row.querySelector("input");
-    if (box) box.checked = sec(id).band !== false;
+    row.querySelector("input").checked = sec(id).band !== false;
   });
-  updateBandHint();
+  updateBandHints();
 }
-// The note on the weather switch is only for when it is off.
-function updateBandHint() {
-  const hint = document.querySelector('p[data-band="weather"]'), info = widgetInfo("weather");
-  if (hint) hint.hidden = !(info && info.band) || $("bandWeather").checked;
-}
-$("bandWeather").addEventListener("change", updateBandHint);
 function collectBand(c) {
   document.querySelectorAll("[data-band] input").forEach((box) => {
     const id = box.closest("[data-band]").dataset.band, info = widgetInfo(id);
@@ -938,1016 +879,11 @@ function collectBand(c) {
 
 function fillForm() {
   fillBand();
-  fillMvg();
-  fillWeather();
-  fillCalendar();
-  fillRoute();
+  for (const w of Object.values(PAGES)) fillPage(w);
   fillDisplay();
   fillWifi();
   fillDevice();
   $("issues").hidden = true;
-}
-
-// Line entries "S3:H:S" -> pick map.
-function parseLines(list, value) {
-  const pick = {};
-  for (const entry of list || []) {
-    const p = String(entry).split(":");
-    if (p.length !== 3) continue;
-    const key = p[0].replace(/\s/g, "").toUpperCase();
-    const item = pick[key] || (pick[key] = { type: p[2].toUpperCase(), label: key });
-    const d = p[1].toUpperCase();
-    if (d === "H" || d === "B") item.H = value;
-    if (d === "R" || d === "B") item.R = value;
-  }
-  return pick;
-}
-
-function fillMvg() {
-  const c = sec("mvg");
-  const sections = Array.isArray(c.sections) && c.sections.length === 2 ? c.sections : null;
-  mvg.station = c.station ? { id: c.station, name: c.name || c.station, place: "" } : null;
-  mvg.station2 = null;
-  mvg.pick = {};
-  mvg.pick2 = {};
-  mvg.names = ["", ""];
-  let displayName = c.name || "";
-  if (sections && sections.some((s) => s.station)) {
-    mvg.mode = "two";
-    const s1 = sections[0], s2 = sections[1];
-    if (s1.station) mvg.station = { id: s1.station, name: s1.name || s1.station, place: "" };
-    if (s2.station) mvg.station2 = { id: s2.station, name: s2.name || s2.station, place: "" };
-    mvg.pick = parseLines(s1.lines, true);
-    mvg.pick2 = parseLines(s2.lines, true);
-    mvg.names = [s1.name || "", s2.name || ""];
-    // The title of the first station is the display name (formerly a field
-    // of its own: an older setting is kept).
-    if (s1.name) displayName = s1.name;
-  } else if (sections) {
-    mvg.mode = "dir";
-    mvg.names = [sections[0].name || "", sections[1].name || ""];
-    mvg.pick = parseLines(sections[0].lines, 0);
-    const second = parseLines(sections[1].lines, 1);
-    for (const [k, v] of Object.entries(second)) {
-      const item = mvg.pick[k] || (mvg.pick[k] = { type: v.type, label: v.label });
-      if (v.H !== undefined) item.H = 1;
-      if (v.R !== undefined) item.R = 1;
-    }
-  } else {
-    mvg.mode = "list";
-    mvg.pick = parseLines(c.lines, true);
-    if (c.direction === "H" || c.direction === "R") {
-      // Old setting "only direction H/R" without lines: shown in the table
-      // once the lines are loaded.
-      mvg.directionOnly = c.direction;
-    }
-  }
-  // No saved line list = all lines (list and two stations).
-  if (mvg.mode === "two") {
-    resetStationState(0, !Object.keys(mvg.pick).length);
-    resetStationState(1, !Object.keys(mvg.pick2).length);
-  } else {
-    resetStationState(0, mvg.mode === "list" && !Object.keys(mvg.pick).length);
-    resetStationState(1, false);
-  }
-  $("mvgName").value = displayName;
-  $("mvgName").placeholder = t("displayNamePlaceholder");
-  segSet($("mvgMode"), mvg.mode);
-  segSet($("mvgTime"), c.time_format === "minutes" ? "minutes" : "clock");
-  // Up to 0.4 a switch: false = off, true = up to two lines.
-  const incidents = c.incidents === false ? 0 : c.incidents === true ? 2 : c.incidents;
-  segSet($("mvgIncidents"), [0, 1, 2].includes(incidents) ? String(incidents) : "1");
-  showMvgStation();
-  renderMvgBody();
-}
-
-// The station of the widget: chosen card or search.
-function showMvgStation() {
-  renderStation($("mvgStation"), () => mvg.station, (s) => {
-    mvg.station = s;
-    mvg.pick = {};
-    resetStationState(0, true);
-    // The display name follows the station; it stays editable.
-    $("mvgName").value = s.name;
-    renderMvgBody();
-  });
-}
-
-// Station by its global ID: format check here, the name from the MVG through
-// the display (also confirms that the station exists).
-const STATION_ID = /^[a-z]{2}(:[A-Za-z0-9_]+)+$/;
-
-// Station: chosen card or search. Below the search a link opens a field for
-// the global ID (for stations the search does not find).
-function renderStation(box, get, set) {
-  box.replaceChildren();
-  const current = get();
-  const choose = (s) => { set(s); setDirty(true); renderStation(box, get, set); };
-  const results = el("div");
-  const input = el("input", { type: "text", placeholder: t("searchPlaceholder"), "aria-label": t("station") });
-  const idInput = el("input", { type: "text", autocapitalize: "off", autocomplete: "off", spellcheck: "false",
-    placeholder: "de:09162:10", "aria-label": t("globalId") });
-  const idStatus = el("p", { hidden: true });
-  const idForm = el("div", { class: "globalid", hidden: true },
-    el("label", {}, t("globalId")),
-    el("div", { class: "row" }, idInput,
-      el("button", { type: "button", style: "flex:0 0 auto", onclick: () => applyId() }, t("globalIdApply"))),
-    el("p", { class: "hint" }, t("globalIdHint")),
-    idStatus);
-  const idLink = el("button", { type: "button", class: "quiet small",
-    onclick: () => { idForm.hidden = false; idLink.hidden = true; idInput.focus(); } }, t("globalIdSet"));
-  const searchButton = el("button", { type: "button", style: "flex:0 0 auto", onclick: () => run() }, t("search"));
-  const form = el("div", { hidden: !!current },
-    el("div", { class: "row" }, input, searchButton),
-    results, idLink, idForm);
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); run(); } });
-  idInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); applyId(); } });
-  async function run() {
-    const q = input.value.trim();
-    if (q.length < 2) return;
-    results.replaceChildren(el("p", { class: "hint" }, el("span", { class: "spin" }), t("searching")));
-    busy(searchButton, true);
-    try {
-      const hits = await api("api/mvg/stations?q=" + encodeURIComponent(q));
-      if (!hits.length) { results.replaceChildren(el("p", { class: "hint" }, t("noHits"))); return; }
-      results.replaceChildren(el("div", { class: "hits" }, hits.map((h) =>
-        el("button", { type: "button", onclick: () => choose({ id: h.id, name: h.name, place: h.place }) },
-          el("b", {}, h.name), " ", el("small", {}, [h.place, typesText(h.types)].filter(Boolean).join(" · "))))));
-    } catch (e) {
-      if (e.status !== 401) results.replaceChildren(el("p", { class: "err" }, t("searchFailed")));
-    } finally {
-      busy(searchButton, false);
-    }
-  }
-  async function applyId() {
-    const id = idInput.value.trim();
-    const say = (cls, ...content) => { idStatus.className = cls; idStatus.replaceChildren(...content); idStatus.hidden = false; };
-    if (!STATION_ID.test(id) || id.length > 32) { say("err", t("globalIdBad")); return; }
-    say("hint", el("span", { class: "spin" }), t("globalIdChecking"));
-    try {
-      const found = await api("api/mvg/station?id=" + encodeURIComponent(id));
-      choose({ id: found.id, name: found.name, place: "" });
-    } catch (e) {
-      if (e.status !== 401) say("err", t("globalIdUnknown"));
-    }
-  }
-  if (current) {
-    box.append(el("div", { class: "chosen" },
-      el("div", {}, el("b", {}, current.name), el("small", {}, [current.place, current.id].filter(Boolean).join(" · "))),
-      el("button", { type: "button", class: "quiet", onclick: () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); } }, t("change"))));
-  } else {
-    box.append(el("div", { class: "empty" }, t("stationNone")));
-  }
-  box.append(form);
-  if (!current) form.hidden = false;
-}
-
-function typesText(types) {
-  return (types || "").split("").map((c) => t("type" + c)).join(", ");
-}
-
-// Lines of a station (cached; loading takes several requests on the
-// display).
-async function loadCatalog(id, rerender) {
-  if (!id) return;
-  const c = mvg.catalogs[id];
-  if (c && (c.state === "ok" || c.state === "loading")) return;
-  // No rerender here: the caller draws the "loading" state itself (a nested
-  // rerender inside renderMvgBody() drew status and table twice).
-  mvg.catalogs[id] = { state: "loading", lines: [] };
-  try {
-    const lines = await api("api/mvg/lines?station=" + encodeURIComponent(id));
-    mvg.catalogs[id] = { state: "ok", lines };
-  } catch (e) {
-    mvg.catalogs[id] = { state: "failed", lines: [] };
-  }
-  rerender();
-  if (!dirty && S) baseline = areaState();
-}
-
-// Lines to show: those of the catalog and those already selected.
-function rowsFor(id, pick) {
-  const cat = mvg.catalogs[id];
-  const lines = cat && cat.state === "ok" ? cat.lines.map((l) => ({ ...l })) : [];
-  for (const [key, v] of Object.entries(pick)) {
-    if (!lines.some((l) => l.key === key)) lines.push({ key, label: v.label || key, type: v.type, H: [], R: [] });
-  }
-  lines.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
-  return lines;
-}
-
-// Directions listed for a line: those with departures in the next 12 hours
-// or already selected; a line without any departures lists both (in the
-// closed group at the end).
-const isInactive = (line) => !["H", "R"].some((d) => (line[d] || []).length);
-function dirsOf(line, pick) {
-  if (isInactive(line)) return ["H", "R"];
-  return ["H", "R"].filter((d) => (line[d] || []).length || (!!pick[line.key] && pick[line.key][d] !== undefined));
-}
-
-// Modes of transport that run at a station (in display order).
-function modesOf(rows) {
-  return [...TYPE_ORDER].filter((type) => rows.some((l) => l.type === type));
-}
-
-function catalogReady(id) {
-  const cat = mvg.catalogs[id];
-  return !!cat && cat.state === "ok";
-}
-
-// Sets up the mode buttons of a station once its lines are known. A new
-// station or one without a saved line list starts with everything selected;
-// a saved selection switches off the modes without a selected line.
-function initStationState(i, id, pick) {
-  const st = mvg.st[i];
-  if (!st.pending || !catalogReady(id)) return;
-  st.pending = false;
-  const rows = rowsFor(id, pick);
-  st.off = new Set();
-  if (mvg.mode === "dir") {
-    for (const type of modesOf(rows)) {
-      if (Object.keys(pick).length && !rows.some((l) => l.type === type && pick[l.key])) st.off.add(type);
-    }
-    return;
-  }
-  if (st.fillAll) {
-    for (const line of rows) setLine(pick, line, true);
-    st.fillAll = false;
-    return;
-  }
-  for (const type of modesOf(rows)) {
-    if (!rows.some((l) => l.type === type && pick[l.key])) st.off.add(type);
-  }
-}
-
-// list/two: ticks every listed direction of a line (on) or clears it.
-function setLine(pick, line, on) {
-  if (!on) { delete pick[line.key]; return; }
-  const it = pick[line.key] || (pick[line.key] = { type: line.type, label: line.label });
-  for (const d of dirsOf(line, pick)) it[d] = true;
-}
-
-// list/two: everything ticked = no line list is saved (all lines, also
-// future ones). Before the lines are loaded, a station without a saved list
-// counts as "all".
-function allTicked(i, id, pick) {
-  const st = mvg.st[i];
-  if (st.pending && st.fillAll) return true;
-  // Lines not loaded (failed): the saved selection stays as it is.
-  if (!catalogReady(id)) return !Object.keys(pick).length;
-  const rows = rowsFor(id, pick);
-  return rows.every((line) => dirsOf(line, pick).every((d) => !!pick[line.key] && pick[line.key][d] === true));
-}
-
-// One button per mode of transport at this station. list/two: pressing an
-// active mode clears all its lines and hides its list; pressing it again
-// shows the list with all its lines ticked. dir: pressing an active mode
-// hides all its lines and closes the list; pressing it again restores the
-// previous assignment.
-function modeButtons(i, id, pick, rows) {
-  const st = mvg.st[i];
-  const modes = modesOf(rows);
-  if (!modes.length) return null;
-  const toggle = (type) => {
-    const mine = rows.filter((l) => l.type === type);
-    if (!st.off.has(type)) {
-      st.off.add(type);
-      if (mvg.mode === "dir") {
-        const keep = {};
-        for (const line of mine) if (pick[line.key]) keep[line.key] = { ...pick[line.key] };
-        st.saved[type] = keep;
-      }
-      for (const line of mine) delete pick[line.key];
-    } else {
-      st.off.delete(type);
-      if (mvg.mode === "dir") {
-        for (const [key, v] of Object.entries(st.saved[type] || {})) pick[key] = v;
-        delete st.saved[type];
-      } else {
-        for (const line of mine) setLine(pick, line, true);
-      }
-    }
-    setDirty(true);
-    renderMvgBody();
-  };
-  return el("div", {},
-    el("span", { class: "label" }, t("transportModes")),
-    el("div", { class: "chips" }, modes.map((type) => el("button", {
-      type: "button", class: "chip", "aria-pressed": String(!st.off.has(type)), onclick: () => toggle(type),
-    }, t("type" + type)))),
-    el("p", { class: "hint" }, t(mvg.mode === "dir" ? "transportHintDir" : "transportHint")));
-}
-
-// Departures part of one station: status, mode buttons and the table.
-function stationLines(i, id, pick, control, rerender) {
-  const box = el("div");
-  loadCatalog(id, rerender);
-  initStationState(i, id, pick);
-  const status = catalogStatus(id, rerender);
-  if (status) box.append(status);
-  const rows = rowsFor(id, pick);
-  if (!mvg.st[i].pending) {
-    const buttons = modeButtons(i, id, pick, rows);
-    if (buttons) box.append(buttons);
-  }
-  box.append(linesTable(i, rows, pick, control));
-  return box;
-}
-
-function catalogStatus(id, rerender) {
-  const cat = mvg.catalogs[id];
-  if (!cat || cat.state === "loading") {
-    return el("p", { class: "hint" }, el("span", { class: "spin" }), t("loadingLines"));
-  }
-  if (cat.state === "failed") {
-    return el("p", { class: "err" }, t("linesFailed"), " ",
-      el("button", { type: "button", class: "quiet", onclick: () => { delete mvg.catalogs[id]; loadCatalog(id, rerender); rerender(); } }, t("retry")));
-  }
-  return null;
-}
-
-function sym(line) {
-  return el("span", { class: "sym " + line.type }, line.label.replace(/\s/g, ""));
-}
-
-// Table of lines and directions, one open list per mode of transport that
-// is switched on; lines without any departures go into a closed group at
-// the end. control(line, dir) returns the input.
-function linesTable(i, rows, pick, control) {
-  const off = mvg.st[i].off;
-  const box = el("div", { class: "lines" });
-  const row = (line, dir) => {
-    const dest = (line[dir] || []).join(", ");
-    return el("div", { class: "line" }, sym(line),
-      el("div", { class: "dest" }, dest || el("i", {}, t("noDestinations")), el("small", {}, t("direction") + " " + dir)),
-      control(line, dir));
-  };
-  const inactive = [];
-  let group = null;
-  let details = null;
-  for (const line of rows) {
-    if (off.has(line.type)) continue;
-    if (isInactive(line)) { inactive.push(line); continue; }
-    if (line.type !== group) {
-      group = line.type;
-      details = el("details", { open: true }, el("summary", { class: "grp" }, t("type" + group)));
-      box.append(details);
-    }
-    for (const dir of dirsOf(line, pick)) details.append(row(line, dir));
-  }
-  if (inactive.length) {
-    // Open when only some of these lines are chosen (so the choice is seen).
-    const ticked = inactive.filter((l) => pick[l.key]).length;
-    const rest = el("details", { open: (ticked && ticked < inactive.length) || undefined }, el("summary", { class: "grp" }, t("inactiveLines") + " (" + inactive.length + ")"));
-    for (const line of inactive) for (const dir of ["H", "R"]) rest.append(row(line, dir));
-    box.append(rest);
-  }
-  return box;
-}
-
-function renderMvgBody() {
-  const body = $("mvgModeBody");
-  body.replaceChildren();
-  const rerender = () => renderMvgBody();
-  const id = mvg.station && mvg.station.id;
-  if (mvg.mode === "list") {
-    body.append(el("h3", {}, t("linesAndDirections")), el("p", { class: "hint" }, t("listHint")));
-    if (!id) return;
-    body.append(stationLines(0, id, mvg.pick, (line, dir) => checkbox(mvg.pick, line, dir), rerender));
-    body.append(el("p", { class: "err", id: "mvgLinesError", hidden: true }));
-  } else if (mvg.mode === "dir") {
-    body.append(el("div", { class: "pair" },
-      [0, 1].map((i) => el("div", {},
-        el("label", { for: "secName" + i }, t("section") + " " + (i + 1)),
-        el("input", { id: "secName" + i, type: "text", maxlength: 24, value: mvg.names[i],
-          placeholder: t(i === 0 ? "sectionDefault1" : "sectionDefault2"),
-          oninput: (e) => { mvg.names[i] = e.target.value; setDirty(true); } })))));
-    body.append(el("h3", {}, t("linesAndDirections")), el("p", { class: "hint" }, t("dirHint")));
-    if (!id) return;
-    body.append(stationLines(0, id, mvg.pick, (line, dir) => sectionSelect(line, dir), rerender));
-    body.append(el("p", { class: "err", id: "mvgLinesError", hidden: true }));
-  } else {
-    body.append(el("p", { class: "hint" }, t("twoHint")));
-    [0, 1].forEach((i) => {
-      const station = i === 0 ? mvg.station : mvg.station2;
-      const pick = i === 0 ? mvg.pick : mvg.pick2;
-      body.append(el("h3", {}, t("section") + " " + (i + 1)));
-      if (i === 0) {
-        body.append(el("p", { class: "hint" }, t("station") + ": " + (station ? station.name : "–") +
-          ". " + t("firstSectionTitle")));
-      }
-      if (i === 1) {
-        const box = el("div");
-        body.append(el("span", { class: "label" }, t("secondStation")), box);
-        renderStation(box, () => mvg.station2, (s) => {
-          mvg.station2 = s;
-          mvg.pick2 = {};
-          resetStationState(1, true);
-          renderMvgBody();
-        });
-        body.append(el("label", { for: "secName1" }, t("sectionName")),
-          el("input", { id: "secName1", type: "text", maxlength: 24, value: mvg.names[1], placeholder: station ? station.name : "",
-            oninput: (e) => { mvg.names[1] = e.target.value; setDirty(true); } }));
-      }
-      if (station) body.append(stationLines(i, station.id, pick, (line, dir) => checkbox(pick, line, dir), rerender));
-    });
-    body.append(el("p", { class: "err", id: "mvgLinesError", hidden: true }));
-  }
-}
-
-function checkbox(pick, line, dir) {
-  const item = pick[line.key];
-  return el("input", { type: "checkbox", "aria-label": line.label + " " + dir, checked: !!(item && item[dir]),
-    onchange: (e) => {
-      const it = pick[line.key] || (pick[line.key] = { type: line.type, label: line.label });
-      if (e.target.checked) it[dir] = true; else delete it[dir];
-      if (it.H === undefined && it.R === undefined) delete pick[line.key];
-      setDirty(true);
-    } });
-}
-
-function sectionSelect(line, dir) {
-  const item = mvg.pick[line.key];
-  const value = item && item[dir] !== undefined ? item[dir] : -1;
-  const name = (i) => mvg.names[i] || t("section") + " " + (i + 1);
-  return el("select", { "aria-label": line.label + " " + dir,
-    onchange: (e) => {
-      const v = Number(e.target.value);
-      const it = mvg.pick[line.key] || (mvg.pick[line.key] = { type: line.type, label: line.label });
-      if (v < 0) delete it[dir]; else it[dir] = v;
-      if (it.H === undefined && it.R === undefined) delete mvg.pick[line.key];
-      setDirty(true);
-    } },
-  el("option", { value: 0, selected: value === 0 }, name(0)),
-  el("option", { value: 1, selected: value === 1 }, name(1)),
-  el("option", { value: -1, selected: value === -1 }, t("hidden")));
-}
-
-$("mvgMode").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b || b.dataset.v === mvg.mode) return;
-  // The lines start empty in another layout (the meaning differs).
-  mvg.mode = b.dataset.v;
-  mvg.pick = {};
-  mvg.pick2 = {};
-  mvg.names = ["", ""];
-  resetStationState(0, mvg.mode !== "dir");
-  resetStationState(1, true);
-  segSet($("mvgMode"), mvg.mode);
-  renderMvgBody();
-  setDirty(true);
-});
-for (const id of ["mvgTime", "mvgIncidents"]) {
-  $(id).addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    segSet($(id), b.dataset.v);
-    setDirty(true);
-  });
-}
-
-// pick map -> line entries; a line with both directions of the same value
-// becomes one entry "B".
-function linesOf(pick, value) {
-  const out = [];
-  for (const [key, it] of Object.entries(pick)) {
-    const h = it.H === value, r = it.R === value;
-    if (h && r) out.push(key + ":B:" + it.type);
-    else if (h) out.push(key + ":H:" + it.type);
-    else if (r) out.push(key + ":R:" + it.type);
-  }
-  return out;
-}
-
-// --- Weather -----------------------------------------------------------------------
-
-let place = null;  // {name, region, lat, lon}
-function fillWeather() {
-  const c = sec("weather");
-  place = typeof c.latitude === "number" && typeof c.longitude === "number"
-    ? { name: c.name || "", region: "", lat: c.latitude, lon: c.longitude } : null;
-  $("weatherName").value = c.name || "";
-  $("weatherLat").value = place ? String(place.lat) : "";
-  $("weatherLon").value = place ? String(place.lon) : "";
-  renderPlace();
-}
-function fmtCoord(v) { return Number(v).toLocaleString(lang === "en" ? "en-GB" : "de-DE", { maximumFractionDigits: 4 }); }
-function renderPlace() {
-  const box = $("weatherPlace");
-  box.replaceChildren();
-  const results = el("div");
-  const input = el("input", { type: "text", placeholder: t("placePlaceholder"), "aria-label": t("place") });
-  const searchButton = el("button", { type: "button", style: "flex:0 0 auto", onclick: () => run() }, t("search"));
-  const form = el("div", { hidden: !!place },
-    el("div", { class: "row" }, input, searchButton),
-    results);
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); run(); } });
-  async function run() {
-    const q = input.value.trim();
-    if (q.length < 2) return;
-    results.replaceChildren(el("p", { class: "hint" }, el("span", { class: "spin" }), t("searching")));
-    busy(searchButton, true);
-    try {
-      const hits = await api("api/weather/places?q=" + encodeURIComponent(q) + "&lang=" + lang);
-      if (!hits.length) { results.replaceChildren(el("p", { class: "hint" }, t("noHits"))); return; }
-      results.replaceChildren(el("div", { class: "hits" }, hits.map((h) =>
-        el("button", { type: "button", onclick: () => {
-          place = h;
-          $("weatherName").value = h.name;
-          $("weatherLat").value = String(h.lat);
-          $("weatherLon").value = String(h.lon);
-          setDirty(true);
-          renderPlace();
-        } }, el("b", {}, h.name), " ", el("small", {}, [h.region, h.country].filter(Boolean).join(", "))))));
-    } catch (e) {
-      if (e.status !== 401) results.replaceChildren(el("p", { class: "err" }, t("searchFailed")));
-    } finally {
-      busy(searchButton, false);
-    }
-  }
-  if (place) {
-    box.append(el("div", { class: "chosen" },
-      el("div", {}, el("b", {}, place.name || $("weatherName").value || "–"),
-        el("small", {}, [place.region, fmtCoord(place.lat) + " / " + fmtCoord(place.lon)].filter(Boolean).join(" · "))),
-      el("button", { type: "button", class: "quiet", onclick: () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); } }, t("change"))));
-  } else {
-    box.append(el("div", { class: "empty" }, t("placeNone")));
-  }
-  box.append(form);
-}
-for (const id of ["weatherLat", "weatherLon"]) {
-  $(id).addEventListener("change", () => {
-    const lat = parseNumber($("weatherLat").value), lon = parseNumber($("weatherLon").value);
-    place = lat !== null && lon !== null ? { name: $("weatherName").value, region: "", lat, lon } : null;
-    renderPlace();
-  });
-}
-function parseNumber(text) {
-  const s = String(text).trim().replace(",", ".");
-  if (!s) return null;
-  const v = Number(s);
-  return Number.isFinite(v) ? v : NaN;
-}
-
-// --- Calendar ---------------------------------------------------------------------
-
-function minutesText(m) {
-  return m % 60 === 0 && m >= 60 ? m / 60 + " h" : m + " min";
-}
-function fillCalendar() {
-  calendarChange = undefined;
-  $("calendarUrl").value = "";
-  calendarTestResult("");
-  showCalendarState();
-  const c = sec("calendar");
-  const days = CAL_DAYS.includes(c.days) ? c.days : 7;
-  const dayNames = { 1: "calDaysOne", 2: "calDaysTwo", 3: "calDaysThree", 7: "calDaysWeek" };
-  $("calDays").replaceChildren(...CAL_DAYS.map((n) =>
-    el("option", { value: n, selected: n === days }, t(dayNames[n]))));
-  $("calAllDay").checked = c.all_day !== false;
-  $("calPast").checked = c.past !== false;
-  $("calLocation").checked = c.location === true;
-  $("calMore").checked = c.more === true;
-  $("calWrap").checked = c.wrap !== false;
-  $("calExclude").value = Array.isArray(c.exclude) ? c.exclude.filter((w) => typeof w === "string").join(", ") : "";
-  const refresh = Number.isInteger(c.refresh_minutes) ? c.refresh_minutes : 15;
-  const choices = CAL_REFRESH_CHOICES.includes(refresh) ? CAL_REFRESH_CHOICES : [...CAL_REFRESH_CHOICES, refresh].sort((a, b) => a - b);
-  $("calRefresh").replaceChildren(...choices.map((m) =>
-    el("option", { value: m, selected: m === refresh }, minutesText(m))));
-}
-function showCalendarState() {
-  const p = $("calendarState");
-  let key = S.secrets.calendar_url ? "calendarSet" : "calendarUnset";
-  if (calendarChange === null) key = "calendarRemoving";
-  else if (calendarChange) key = "calendarReplacing";
-  p.textContent = t(key);
-  p.className = "pill" + (key === "calendarSet" ? "" : " off");
-  $("calendarRemove").hidden = !S.secrets.calendar_url || calendarChange === null;
-  $("calendarTest").hidden = !hasAddress();
-}
-// "Adresse testen": the display requests the address typed in (without
-// saving it), else the saved one. The address is never sent back.
-function calendarTestResult(text, ok) {
-  const out = $("calendarTestResult");
-  out.textContent = text || "";
-  out.className = ok ? "okmsg" : "err";
-  out.hidden = !text;
-}
-$("calendarTest").addEventListener("click", async () => {
-  const b = $("calendarTest");
-  if (b.classList.contains("busy")) return;
-  const url = calendarChange || "";
-  if (url && !/^(https|webcal):\/\//i.test(url)) return calendarTestResult(t("urlBad"));
-  busy(b, true);
-  calendarTestResult("");
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), 45000);  // the display stops after 30 s
-  try {
-    const r = await api("api/calendar/test", { method: "POST", json: url ? { url } : {}, signal: stop.signal });
-    if (r && r.ok) {
-      calendarTestResult(t(r.events === 0 ? "testNone" : r.events === 1 ? "testOne" : "testOk", { n: r.events, days: r.days }), true);
-    } else {
-      const key = r && r.error === "invalid" ? "urlBad" : "test_" + (r && r.error);
-      calendarTestResult(t(TEXTS.de[key] ? key : "test_network"));
-    }
-  } catch (e) {
-    if (!(e instanceof HttpError && e.status === 401)) calendarTestResult(t("testNoAnswer"));
-  } finally {
-    clearTimeout(timer);
-    busy(b, false);
-  }
-});
-$("calendarUrl").addEventListener("input", (e) => {
-  const v = e.target.value.trim();
-  calendarChange = v ? v : undefined;
-  calendarTestResult("");
-  showCalendarState();
-  setDirty(true);
-});
-$("calendarRemove").addEventListener("click", () => {
-  calendarChange = null;
-  $("calendarUrl").value = "";
-  calendarTestResult("");
-  showCalendarState();
-  setDirty(true);
-});
-
-// --- TomTom drive time (R3) -------------------------------------------------------
-// Key (a secret like the calendar address), start and goal over TomTom's
-// search (through the display, which adds the key), alternatives, time
-// window and "Route testen". The key never comes back from the display.
-
-let routeKeyChange;  // undefined: unchanged, null: delete, text: new key
-const routePlace = { from: null, to: null };  // {name, region, lat, lon}
-const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-const DAY_PRESETS = [["mon-fri", "routeDaysMonFri"], ["mon-sat", "routeDaysMonSat"],
-  ["daily", "routeDaysDaily"], ["sat-sun", "routeDaysWeekend"], ["own", "routeDaysOwn"]];
-const DEFAULT_WINDOW = { days: "mon-fri", from: "06:00", to: "09:30" };
-const PLACE_IDS = { from: ["routeFromPlace", "routeFromLat", "routeFromLon"],
-  to: ["routeToPlace", "routeToLat", "routeToLon"] };
-
-const hasRouteKey = () => (routeKeyChange === null ? false : !!routeKeyChange || !!S.secrets.tomtom_key);
-// Coordinates of a place from the fields (also the "Advanced" ones).
-function routeCoords(which) {
-  const [, latId, lonId] = PLACE_IDS[which];
-  const lat = parseNumber($(latId).value), lon = parseNumber($(lonId).value);
-  const ok = lat !== null && lon !== null && !Number.isNaN(lat) && !Number.isNaN(lon) &&
-    lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
-  return ok ? { lat, lon } : null;
-}
-
-function fillRoute() {
-  const c = sec("route");
-  routeKeyChange = undefined;
-  $("routeKey").value = "";
-  routeMessage("routeKeyResult", "");
-  routeMessage("routeTestResult", "");
-  $("routePreview").hidden = true;
-  showRouteKeyState();
-  for (const which of ["from", "to"]) {
-    const p = c[which] || {};
-    const [, latId, lonId] = PLACE_IDS[which];
-    const set = typeof p.latitude === "number" && typeof p.longitude === "number";
-    routePlace[which] = set ? { name: p.name || "", region: "", lat: p.latitude, lon: p.longitude } : null;
-    $(latId).value = set ? String(p.latitude) : "";
-    $(lonId).value = set ? String(p.longitude) : "";
-    renderRoutePlace(which);
-  }
-  $("routeTitle").value = typeof c.title === "string" && c.title.trim() ? c.title : t("routeTitleDefault");
-  segSet($("routeAlt"), String([0, 1, 2].includes(c.alternatives) ? c.alternatives : 2));
-  $("routeNorthUp").checked = c.north_up === true;
-  const w = c.window === "always" ? null : Object.assign({}, DEFAULT_WINDOW, typeof c.window === "object" ? c.window : {});
-  $("routeAlways").checked = !w;
-  const win = w || DEFAULT_WINDOW;
-  const preset = DAY_PRESETS.some(([v]) => v === win.days) ? win.days : "own";
-  $("routeDays").replaceChildren(...DAY_PRESETS.map(([v, key]) => el("option", { value: v, selected: v === preset }, t(key))));
-  const [a, b] = String(win.days).split("-");
-  const dayOptions = (sel) => DAY_KEYS.map((d, i) => el("option", { value: d, selected: d === sel },
-    new Date(2026, 10, 30 + i).toLocaleDateString(lang === "en" ? "en-GB" : "de-DE", { weekday: "long" })));
-  const own = preset === "own" ? [a, b || a] : ["mon", "fri"];
-  $("routeDayFrom").replaceChildren(...dayOptions(DAY_KEYS.includes(own[0]) ? own[0] : "mon"));
-  $("routeDayTo").replaceChildren(...dayOptions(DAY_KEYS.includes(own[1]) ? own[1] : "fri"));
-  $("routeTimeFrom").value = win.from;
-  $("routeTimeTo").value = win.to === "24:00" ? "00:00" : win.to;
-  showRouteWindow();
-}
-
-function showRouteKeyState() {
-  const p = $("routeKeyState");
-  let key = S.secrets.tomtom_key ? "routeKeySet" : "routeKeyUnset";
-  if (routeKeyChange === null) key = "routeKeyRemoving";
-  else if (routeKeyChange) key = "routeKeyReplacing";
-  p.textContent = t(key);
-  p.className = "pill" + (key === "routeKeySet" ? "" : " off");
-  $("routeKeyRemove").hidden = !S.secrets.tomtom_key || routeKeyChange === null;
-  $("routeKeyTest").hidden = !hasRouteKey();
-  // Without a key the guide is open.
-  if (!hasRouteKey() && !$("routeKeyHelp").dataset.seen) { $("routeKeyHelp").open = true; $("routeKeyHelp").dataset.seen = "1"; }
-}
-function routeMessage(id, text, ok) {
-  const out = $(id);
-  out.textContent = text || "";
-  out.className = ok ? "okmsg" : "err";
-  out.hidden = !text;
-}
-// Members every request to the display gets: the key typed in (else the
-// display takes the saved one) and the language.
-function routeRequest(extra) {
-  const r = Object.assign({ lang }, extra);
-  if (routeKeyChange) r.key = routeKeyChange;
-  return r;
-}
-async function routePost(path, body, button, timeoutMs) {
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), timeoutMs || 45000);
-  busy(button, true);
-  try {
-    return await api(path, { method: "POST", json: body, signal: stop.signal });
-  } finally {
-    clearTimeout(timer);
-    busy(button, false);
-  }
-}
-const routeError = (e) => t(TEXTS.de["routeErr_" + e] ? "routeErr_" + e : "routeErr_network");
-
-$("routeKey").addEventListener("input", (e) => {
-  const v = e.target.value.trim();
-  routeKeyChange = v ? v : undefined;
-  routeMessage("routeKeyResult", "");
-  showRouteKeyState();
-  for (const which of ["from", "to"]) renderRoutePlace(which);
-  setDirty(true);
-});
-$("routeKeyRemove").addEventListener("click", () => {
-  routeKeyChange = null;
-  $("routeKey").value = "";
-  routeMessage("routeKeyResult", "");
-  showRouteKeyState();
-  for (const which of ["from", "to"]) renderRoutePlace(which);
-  setDirty(true);
-});
-$("routeKeyTest").addEventListener("click", async () => {
-  const b = $("routeKeyTest");
-  if (b.classList.contains("busy")) return;
-  if (routeKeyChange && /\s/.test(routeKeyChange)) return routeMessage("routeKeyResult", t("routeKeyBad"));
-  routeMessage("routeKeyResult", "");
-  try {
-    const r = await routePost("api/route/keytest", routeRequest({}), b);
-    if (r.ok) return routeMessage("routeKeyResult", t("routeKeyOk"), true);
-    if (r.error) return routeMessage("routeKeyResult", routeError(r.error));
-    const parts = [r.routing, r.search];
-    let key = "routeErr_network";
-    if (parts.includes("quota")) key = "routeErr_quota";
-    else if (r.routing === "key" && r.search === "key") key = "routeKeyBoth";
-    else if (r.routing === "key") key = "routeKeyNoRouting";
-    else if (r.search === "key") key = "routeKeyNoSearch";
-    routeMessage("routeKeyResult", t(key));
-  } catch (e) {
-    if (!(e instanceof HttpError && e.status === 401)) routeMessage("routeKeyResult", t("testNoAnswer"));
-  }
-});
-
-// Start or goal: chosen card or search (like the place of the weather).
-function renderRoutePlace(which, keepClosed) {
-  const [boxId, latId, lonId] = PLACE_IDS[which];
-  const box = $(boxId);
-  const place = routePlace[which];
-  // The search stays open while the key changes; a chosen hit closes it.
-  const wasOpen = !keepClosed && box.querySelector(".routeSearch") && !box.querySelector(".routeSearch").hidden && place;
-  box.replaceChildren();
-  const results = el("div");
-  const input = el("input", { type: "text", placeholder: t("routeSearchPlaceholder"), "aria-label": t(which === "from" ? "routeFrom" : "routeTo") });
-  const searchButton = el("button", { type: "button", style: "flex:0 0 auto", onclick: () => run() }, t("search"));
-  const keyless = !hasRouteKey();
-  const form = el("div", { class: "routeSearch", hidden: !!place && !wasOpen },
-    keyless ? el("p", { class: "hint" }, t("routeSearchNeedsKey"))
-      : el("div", { class: "row" }, input, searchButton),
-    results);
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); run(); } });
-  async function run() {
-    const q = input.value.trim();
-    if (q.length < 2 || searchButton.classList.contains("busy")) return;
-    results.replaceChildren(el("p", { class: "hint" }, el("span", { class: "spin" }), t("searching")));
-    const other = routeCoords(which === "from" ? "to" : "from");
-    const body = routeRequest({ q });
-    if (other) { body.near_lat = String(other.lat); body.near_lon = String(other.lon); }
-    try {
-      const hits = await routePost("api/route/places", body, searchButton, 30000);
-      if (!Array.isArray(hits)) { results.replaceChildren(el("p", { class: "err" }, routeError(hits.error))); return; }
-      if (!hits.length) { results.replaceChildren(el("p", { class: "hint" }, t("noHits"))); return; }
-      results.replaceChildren(el("div", { class: "hits" }, hits.map((h) =>
-        el("button", { type: "button", onclick: () => {
-          routePlace[which] = h;
-          $(latId).value = String(h.lat);
-          $(lonId).value = String(h.lon);
-          $("routePreview").hidden = true;
-          setDirty(true);
-          renderRoutePlace(which, true);
-        } }, el("b", {}, h.name), " ", el("small", {}, h.region)))));
-    } catch (e) {
-      if (e.status !== 401) results.replaceChildren(el("p", { class: "err" }, t("searchFailed")));
-    }
-  }
-  if (place) {
-    box.append(el("div", { class: "chosen" },
-      el("div", {}, el("b", {}, place.name || "–"),
-        el("small", {}, [place.region, fmtCoord(place.lat) + " / " + fmtCoord(place.lon)].filter(Boolean).join(" · "))),
-      el("button", { type: "button", class: "quiet", onclick: () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); } }, t("change"))));
-  } else {
-    box.append(el("div", { class: "empty" }, t("routeNoPlace")));
-  }
-  box.append(form);
-}
-for (const which of ["from", "to"]) {
-  const [, latId, lonId] = PLACE_IDS[which];
-  for (const id of [latId, lonId]) {
-    $(id).addEventListener("change", () => {
-      const c = routeCoords(which);
-      routePlace[which] = c ? { name: "", region: "", lat: c.lat, lon: c.lon } : null;
-      renderRoutePlace(which);
-    });
-  }
-}
-$("routeAlt").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  segSet($("routeAlt"), b.dataset.v);
-  setDirty(true);
-});
-
-// Time window: "always", or days and hours. Days are a range like the
-// configuration knows them ("mon-fri", also "sat-sun"); "bis 00:00" is
-// midnight (24:00).
-function routeWindow() {
-  if ($("routeAlways").checked) return "always";
-  let days = $("routeDays").value;
-  if (days === "own") {
-    const a = $("routeDayFrom").value, b = $("routeDayTo").value;
-    days = a === b ? a : a + "-" + b;
-  }
-  const to = $("routeTimeTo").value === "00:00" ? "24:00" : $("routeTimeTo").value;
-  return { days, from: $("routeTimeFrom").value, to };
-}
-const clockMin = (s) => { const m = /^(\d\d):(\d\d)$/.exec(s || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : -1; };
-function windowDays(days) {
-  if (days === "daily") return 7;
-  const [a, b] = days.split("-").map((d) => DAY_KEYS.indexOf(d));
-  return b === undefined ? 1 : ((b - a + 7) % 7) + 1;
-}
-// Requests a month: like the display, every 2 minutes in the window, every
-// 3 if it is always or longer than 20 hours a day (widgets/route/config.cpp).
-function routeRequests(w) {
-  const perMonth = 365.25 / 12;
-  if (w === "always") return perMonth * 1440 / 3;
-  const minutes = clockMin(w.to) - clockMin(w.from);
-  if (minutes <= 0) return null;
-  const every = minutes > 20 * 60 ? 3 : 2;
-  return { every, count: windowDays(w.days) * perMonth / 7 * minutes / every };
-}
-function showRouteWindow() {
-  const always = $("routeAlways").checked;
-  $("routeWindowBox").hidden = always;
-  $("routeDaysOwn").hidden = $("routeDays").value !== "own";
-  const w = routeWindow();
-  const r = routeRequests(w);
-  const round = (n) => Math.max(100, Math.round(n / 100) * 100).toLocaleString(lang === "en" ? "en-GB" : "de-DE");
-  $("routeWindowError").hidden = true;
-  if (always) $("routeRequests").textContent = t("routeRequestsAlways", { count: round(r) });
-  else if (!r) $("routeRequests").textContent = "";
-  else $("routeRequests").textContent = t("routeRequests", { n: r.every, count: round(r.count) });
-}
-for (const id of ["routeAlways", "routeDays", "routeDayFrom", "routeDayTo", "routeTimeFrom", "routeTimeTo"]) {
-  $(id).addEventListener("change", showRouteWindow);
-  $(id).addEventListener("input", showRouteWindow);
-}
-
-// "Route testen": one request with the places of the form; the display
-// sends the routes back without keeping them (TomTom terms, clause 11.4).
-$("routeTest").addEventListener("click", async () => {
-  const b = $("routeTest");
-  if (b.classList.contains("busy")) return;
-  const from = routeCoords("from"), to = routeCoords("to");
-  routeMessage("routeTestResult", "");
-  $("routePreview").hidden = true;
-  if (!from || !to) return routeMessage("routeTestResult", routeError("no_places"));
-  if (!hasRouteKey()) return routeMessage("routeTestResult", routeError("no_key"));
-  try {
-    const r = await routePost("api/route/test", routeRequest({
-      from_lat: String(from.lat), from_lon: String(from.lon), to_lat: String(to.lat), to_lon: String(to.lon),
-      alternatives: segValue($("routeAlt")) || "2" }), b);
-    if (!r.ok) return routeMessage("routeTestResult", routeError(r.error));
-    renderRoutePreview(r.routes, new Date());
-  } catch (e) {
-    if (!(e instanceof HttpError && e.status === 401)) routeMessage("routeTestResult", t("testNoAnswer"));
-  }
-});
-
-// The preview: the column of the display in black and white (step L), with
-// the map turned like on the display (start left, goal right, or north up).
-const SVGNS = "http://www.w3.org/2000/svg";
-function svg(tag, attrs) {
-  const e = document.createElementNS(SVGNS, tag);
-  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
-  return e;
-}
-const mins = (s) => Math.round(s / 60);
-function routeMap(routes, w, h) {
-  const main = routes[0].shape;
-  const end = main[main.length - 1];
-  const a = $("routeNorthUp").checked ? 0 : -Math.atan2(end[1], end[0]);
-  const turn = (p) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), -(p[0] * Math.sin(a) + p[1] * Math.cos(a))];
-  const all = routes.flatMap((r) => r.shape.map(turn));
-  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
-  const pad = 10, minX = Math.min(...xs), minY = Math.min(...ys);
-  const spanX = Math.max(1, Math.max(...xs) - minX), spanY = Math.max(1, Math.max(...ys) - minY);
-  const k = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY);
-  const ox = (w - spanX * k) / 2, oy = (h - spanY * k) / 2;
-  const xy = (p) => { const q = turn(p); return [ox + (q[0] - minX) * k, oy + (q[1] - minY) * k]; };
-  // On the screen, rounded like on the display (Chaikin, 3 passes: each
-  // segment becomes its points at 1/4 and 3/4, the ends stay); the third
-  // value is the distance along the route, for the jams.
-  const smooth = (shape) => {
-    let pts = shape.map((p) => [...xy(p), p[2]]);
-    for (let n = 0; n < 3 && pts.length >= 3; n++) {
-      const next = [pts[0]];
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i];
-        for (const f of [0.25, 0.75]) next.push(a.map((v, j) => v + f * (b[j] - v)));
-      }
-      next.push(pts[pts.length - 1]);
-      pts = next;
-    }
-    return pts;
-  };
-  const line = (pts) => pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
-  // The part of a line between two distances, the ends interpolated.
-  const part = (pts, f, tEnd) => {
-    const out = [];
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i];
-      if (b[2] < f || a[2] > tEnd) continue;
-      const at = (d) => { const u = b[2] > a[2] ? (d - a[2]) / (b[2] - a[2]) : 0; return [a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])]; };
-      if (!out.length) out.push(at(Math.max(f, a[2])));
-      out.push(at(Math.min(tEnd, b[2])));
-    }
-    return out;
-  };
-  const mainPts = smooth(main);
-  const alts = routes.slice(1).map((r) => smooth(r.shape));
-  const s = svg("svg", { viewBox: "0 0 " + w + " " + h, width: w, height: h, class: "map" });
-  alts.forEach((pts) => s.append(svg("polyline", { points: line(pts), class: "alt" })));
-  s.append(svg("polyline", { points: line(mainPts), class: "main" }));
-  for (const [f, tEnd, full] of routes[0].jams) {
-    const pts = part(mainPts, f, tEnd);
-    if (pts.length < 2) continue;
-    s.append(svg("polyline", { points: line(pts), class: full ? "jam" : "jam hollow-o" }));
-    if (!full) s.append(svg("polyline", { points: line(pts), class: "jam hollow-i" }));
-  }
-  // Marks of the alternatives where they are farthest from the main route.
-  alts.forEach((pts, i) => {
-    let best = pts[0], far = -1;
-    for (const p of pts) {
-      const d = Math.min(...mainPts.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
-      if (d > far) { far = d; best = p; }
-    }
-    const [x, y] = best;
-    s.append(svg("circle", { cx: x, cy: y, r: 7, class: "mark" }));
-    const n = svg("text", { x, y: y + 3.5, class: "markn" });
-    n.textContent = String(i + 1);
-    s.append(n);
-  });
-  const [sx, sy] = mainPts[0], [gx, gy] = mainPts[mainPts.length - 1];
-  s.append(svg("circle", { cx: sx, cy: sy, r: 4.5, class: "start" }));
-  s.append(svg("rect", { x: gx - 4.5, y: gy - 4.5, width: 9, height: 9, class: "goal" }));
-  return s;
-}
-// The last test answer, drawn again when "north up" changes.
-let routePreviewData = null;
-$("routeNorthUp").addEventListener("change", () => {
-  if (routePreviewData && !$("routePreview").hidden) renderRoutePreview(...routePreviewData);
-});
-function renderRoutePreview(routes, at) {
-  routePreviewData = [routes, at];
-  const box = $("routePreview");
-  const main = routes[0];
-  const jam = (r) => (mins(r.delay_s) > 0 ? t("jamText", { n: Math.min(99, mins(r.delay_s)) }) : "");
-  const arrival = hhmm(new Date(at.getTime() + main.travel_s * 1000));
-  const left = el("div", { class: "lead" },
-    el("b", {}, main.name || "–"),
-    el("span", { class: "big" }, mins(main.travel_s) + " min"),
-    jam(main) ? el("span", { class: "badge" }, jam(main)) : "",
-    el("span", {}, t("arrivalText", { t: arrival })));
-  const rows = routes.slice(1).map((r, i) => el("div", { class: "altrow" },
-    el("i", {}, String(i + 1)), el("span", {}, r.name || "–"), el("span", {}, mins(r.travel_s) + " min"),
-    el("span", {}, jam(r) ? "(" + jam(r) + ")" : "")));
-  const screen = el("div", { class: "eink", "aria-label": t("routePreviewTitle") },
-    el("div", { class: "etitle" }, el("span", {}, ($("routeTitle").value.trim() || t("routeTitleDefault")).toLocaleUpperCase(lang === "en" ? "en" : "de")), el("small", {}, "© TomTom")),
-    el("div", { class: "top" }, left, el("div", { class: "mapbox" }, routeMap(routes, 210, rows.length ? 120 : 170))),
-    rows.length ? el("div", { class: "alts" }, el("div", { class: "ahead" }, t("routeAltTitle")), rows) : "");
-  box.replaceChildren(screen, el("p", { class: "hint" }, t("routeTestNote", {
-    km: (main.length_m / 1000).toLocaleString(lang === "en" ? "en-GB" : "de-DE", { maximumFractionDigits: 1 }),
-    free: mins(main.no_traffic_s), time: hhmm(at) })));
-  box.hidden = false;
 }
 
 // --- Display -----------------------------------------------------------------------
@@ -2022,10 +958,8 @@ function slotLabel(i) {
 // weather picture). The sentence follows the switches "... im Satz des
 // Bands nennen"; without the weather in the sentence and in no column the
 // display shows a placeholder instead of the weather picture. Like the
-// display (2026-11-24) one widget alone tells more, with two the event gets
-// shorter (weather, cancellation and jam keep their usual form), with three
-// all are short; in the order of the display: cancellation, jam (R4),
-// weather, event.
+// display (2026-11-24) one widget alone tells more, with two or three each
+// takes its form from widget.json ("sketch"), in the order of the rank.
 // With nothing to say the greeting names the weekday (fixed examples, not
 // measured).
 function bandSketch() {
@@ -2033,18 +967,15 @@ function bandSketch() {
   const loc = l === "en" ? "en-GB" : "de-DE", now = new Date(), h = now.getHours();
   const date = now.toLocaleDateString(loc, { weekday: "long" }) + ", " + now.getDate() + (l === "en" ? " " : ". ") +
     now.toLocaleDateString(loc, { month: "long" }) + " · " + hhmm(now);
-  const has = (id) => slotIds.includes(id), on = (id) => !!widgetInfo(id) && widgetInfo(id).band && $("band" + id.charAt(0).toUpperCase() + id.slice(1)).checked;
+  const has = (id) => slotIds.includes(id), on = (id) => !!widgetInfo(id) && widgetInfo(id).band && $("band-" + id).checked;
   const greeting = h < 11 ? "exMorning" : h < 18 ? "exDay" : "exEvening";
-  const parts = [];
-  if (on("mvg") && has("mvg")) parts.push("exMvg");
-  if (on("route") && has("route")) parts.push("exRoute");
-  if (on("weather")) parts.push("exWeather");
-  if (on("calendar") && has("calendar")) parts.push("exCalendar");
-  const form = (p) => parts.length === 1 ? p + "Long" : parts.length > 2 || p === "exCalendar" ? p + "Short" : p;
+  const parts = S.widgets.filter((w) => PAGES[w.id] && on(w.id) && (has(w.id) || w.band_alone))
+    .map((w) => PAGES[w.id].page.sketch).sort((a, b) => a.rank - b.rank);
+  const form = parts.length === 1 ? "alone" : parts.length === 2 ? "pair" : "many";
   const sentence = parts.length
-    ? [x(greeting), ...parts.map((p) => x(form(p)))]
+    ? [x(greeting), ...parts.map((p) => x(p[form]))]
     : [x(greeting + "Alone").replace("{day}", now.toLocaleDateString(loc, { weekday: "long" }))];
-  const none = !on("weather") && !has("weather");
+  const none = !S.widgets.some((w) => w.band_alone && (on(w.id) || has(w.id)));
   return el("div", { class: "band" + (none ? " none" : ""), "aria-hidden": "true" },
     el("div", {}, el("small", {}, date), el("p", {}, sentence.join(" "))),
     el("div", { class: "bw" }, icon("cloud"), el("span", {}, none ? "–°" : "6°")));
@@ -2061,7 +992,7 @@ function renderLayout() {
   $("sketch").replaceChildren(bandSketch(), sketchColumns(steps, (step, i) =>
     el("button", { type: "button", class: "slot", "aria-pressed": String(i === slotChosen),
       "aria-label": slotLabel(i) + ": " + widgetName(slotIds[i]), onclick: () => { slotChosen = i; renderLayout(); } },
-    icon(PAGE_ICONS[slotIds[i]]), el("b", {}, widgetName(slotIds[i])), el("small", {}, S.steps[step] + " px"))));
+    icon(pageIcon(slotIds[i])), el("b", {}, widgetName(slotIds[i])), el("small", {}, S.steps[step] + " px"))));
   // One select per place (slot0, slot1 ...); only the chosen one is shown.
   $("slotPick").replaceChildren(...slotIds.map((current, i) => {
     const options = S.widgets.filter((w) => allFit(withWidget(i, w.id))).map((w) => {
@@ -2104,8 +1035,7 @@ function layoutChanged() {
   setDirty(true);
 }
 function widgetName(id) {
-  const key = "widget" + id.charAt(0).toUpperCase() + id.slice(1);
-  return TEXTS[lang][key] ? t(key) : id;
+  return PAGES[id] ? t(PAGES[id].page.name) : id;
 }
 
 // --- Wi-Fi ----------------------------------------------------------------------------
@@ -2393,11 +1323,6 @@ document.querySelector("main").addEventListener("change", (e) => {
 
 // --- Building and checking the configuration -------------------------------------
 
-function setOrDelete(obj, key, value) {
-  if (value === "" || value === undefined || value === null) delete obj[key];
-  else obj[key] = value;
-}
-
 // The configuration from the forms; settings without a form field stay as
 // they were. Returns {config, errors: [[element id or null, message]]}.
 function buildConfig() {
@@ -2413,121 +1338,7 @@ function buildConfig() {
 
   collectBand(c);
 
-  // Departures
-  const m = c.widgets.mvg = c.widgets.mvg || {};
-  delete m.lines;
-  delete m.sections;
-  delete m.direction;
-  setOrDelete(m, "name", check("mvgName", 64));
-  m.time_format = segValue($("mvgTime")) || "clock";
-  const incidents = Number(segValue($("mvgIncidents")) || "1");
-  if (incidents === 1) delete m.incidents; else m.incidents = incidents;
-  const usesMvg = slotIds.includes("mvg");
-  const lineError = (msg) => errors.push(["mvgLinesError", msg]);
-  if (mvg.mode === "list") {
-    setOrDelete(m, "station", mvg.station ? mvg.station.id : "");
-    if (mvg.station && !allTicked(0, mvg.station.id, mvg.pick)) {
-      const lines = linesOf(mvg.pick, true);
-      if (lines.length > MAX_LINES) lineError(t("tooManyLines"));
-      if (!lines.length) lineError(t("noLinesChosen"));
-      m.lines = lines;
-    }
-    if (!mvg.station && usesMvg) errors.push(["mvgStation", t("stationMissing")]);
-  } else if (mvg.mode === "dir") {
-    setOrDelete(m, "station", mvg.station ? mvg.station.id : "");
-    if (!mvg.station && usesMvg) errors.push(["mvgStation", t("stationMissing")]);
-    m.sections = [0, 1].map((i) => {
-      const name = (mvg.names[i] || $("secName" + i).placeholder).trim();
-      if (bytes(name) > 24) errors.push(["secName" + i, t("tooLong", { n: 24 })]);
-      const lines = linesOf(mvg.pick, i);
-      if (lines.length > MAX_LINES) lineError(t("tooManyLines"));
-      if (!lines.length && mvg.station) lineError(t("noLinesInSection", { name }));
-      return { name, lines };
-    });
-  } else {
-    if (!mvg.station && usesMvg) errors.push(["mvgStation", t("stationMissing")]);
-    if (!mvg.station2 && usesMvg) lineError(t("secondStationMissing"));
-    const stations = [mvg.station, mvg.station2];
-    // The widget's station is the first one.
-    setOrDelete(m, "station", mvg.station ? mvg.station.id : "");
-    m.sections = [0, 1].map((i) => {
-      const st = stations[i];
-      // The first station's title is the display name above.
-      const own = i === 0 ? $("mvgName").value : mvg.names[i];
-      const name = (own || (st ? st.name : "")).trim() || t("section") + " " + (i + 1);
-      if (bytes(name) > 24) errors.push([i === 0 ? "mvgName" : "secName" + i, t("tooLong", { n: 24 })]);
-      const pick = i === 0 ? mvg.pick : mvg.pick2;
-      const s = { name };
-      if (st) s.station = st.id;
-      if (st && !allTicked(i, st.id, pick)) {
-        const lines = linesOf(pick, true);
-        if (lines.length > MAX_LINES) lineError(t("tooManyLines"));
-        if (!lines.length) lineError(t("noLinesInSection", { name }));
-        s.lines = lines;
-      }
-      return s;
-    });
-  }
-
-  // Weather
-  const w = c.widgets.weather = c.widgets.weather || {};
-  const lat = parseNumber($("weatherLat").value), lon = parseNumber($("weatherLon").value);
-  const bad = (lat === null) !== (lon === null) || Number.isNaN(lat) || Number.isNaN(lon) ||
-    (lat !== null && (lat < -90 || lat > 90 || lon < -180 || lon > 180));
-  if (bad) errors.push(["weatherCoordError", t("coordinatesBad")]);
-  if (lat !== null && !bad) { w.latitude = lat; w.longitude = lon; } else if (!bad) { delete w.latitude; delete w.longitude; }
-  setOrDelete(w, "name", check("weatherName", 32));
-
-  // Calendar address
-  if (calendarChange && !/^(https|webcal):\/\//i.test(calendarChange)) errors.push(["calendarError", t("urlBad")]);
-  // Calendar: only what differs from the defaults is stored.
-  const k = c.widgets.calendar = c.widgets.calendar || {};
-  const days = Number($("calDays").value);
-  if (days === 7) delete k.days; else k.days = days;
-  const flag = (key, id, def) => { if ($(id).checked === def) delete k[key]; else k[key] = !def; };
-  flag("all_day", "calAllDay", true);
-  flag("past", "calPast", true);
-  flag("location", "calLocation", false);
-  flag("more", "calMore", false);
-  flag("wrap", "calWrap", true);
-  const words = $("calExclude").value.split(",").map((w) => w.trim()).filter((w) => w);
-  if (words.length > CAL_MAX_WORDS) errors.push(["calExcludeError", t("calExcludeTooMany", { n: CAL_MAX_WORDS })]);
-  if (words.some((w) => bytes(w) > CAL_MAX_WORD)) errors.push(["calExcludeError", t("tooLong", { n: CAL_MAX_WORD })]);
-  if (words.length) k.exclude = words; else delete k.exclude;
-  const every = Number($("calRefresh").value);
-  if (every === 15) delete k.refresh_minutes; else k.refresh_minutes = every;
-  if (!Object.keys(k).length) delete c.widgets.calendar;
-
-  // TomTom drive time: only what differs from the defaults is stored.
-  if (routeKeyChange && /\s/.test(routeKeyChange)) errors.push(["routeKey", t("routeKeyBad")]);
-  const r = c.widgets.route = c.widgets.route || {};
-  for (const which of ["from", "to"]) {
-    const [, latId, lonId] = PLACE_IDS[which];
-    const rawLat = parseNumber($(latId).value), rawLon = parseNumber($(lonId).value);
-    const pos = routeCoords(which);
-    if (!pos && (rawLat !== null || rawLon !== null)) {
-      errors.push(["routeCoordError", t("coordinatesBad")]);
-      continue;
-    }
-    if (!pos) { delete r[which]; continue; }
-    const p = {};
-    const hit = routePlace[which] && routePlace[which].name;
-    if (hit) p.name = hit.slice(0, 32);
-    p.latitude = pos.lat;
-    p.longitude = pos.lon;
-    r[which] = p;
-  }
-  const title = check("routeTitle", 32);
-  if (!title || title === t("routeTitleDefault")) delete r.title; else r.title = title;
-  const alt = Number(segValue($("routeAlt")) || "2");
-  if (alt === 2) delete r.alternatives; else r.alternatives = alt;
-  if ($("routeNorthUp").checked) r.north_up = true; else delete r.north_up;
-  const win = routeWindow();
-  if (win !== "always" && !(clockMin(win.from) >= 0 && clockMin(win.to) > clockMin(win.from))) {
-    errors.push(["routeWindowError", t("routeWindowBad")]);
-  }
-  if (JSON.stringify(win) === JSON.stringify(DEFAULT_WINDOW)) delete r.window; else r.window = win;
-  if (!Object.keys(r).length) delete c.widgets.route;
+  for (const w of Object.values(PAGES)) collectPage(w, c, errors);
 
   // Display
   c.layout = c.layout || {};
@@ -2555,7 +1366,6 @@ const te = (key, vars) => {
   if (vars) for (const k of Object.keys(vars)) s = s.replace("{" + k + "}", vars[k]);
   return s;
 };
-const SOURCE_NAMES = { mvg: "pathMvg", weather: "pathWeather", calendar: "pathCalendar", route: "pathRoute" };
 const STATE_KEYS = { "ok": "stateOk", "stale": "stateStale", "waiting": "stateWaiting", "no data": "stateNoData", "not set up": "stateNotSetUp" };
 // One line of GET /api/log (core::formatLogLine()).
 const LOG_LINE = /^(.{19}) (INFO |WARN |ERROR) (\S+) +(.*)$/;
@@ -2602,7 +1412,7 @@ function renderSystem(r) {
     // failed attempts until the source works again) and the attempts.
     const counts = te("sysFails", { n: s.fails || 0, day: s.fails_24h || 0 }) + " · " +
       te("sysTotals", { ok: s.successes, failed: s.failures });
-    return kv(SOURCE_NAMES[s.name] ? te(SOURCE_NAMES[s.name]) : s.name, [parts.join(" · "), el("br"), counts], bad ? "warn" : "");
+    return kv(PAGES[s.name] ? te(PAGES[s.name].page.name) : s.name, [parts.join(" · "), el("br"), counts], bad ? "warn" : "");
   }));
 }
 
@@ -2725,8 +1535,9 @@ function back(e) {
 // an entry to correct.
 const HOME = [["g_display", ["layout"]], ["g_widgets", null],
   ["g_device", ["wifi", "firmware", "backup", "time", "restart"]], ["g_diag", ["system"]]];
-const PAGE_ICONS = { layout: "layout", mvg: "train", weather: "cloud", calendar: "cal", route: "car", wifi: "wifi",
+const PAGE_ICONS = { layout: "layout", wifi: "wifi",
   firmware: "dl", backup: "file", time: "clock", restart: "power", system: "pulse" };
+const pageIcon = (name) => (PAGES[name] ? PAGES[name].page.icon : PAGE_ICONS[name]);
 function homeWidgets() {
   const shown = [];
   for (const id of slotIds) if (!shown.includes(id)) shown.push(id);
@@ -2735,7 +1546,6 @@ function homeWidgets() {
 }
 // Second line of a row, from the forms as they are now (not as saved).
 const short = (s, n = 26) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
-const hasAddress = () => (calendarChange === null ? false : !!calendarChange || !!S.secrets.calendar_url);
 function summary(name) {
   const tzName = () => {
     const known = TIME_ZONES.find(([v]) => v === $("timeZone").value);
@@ -2744,47 +1554,29 @@ function summary(name) {
   const lines = {
     layout: () => [t("nWidgets", { n: slotIds.length }), slotIds.map((id) => short(widgetName(id), 18)).join(", "),
       $("language").selectedOptions[0].textContent],
-    mvg: () => ["MVG", short($("mvgName").value.trim() || (mvg.station ? mvg.station.name : "") || t("noStation")),
-      t({ list: "modeList", dir: "modeDir", two: "modeTwo" }[mvg.mode])],
-    weather: () => ["Open-Meteo", parseNumber($("weatherLat").value) === null ? t("noPlace")
-      : short($("weatherName").value.trim() || (place && place.name) || fmtCoord(parseNumber($("weatherLat").value)) + " / " + fmtCoord(parseNumber($("weatherLon").value)))],
-    calendar: () => ["Google", t(hasAddress() ? "calendarSet" : "calendarUnset")],
-    // Like the calendar: only whether the key is set (and the route chosen).
-    route: () => {
-      if (!hasRouteKey()) return ["TomTom", t("routeKeyUnset")];
-      if (!routeCoords("from") || !routeCoords("to")) return ["TomTom", t("routePlacesMissing")];
-      return ["TomTom", t("routeKeySet")];
-    },
     wifi: () => [short((S.wifi || {}).ssid || "–"), (S.wifi || {}).ip || "–"],
     firmware: () => [t("versionInstalled", { v: (S.device || {}).firmware || "–" })],
     time: () => [tzName(), short($("ntpServer").value.trim() || "pool.ntp.org")],
   };
+  if (PAGES[name] && PAGES[name].page.groups) return widgetSummary(PAGES[name]).join(" · ");
   if (lines[name]) return lines[name]().join(" · ");
   return t(pageEl(name) ? "s_" + name : "s_none");
 }
-// Widgets that cannot show anything yet.
-const NEEDS_SETUP = {
-  mvg: () => !mvg.station || (mvg.mode === "two" && !mvg.station2),
-  weather: () => parseNumber($("weatherLat").value) === null,
-  calendar: () => !hasAddress(),
-  route: () => !hasRouteKey() || !routeCoords("from") || !routeCoords("to"),
-};
 // Parts of the configuration per row, to tell which ones differ from the
 // state as loaded ("geändert"). The baseline is taken from the forms
 // themselves (as long as nothing was changed), so defaults the forms add do
 // not count as a change.
 const AREAS = {
   layout: (c) => [c.layout, c.language, c.display],
-  mvg: (c) => c.widgets.mvg, weather: (c) => c.widgets.weather,
-  calendar: (c) => [c.widgets.calendar, calendarChange !== undefined],
-  route: (c) => [c.widgets.route, routeKeyChange !== undefined],
   time: (c) => [c.time_zone, c.ntp_server],
 };
 let baseline = null;
 function areaState() {
   const c = buildConfig().config, out = {};
   for (const [name, part] of Object.entries(AREAS)) out[name] = JSON.stringify(part(c));
-  for (const w of S.widgets) if (!AREAS[w.id]) out[w.id] = JSON.stringify(c.widgets[w.id]);
+  for (const w of S.widgets) {
+    out[w.id] = JSON.stringify(PAGES[w.id] ? [c.widgets[w.id], PAGES[w.id].secretChange !== undefined] : c.widgets[w.id]);
+  }
   return out;
 }
 function homeRow(name, title, now) {
@@ -2792,11 +1584,11 @@ function homeRow(name, title, now) {
   const own = !!pageEl(name);
   let mark = null;
   if (n) mark = el("span", { class: "mark" }, n === 1 ? t("oneError") : t("nErrors", { n }));
-  else if (NEEDS_SETUP[name] && NEEDS_SETUP[name]()) mark = el("span", { class: "mark setup" }, t("setupMark"));
+  else if (PAGES[name] && needsSetup(PAGES[name])) mark = el("span", { class: "mark setup" }, t("setupMark"));
   else if (baseline && name in now && now[name] !== baseline[name]) mark = el("span", { class: "mark changed" }, t("changedMark"));
   return el("a", { class: "item", href: own ? "#/" + name : null, "aria-disabled": own ? null : "true",
     "aria-current": shownPage() === name ? "page" : null },
-  icon(PAGE_ICONS[name]),
+  icon(pageIcon(name)),
   el("span", {}, el("b", {}, title), el("small", {}, summary(name))),
   mark, own ? icon("right", "go") : null);
 }
@@ -2895,17 +1687,16 @@ function markPageErrors(errors) {
 function pageOfPath(path) {
   const widget = /^widgets\.([a-z0-9_]+)/.exec(path);
   if (widget) return pageEl(widget[1]) ? widget[1] : "layout";
-  if (path.startsWith("secrets.calendar_url")) return "calendar";
-  if (path.startsWith("secrets.tomtom_key")) return "route";
+  const secret = /^secrets\.([a-z0-9_]+)/.exec(path);
+  const owner = secret && Object.values(PAGES).find((w) => w.page.secret === secret[1]);
+  if (owner) return owner.id;
   if (/^(time_zone|ntp_server)/.test(path)) return "time";
   return "layout";
 }
 
 function showFieldErrors(errors) {
   document.querySelectorAll(".bad").forEach((e) => e.classList.remove("bad"));
-  for (const id of ["mvgLinesError", "weatherCoordError", "calendarError", "calExcludeError", "routeCoordError", "routeWindowError"]) {
-    if ($(id)) $(id).hidden = true;
-  }
+  document.querySelectorAll("[data-err]").forEach((e) => { e.hidden = true; });
   document.querySelectorAll(".fielderr").forEach((e) => e.remove());
   for (const [id, msg] of errors) {
     const target = $(id);
@@ -2934,12 +1725,16 @@ function showFieldErrors(errors) {
 
 // German (or English) name of a setting the display reports.
 function pathName(path) {
+  const at = (prefix) => path === prefix || path.startsWith(prefix + ".");
+  for (const w of Object.values(PAGES)) {
+    if (w.secret && at("secrets." + w.page.secret)) return t(w.page.groups.find((g) => g.fields.includes(w.secret)).title);
+    if (at("widgets." + w.id)) return widgetName(w.id);
+  }
   const map = [
-    ["secrets.calendar_url", "pathCalendarUrl"], ["secrets.tomtom_key", "pathTomtomKey"], ["widgets.route", "pathRoute"], ["widgets.mvg", "pathMvg"], ["widgets.weather", "pathWeather"],
-    ["widgets.calendar", "pathCalendar"], ["layout", "pathLayout"], ["display", "pathDisplay"],
+    ["layout", "pathLayout"], ["display", "pathDisplay"],
     ["language", "pathLanguage"], ["time_zone", "pathTimeZone"], ["ntp_server", "pathNtp"],
   ];
-  for (const [prefix, key] of map) if (path === prefix || path.startsWith(prefix + ".")) return t(key);
+  for (const [prefix, key] of map) if (at(prefix)) return t(key);
   return path ? path : t("pathFile");
 }
 
@@ -2972,9 +1767,9 @@ async function save(force) {
     return;
   }
   const request = { config: built.config, force: !!force };
-  if (calendarChange !== undefined || routeKeyChange !== undefined) request.secrets = {};
-  if (calendarChange !== undefined) request.secrets.calendar_url = calendarChange;
-  if (routeKeyChange !== undefined) request.secrets.tomtom_key = routeKeyChange;
+  for (const w of Object.values(PAGES)) {
+    if (w.secretChange !== undefined) (request.secrets = request.secrets || {})[w.page.secret] = w.secretChange;
+  }
   saving = true;
   $("save").disabled = true;
   $("barText").textContent = t("saving");

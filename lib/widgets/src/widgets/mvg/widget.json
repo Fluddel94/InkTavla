@@ -5,5 +5,162 @@
   "min_step": "M",
   "band": true,
   "api": true,
-  "settings_routes": true
+  "settings_routes": true,
+  "settings": {
+    "icon": "train",
+    "provider": "MVG",
+    "band": {
+      "label": {
+        "de": "Ausfälle im Satz des Bands nennen",
+        "en": "Mention cancellations in the band sentence"
+      }
+    },
+    "groups": [
+      {
+        "title": {"de": "Haltestelle", "en": "Station"},
+        "fields": [
+          {"type": "part", "name": "station"},
+          {
+            "type": "text",
+            "key": "name",
+            "label": {"de": "Anzeigename", "en": "Display name"},
+            "max": 64
+          }
+        ]
+      },
+      {"title": {"de": "Darstellung", "en": "Layout"}, "fields": [{"type": "part", "name": "mode"}]},
+      {
+        "title": {"de": "Anzeige", "en": "Display"},
+        "fields": [
+          {
+            "type": "choice",
+            "key": "time_format",
+            "label": {"de": "Abfahrtszeit als", "en": "Departure time as"},
+            "style": "seg",
+            "default": "clock",
+            "keep": true,
+            "choices": [
+              ["clock", {"de": "Uhrzeit", "en": "Clock time"}, "14:32 +3"],
+              ["minutes", {"de": "Minuten", "en": "Minutes"}, "4 min"]
+            ]
+          },
+          {
+            "type": "choice",
+            "key": "incidents",
+            "label": {
+              "de": "Störungsmeldungen unter der Haltestelle",
+              "en": "Disruption messages under the station"
+            },
+            "style": "seg",
+            "default": 1,
+            "choices": [
+              [0, {"de": "Aus", "en": "Off"}],
+              [1, {"de": "1 Zeile", "en": "1 line"}],
+              [2, {"de": "2 Zeilen", "en": "2 lines"}]
+            ]
+          }
+        ]
+      }
+    ],
+    "foot": {
+      "de": "Inoffizielle MVG-Schnittstelle; sie kann sich jederzeit ändern.",
+      "en": "Unofficial MVG interface; it may change at any time."
+    },
+    "sketch": {
+      "rank": 10,
+      "alone": {
+        "de": "Die S2 um 07:54 nach Dachau fällt aus, die nächste fährt um 08:14.",
+        "en": "The S2 at 07:54 to Dachau is cancelled, the next one leaves at 08:14."
+      },
+      "pair": {
+        "de": "Die S2 um 07:54 nach Dachau fällt aus.",
+        "en": "The S2 at 07:54 to Dachau is cancelled."
+      },
+      "many": {"de": "S2 um 07:54 fällt aus.", "en": "S2 at 07:54 cancelled."}
+    },
+    "texts": {
+      "stationNone": {"de": "Noch keine Haltestelle gewählt.", "en": "No station chosen yet."},
+      "searchPlaceholder": {"de": "Name der Haltestelle", "en": "Name of the station"},
+      "displayNamePlaceholder": {"de": "wie bei der MVG", "en": "as named by MVG"},
+      "globalId": {"de": "Global-ID", "en": "Global ID"},
+      "globalIdHint": {
+        "de": "Für Haltestellen, die die Suche nicht findet: die MVG-Global-ID, z. B. de:09162:10.",
+        "en": "For stations the search does not find: the MVG global ID, e.g. de:09162:10."
+      },
+      "globalIdApply": {"de": "Übernehmen", "en": "Apply"},
+      "globalIdBad": {
+        "de": "Format: zwei Kleinbuchstaben, dann durch Doppelpunkte getrennte Teile, z. B. de:09162:10.",
+        "en": "Format: two lower-case letters, then parts separated by colons, e.g. de:09162:10."
+      },
+      "globalIdChecking": {"de": "Haltestelle wird geprüft …", "en": "Checking the station …"},
+      "globalIdUnknown": {
+        "de": "Unter dieser ID hat die MVG keine Haltestelle gefunden (oder das Display ist nicht mit dem Internet verbunden).",
+        "en": "The MVG has no station with this ID (or the display is not connected to the internet)."
+      },
+      "globalIdSet": {"de": "Global-ID setzen", "en": "Set global ID"},
+      "noLinesChosen": {"de": "Noch keine Linie gewählt.", "en": "No line chosen yet."},
+      "firstSectionTitle": {"de": "Überschrift: der Anzeigename oben.", "en": "Title: the display name above."},
+      "modeList": {"de": "Eine Liste", "en": "One list"},
+      "modeDir": {"de": "Zwei Richtungen", "en": "Two directions"},
+      "modeTwo": {"de": "Zwei Haltestellen", "en": "Two stations"},
+      "section": {"de": "Abschnitt", "en": "Section"},
+      "linesAndDirections": {"de": "Linien und Richtungen", "en": "Lines and directions"},
+      "dirHint": {
+        "de": "Je Richtung auswählen, in welchem Abschnitt sie erscheint. Die Ziele sind Beispiele aus den Abfahrten der nächsten Stunden.",
+        "en": "Choose for each direction in which section it appears. The destinations are examples from the departures of the next hours."
+      },
+      "listHint": {
+        "de": "Haken bei den Richtungen, die angezeigt werden. Sind alle angehakt, erscheinen auch Linien, die später hinzukommen.",
+        "en": "Tick the directions to show. With all ticked, lines added later appear too."
+      },
+      "twoHint": {
+        "de": "Jeder Abschnitt zeigt eine Haltestelle. Sind alle angehakt, erscheinen auch Linien, die später hinzukommen.",
+        "en": "Each section shows one station. With all ticked, lines added later appear too."
+      },
+      "secondStation": {"de": "Zweite Haltestelle", "en": "Second station"},
+      "sectionName": {"de": "Überschrift", "en": "Heading"},
+      "hidden": {"de": "ausblenden", "en": "hide"},
+      "direction": {"de": "Richtung", "en": "Direction"},
+      "noDestinations": {
+        "de": "keine Abfahrten in den nächsten 12 Stunden",
+        "en": "no departures in the next 12 hours"
+      },
+      "inactiveLines": {
+        "de": "Ohne Abfahrten in den nächsten 12 Stunden",
+        "en": "No departures in the next 12 hours"
+      },
+      "loadingLines": {
+        "de": "Linien werden geladen (dauert einige Sekunden) …",
+        "en": "Loading the lines (takes a few seconds) …"
+      },
+      "linesFailed": {"de": "Die Linien konnten nicht geladen werden.", "en": "The lines could not be loaded."},
+      "retry": {"de": "Nochmal", "en": "Retry"},
+      "typeS": {"de": "S-Bahn", "en": "S-Bahn"},
+      "typeU": {"de": "U-Bahn", "en": "U-Bahn"},
+      "typeT": {"de": "Tram", "en": "Tram"},
+      "typeB": {"de": "Bus", "en": "Bus"},
+      "typeR": {"de": "Regionalbus", "en": "Regional bus"},
+      "typeZ": {"de": "Regionalzug", "en": "Regional train"},
+      "noStation": {"de": "keine Haltestelle", "en": "no stop"},
+      "stationMissing": {"de": "Bitte eine Haltestelle wählen.", "en": "Please choose a station."},
+      "secondStationMissing": {"de": "Bitte die zweite Haltestelle wählen.", "en": "Please choose the second station."},
+      "tooManyLines": {
+        "de": "Höchstens 16 Linien je Abschnitt (Linien mit beiden Richtungen zählen einmal).",
+        "en": "At most 16 lines per section (lines with both directions count once)."
+      },
+      "noLinesInSection": {"de": "Abschnitt „{name}“ hat noch keine Linie.", "en": "Section “{name}” has no line yet."},
+      "sectionDefault1": {"de": "Zentrum", "en": "Centre"},
+      "sectionDefault2": {"de": "Auswärts", "en": "Outbound"},
+      "transportModes": {"de": "Verkehrsmittel an dieser Haltestelle", "en": "Modes of transport at this station"},
+      "transportHint": {
+        "de": "Ein Knopf wählt alle Linien des Verkehrsmittels ab und blendet sie aus; erneut gedrückt sind alle wieder gewählt. Einzelne Linien lassen sich danach in den Listen ändern.",
+        "en": "A button clears and hides all lines of that mode; pressed again, they are all selected again. Single lines can then be changed in the lists."
+      },
+      "transportHintDir": {
+        "de": "Ein Knopf blendet alle Linien des Verkehrsmittels aus; erneut gedrückt gilt wieder die vorherige Zuordnung.",
+        "en": "A button hides all lines of that mode; pressed again, the previous assignment applies again."
+      },
+      "station": {"de": "Haltestelle", "en": "Station"}
+    }
+  }
 }

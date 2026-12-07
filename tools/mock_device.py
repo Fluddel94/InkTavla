@@ -6,8 +6,12 @@
 then open http://localhost:8080/ (or http://localhost:8080/?code=123456
 to skip the login; the code is always 123456). Serves web/ as it is (no
 embedding) and answers the routes of lib/core/src/core/settings_server.cpp
-with made-up data (Marienplatz, Munich, "Heimnetz"). Nothing is written
-anywhere; a saved configuration only lives until the server stops.
+with made-up data (Marienplatz, Munich, "Heimnetz"). The widgets come from
+their widget.json files; a widget's mock.json may hold an example section of
+the configuration ("config"), answers to GET requests of the settings page
+("answers", path below /api/ -> answer) and its own data (the drive time:
+"routes"). Nothing is written anywhere; a saved configuration only lives
+until the server stops.
 
 Switches for checks (GET, answer "ok"):
     /_mock/closed      next requests get 401 (page closed)
@@ -43,10 +47,20 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from gen_widgets import WIDGETS_DIR, load
 from inktavla_config import SECRETS
 
-WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+WEB = os.path.join(ROOT, "web")
 CODE = "123456"
+WIDGETS = load(ROOT)
+MOCKS = {}
+for w in WIDGETS:
+    path = os.path.join(ROOT, WIDGETS_DIR, w["id"], "mock.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            MOCKS[w["id"]] = json.load(f)
+ANSWERS = {path: answer for m in MOCKS.values() for path, answer in m.get("answers", {}).items()}
 
 
 def firmware_version():
@@ -67,30 +81,16 @@ CONFIG = {
     "layout": {"slots": ["mvg", "calendar", "weather"]},
     "display": {"full_refresh_minutes": 360},
     "widgets": {
-        "mvg": {"station": "de:09162:2", "name": "Marienplatz",
-                "sections": [{"name": "Zentrum", "lines": ["S1:R:S", "U6:H:U"]},
-                             {"name": "Auswärts", "lines": ["S1:H:S", "S8:H:S"]}]},
-        "weather": {"name": "München", "latitude": 48.137, "longitude": 11.575},
-    },
+        w["id"]: MOCKS[w["id"]]["config"] for w in WIDGETS if "config" in MOCKS.get(w["id"], {})},
 }
 
 LAYOUT = {
-    "widgets": [{"id": "mvg", "min": "M", "band": True},
-                {"id": "weather", "min": "S", "band": True, "band_alone": True},
-                {"id": "calendar", "min": "S", "band": True},
-                {"id": "route", "min": "M", "band": True}],
+    "widgets": [dict({"id": w["id"], "min": w["min_step"], "band": w["band"]},
+                     **({"band_alone": True} if w.get("band_alone") else {})) for w in WIDGETS],
     "layouts": [{"steps": ["M", "S", "S"], "wide": "M"}, {"steps": ["L", "L"]}],
     "steps": {"S": 214, "M": 280, "L": 367},
     "screen": {"width": 800, "height": 480, "band": 205, "margin": 20, "gap": 26},
 }
-
-LINES = [
-    {"key": "S1", "label": "S1", "type": "S", "H": ["Freising", "Flughafen"], "R": ["Ostbahnhof", "Leuchtenbergring"]},
-    {"key": "S8", "label": "S8", "type": "S", "H": ["Flughafen München"], "R": ["Herrsching"]},
-    {"key": "U3", "label": "U3", "type": "U", "H": ["Moosach"], "R": ["Fürstenried West"]},
-    {"key": "U6", "label": "U6", "type": "U", "H": ["Garching-Forschungszentrum"], "R": ["Klinikum Großhadern"]},
-    {"key": "N40", "label": "N40", "type": "B", "H": [], "R": []},
-]
 
 LOG = "\n".join([
     "2026-11-21 08:00:01 INFO  core     start 1 since power on, reason power on",
@@ -216,17 +216,11 @@ class Handler(BaseHTTPRequestHandler):
         if route == "log":
             return self.send(200, LOG, "text/plain")
         state["touched"] = time.time()
-        if route == "mvg/stations":
-            return self.send(200, [{"id": "de:09162:2", "name": "Marienplatz", "place": "München", "types": "SUB"},
-                                   {"id": "de:09162:6", "name": "Hauptbahnhof", "place": "München", "types": "SUTB"}])
+        if route in ANSWERS:
+            time.sleep(0.4)  # the display takes its time, the page shows that it waits
+            return self.send(200, ANSWERS[route])
         if route == "mvg/station":
             return self.send(200, {"id": q.get("id", ""), "name": "Haltestelle " + q.get("id", "")})
-        if route == "mvg/lines":
-            time.sleep(0.4)
-            return self.send(200, LINES)
-        if route == "weather/places":
-            return self.send(200, [{"name": "München", "region": "Bayern", "country": "Deutschland",
-                                    "lat": 48.137, "lon": 11.575}])
         if route == "wifi/scan":
             time.sleep(0.5)
             return self.send(200, [{"ssid": "Heimnetz", "rssi": -58, "secure": True},
@@ -313,20 +307,8 @@ def mock_shape(corners, step=600):
     return out
 
 
-# Invented routes, start (0, 0), goal 24 km east and 9 km north.
-MOCK_ROUTES = [
-    {"name": "A99", "travel_s": 2460, "delay_s": 380, "no_traffic_s": 2080,
-     "corners": [(0, 0), (3000, 4500), (14000, 6000), (21000, 7000), (24000, 9000)],
-     "jams": [(6000, 9500, 1), (16000, 18000, 0)]},
-    {"name": "B13", "travel_s": 2820, "delay_s": 600, "no_traffic_s": 2220,
-     "corners": [(0, 0), (6000, -2500), (15000, 1500), (21000, 4000), (24000, 9000)], "jams": []},
-    {"name": "Nord", "travel_s": 3240, "delay_s": 0, "no_traffic_s": 3240,
-     "corners": [(0, 0), (1000, 9000), (12000, 13500), (22000, 12000), (24000, 9000)], "jams": []},
-]
-
-
 def route_answer(what, body):
-    """Answers of the drive time routes (invented, see the top)."""
+    """Answers of the drive time routes (made up, see the top)."""
     key = body.get("key") or ""
     if not key and not state["secrets"]["tomtom_key"]:
         return {"ok": False, "error": "no_key"}
@@ -355,7 +337,8 @@ def route_answer(what, body):
             return {"ok": False, "error": "no_places"}
         n = 1 + int(body.get("alternatives") or 2)
         routes = []
-        for r in MOCK_ROUTES[:n]:
+        # Invented routes (route/mock.json), start (0, 0), goal 24 km east and 9 km north.
+        for r in MOCKS["route"]["routes"][:n]:
             shape = mock_shape(r["corners"])
             routes.append({"name": r["name"], "travel_s": r["travel_s"], "delay_s": r["delay_s"],
                            "no_traffic_s": r["no_traffic_s"], "length_m": shape[-1][2], "shape": shape,
