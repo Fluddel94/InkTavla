@@ -21,9 +21,9 @@ Firefox 151 or later, on a computer)
 profiles; also in [`case/`](case/))
 
 <p align="center">
-  <img alt="The screen of InkTavla in German: departures, calendar and weather below the band with date, time and a sentence" src="docs/images/screen-de.png" width="50%"><img alt="The same screen in English" src="docs/images/screen-en.png" width="50%">
+  <img alt="The screen of InkTavla in German: departures, calendar and weather below the band with date, time and a sentence" src="docs/images/screen-de.png" width="50%"><img alt="The same morning in English with another layout: drive time and weather below the band" src="docs/images/screen-en.png" width="50%">
 </p>
-<p align="center"><sub>The same morning in German and in English (setting <code>language</code>).</sub></p>
+<p align="center"><sub>The same morning in German and in English (setting <code>language</code>), with two of the layouts: three columns, or two wider ones with the drive time.</sub></p>
 
 ## What you need
 

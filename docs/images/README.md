@@ -9,6 +9,6 @@ The photo of the display on its 3D-printed stand
 
 `screen-de.png` and `screen-en.png` are pictures of the screen of the
 firmware in German and English (the reference images
-`test/fixtures/ui/sim_briefing_morning.png` and `sim_briefing_morning_en.png`
+`test/fixtures/ui/sim_briefing_morning.png` and `sim_route_weather_en.png`
 in a drawn frame, made by `tools/frame_screen.py`); like the software they are
 under the GPL-3.0-or-later.

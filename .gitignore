@@ -22,3 +22,7 @@ Thumbs.db
 
 # Settings page embedded into the firmware (tools/embed_web.py)
 src/generated/
+
+# Recorded TomTom answers stay local (TomTom terms 11.4: results must not be
+# stored or passed on). test_app_simulation uses one if it is there.
+test/fixtures/route/

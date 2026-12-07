@@ -81,3 +81,13 @@ compared byte by byte (metadata chunks that tools may add are ignored).
 How to update them after an intended change of the appearance and strip
 their metadata before committing:
 [CONTRIBUTING.md](../../CONTRIBUTING.md#unit-tests).
+
+
+
+## `route/` (not in the repository)
+
+Recorded answers of the TomTom Routing API stay local: TomTom's terms (11.4)
+do not allow storing or passing on results, so the folder is in
+`.gitignore`. The English README picture with drive time and weather
+(`ui/sim_route_weather_en.png`, framed by `tools/frame_screen.py`) was drawn
+once, locally, from such an answer; no test draws or checks it.
