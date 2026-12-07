@@ -327,6 +327,10 @@ body.wide .bar > div { max-width: none; }
 .status .src { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); border-top: 1px solid var(--line); }
 .status .src > div { padding: 10px 14px; min-width: 0; }
 .status .src > div + div { border-left: 1px solid var(--line); }
+/* Four sources: two by two instead of three and one. */
+.status .src:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
+.status .src:has(> :nth-child(4):last-child) > :nth-child(3) { border-left: 0; }
+.status .src:has(> :nth-child(4):last-child) > :nth-child(n+3) { border-top: 1px solid var(--line); }
 .status .src b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--ok); }
 .dot.warn { background: var(--warn); }

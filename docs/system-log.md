@@ -8,8 +8,8 @@ can be found without a USB cable and a serial monitor.
 - **On the display: KEY2.** The system page shows the state of the device on
   the left (version, uptime, reason of the last restart, Wi-Fi connection
   and signal with its drops, clock, memory, number of warnings and errors,
-  and for every data source its state, its last update, its last failure
-  and its fails) and the
+  and for every data source one line with its state, its last update and its
+  fails, plus its failure while it is failing) and the
   newest log lines on the right, newest first. KEY2 again, KEY3 (settings
   page) or two minutes without a press bring back the normal screen.
 - **On the settings page: page "System".** The same state, the whole log with
@@ -71,12 +71,13 @@ day.
 
 ## Counters: drops and fails
 
-Below the Wi-Fi signal and below every data source the page shows two
-numbers: since the start, and in the last 24 hours.
+For the Wi-Fi and for every data source the system page shows two numbers:
+since the start, and in the last 24 hours (for the sources in the column
+"fails · 24h").
 
 ```
 Drops 1 · Last 24h 1       (Wi-Fi)
-Fails 2 · Last 24h 1       (a data source)
+2 · 1                      (a data source)
 ```
 
 - **Drops:** how often the Wi-Fi connection was lost.

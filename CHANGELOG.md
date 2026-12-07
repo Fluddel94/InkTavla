@@ -33,6 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- System page (KEY2): the data sources are a compact list, one line each with
+  state, last update and fails ("fails · 24h"), and a second line only while
+  a source is failing, so four sources fit. The duration of the last update
+  and failures that are over are no longer shown there; they are on the page
+  "System" of the settings page. The state card of the settings page shows
+  four sources two by two.
 - On the overview of the settings page the group of widgets is called
   **Aktive Widgets** / **Active widgets**.
 

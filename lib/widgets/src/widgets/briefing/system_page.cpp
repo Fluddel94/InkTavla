@@ -35,8 +35,6 @@ std::string megabytes(uint32_t bytes) {
   return decimal((static_cast<uint64_t>(bytes) * 10 + 524288) / 1048576) + " MB";
 }
 
-std::string seconds(uint32_t ms) { return decimal((ms + 50) / 100) + " s"; }
-
 std::string sourceTitle(const std::string& name) {
   const WidgetType* type = findWidgetType(name);
   return type == nullptr ? name : type->name(ui::Language::kEnglish);
@@ -134,20 +132,16 @@ Overview overviewOf(const core::SystemReport& report) {
   return o;
 }
 
-// "up to date · 07:41 (0.9 s)" and, after a failure, "failing 07:30: HTTP 404".
+// "up to date · 07:41": the state and the last success.
 std::string sourceState(const core::SourceReport& s, int64_t now_s) {
   std::string text = stateText(s.state);
-  if (s.last_success_wall_s > 0) {
-    text +=
-        " · " + clockText(s.last_success_wall_s, now_s) + " (" + seconds(s.last_duration_ms) + ")";
-  }
+  if (s.last_success_wall_s > 0) text += " · " + clockText(s.last_success_wall_s, now_s);
   return text;
 }
 
+// "failing 07:30: HTTP 404 (3×)", while the source is failing.
 std::string sourceFailure(const core::SourceReport& s, int64_t now_s) {
-  if (s.failures == 0) return "";
-  std::string text = s.failures_in_row > 0 ? "failing " : "last failure ";
-  text += clockText(s.last_failure_wall_s, now_s) + ": " + s.problem;
+  std::string text = "failing " + clockText(s.last_failure_wall_s, now_s) + ": " + s.problem;
   if (s.failures_in_row > 1) {
     text += " (" + std::to_string(s.failures_in_row) + "×)";
   }
@@ -217,8 +211,9 @@ constexpr int kOverviewRows = 10;
 constexpr int kOverviewRow = 20;
 constexpr int kSectionGap = 28;  // last row to the title "Data sources"
 constexpr int kSourcesTop = 22;  // title to the first source
-constexpr int kSourceLine = 18;  // line of a source to the next
+constexpr int kSourceLine = 17;  // line of a source to its failure line
 constexpr int kSourceGap = 19;   // last line of a source to the next source
+constexpr int kFailureIndent = 12;
 
 int logLeft() { return ui::kMargin + kLeftWidth + kColumnGap; }
 
@@ -256,23 +251,26 @@ void drawPage(ui::Canvas& canvas, const core::SystemReport& report,
   row(canvas, x0, left_end, y, kLabel, "Log", o.log, o.log_warning);
 
   y += kSectionGap;
-  ui::drawColumnTitle(canvas, x0, left_end, y, "Data sources");
+  ui::drawColumnTitle(canvas, x0, left_end, y, "Data sources", "fails · 24h");
   y += kSourcesTop;
   for (const core::SourceReport& s : report.sources) {
     ui::drawText(canvas, kValueFont, x0, y, sourceTitle(s.name));
-    int sx = x0 + kLabel;
+    int sx = x0 + kLabel + 4;
     if (sourceWarning(s)) sx += ui::drawWarningSign(canvas, sx, y, kValueFont.cap_height) + 5;
-    ui::drawText(canvas, kLabelFont, sx, y,
-                 ui::fitTextEllipsis(kLabelFont, sourceState(s, now_s), left_end - sx));
-    const std::string failure = sourceFailure(s, now_s);
-    if (!failure.empty()) {
+    // Fails since the start and in the last 24 hours, at the right edge.
+    const std::string fails = std::to_string(s.fails) + " · " + std::to_string(s.fails_24h);
+    const int fx = left_end - ui::textWidth(kFaultFont, fails);
+    ui::drawText(canvas, kFaultFont, fx, y, fails);
+    std::string state = sourceState(s, now_s);
+    // A success of another day may not fit with its time: the date alone.
+    if (ui::textWidth(kLabelFont, state) > fx - 6 - sx) state.resize(state.rfind(' '));
+    ui::drawText(canvas, kLabelFont, sx, y, state);
+    if (s.failures_in_row > 0) {
       y += kSourceLine;
-      ui::drawText(canvas, kFaultFont, x0 + kLabel, y,
-                   ui::fitTextEllipsis(kFaultFont, failure, left_end - x0 - kLabel));
+      ui::drawText(
+          canvas, kFaultFont, x0 + kFailureIndent, y,
+          ui::fitTextEllipsis(kFaultFont, sourceFailure(s, now_s), kLeftWidth - kFailureIndent));
     }
-    y += kSourceLine;
-    ui::drawText(canvas, kFaultFont, x0 + kLabel, y,
-                 core::faultCountText("Fails", s.fails, s.fails_24h));
     y += kSourceGap;
   }
   ui::drawText(canvas, kLabelFont, x0, ui::kScreenHeight - ui::kMarginBottom, "KEY2: back");
@@ -301,8 +299,8 @@ int systemPageSourcesBottom(size_t sources) {
   const int last_row = kOverviewTop + (kOverviewRows - 1) * kOverviewRow;
   const int first = last_row + kSectionGap + kSourcesTop;
   if (sources == 0) return first - kSourcesTop;
-  // Every source with its failure line: three lines.
-  return first + static_cast<int>(sources) * (2 * kSourceLine + kSourceGap) - kSourceGap;
+  // Every source with its failure line: two lines.
+  return first + static_cast<int>(sources) * (kSourceLine + kSourceGap) - kSourceGap;
 }
 
 void drawSystemPage(ui::Canvas& canvas, const core::SystemReport& report,

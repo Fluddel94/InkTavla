@@ -39,6 +39,7 @@
 #include "widgets/mvg/departures.h"
 #include "widgets/mvg/sections.h"
 #include "widgets/mvg/widget.h"
+#include "widgets/registry.h"
 #include "widgets/route/widget.h"
 #include "widgets/weather/column_view.h"
 #include "widgets/weather/forecast.h"
@@ -1552,7 +1553,12 @@ core::SystemReport systemReportSample() {
   calendar.failures_in_row = 3;
   calendar.last_failure_wall_s = kSystemNow - 130;
   calendar.problem = "HTTP 404";
-  r.sources = {mvg, weather, calendar};
+  // The fourth: a widget of its own besides the departures and the calendar,
+  // with the weather only in the band.
+  core::SourceReport route = mvg;
+  route.name = "route";
+  route.fails = route.fails_24h = 0;
+  r.sources = {mvg, weather, calendar, route};
   r.wifi_drops = 1;
   r.wifi_drops_24h = 1;
   r.warnings = 3;
@@ -1675,9 +1681,12 @@ void test_system_page_longest_texts_fit() {
     TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(
         value_width, ui::textWidth(ui::fonts::kRobotoCondensedMedium15, line), line.c_str());
   }
-  // Three sources, all with a failure line, end above "KEY2: back".
+  // As many sources as can be active at once, all failing, end above
+  // "KEY2: back": one per column, and those the band shows without one.
+  size_t sources = ui::kMaxColumns;
+  for (const widgets::WidgetType& type : widgets::widgetTypes()) sources += type.band_alone;
   const int key2_top = 480 - ui::kMarginBottom - ui::fonts::kRobotoCondensedMedium16.cap_height;
-  TEST_ASSERT_LESS_OR_EQUAL(key2_top - 8, widgets::briefing::systemPageSourcesBottom(3) + 4);
+  TEST_ASSERT_LESS_OR_EQUAL(key2_top - 8, widgets::briefing::systemPageSourcesBottom(sources) + 4);
 }
 
 // --- Band ---------------------------------------------------------------------------
