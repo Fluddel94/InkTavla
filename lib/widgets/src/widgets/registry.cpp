@@ -80,16 +80,29 @@ const std::vector<WidgetType>& widgetTypes() {
        [](const DataSource& s, ui::SizeStep step) -> std::unique_ptr<View> {
          const auto& source = static_cast<const calendar::CalendarSource&>(s);
          return std::make_unique<calendar::AgendaColumnView>(source, step);
-       }},
+       },
+       &calendar::kSecret},
       // Drive time by car with TomTom (2026-12-04); a jam of 5 min or more
       // in the band (R4, 2026-12-05).
       {"route", ui::SizeStep::kM, true, false, createRoute,
        [](const DataSource& s, ui::SizeStep step) -> std::unique_ptr<View> {
          const auto& source = static_cast<const route::RouteSource&>(s);
          return std::make_unique<route::DriveTimeColumnView>(source, step);
-       }},
+       },
+       &route::kSecret},
   };
   return types;
+}
+
+const core::SecretList& widgetSecrets() {
+  static const core::SecretList secrets = [] {
+    core::SecretList list;
+    for (const WidgetType& type : widgetTypes()) {
+      if (type.secret != nullptr) list.push_back(*type.secret);
+    }
+    return list;
+  }();
+  return secrets;
 }
 
 const WidgetType* findWidgetType(std::string_view id) {
@@ -179,10 +192,10 @@ bool tomtomKey(const std::map<std::string, std::string>& args, std::string& key)
   key = argument(args, "key");
   if (key.empty()) {
     core::NvsSecretStore secrets;
-    secrets.read(core::kSecretTomtomKey, key);
+    secrets.read(route::kSecret.name, key);
   }
   std::string reason;
-  return !key.empty() && core::checkSecret(core::kSecretTomtomKey, key, reason);
+  return !key.empty() && core::checkSecret(route::kSecret.name, key, reason);
 }
 
 }  // namespace
@@ -266,11 +279,10 @@ std::vector<core::SettingsRoute> settingsRoutes() {
                       std::string url = argument(args, "url");
                       if (url.empty()) {
                         core::NvsSecretStore secrets;
-                        secrets.read(core::kSecretCalendarUrl, url);
+                        secrets.read(calendar::kSecret.name, url);
                       }
                       std::string reason;
-                      if (url.empty() ||
-                          !core::checkSecret(core::kSecretCalendarUrl, url, reason)) {
+                      if (url.empty() || !core::checkSecret(calendar::kSecret.name, url, reason)) {
                         json = url.empty() ? R"({"ok":false,"error":"no_address"})"
                                            : R"({"ok":false,"error":"invalid"})";
                         return true;

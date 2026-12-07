@@ -60,6 +60,9 @@ class CommandParser {
     std::string error;    // kError: reason
   };
 
+  // `secrets`: the names SECRET SET and SECRET CLEAR accept.
+  explicit CommandParser(SecretList secrets = {}) : secrets_(std::move(secrets)) {}
+
   // Feeds one received byte.
   Event feed(uint8_t b, int64_t now_ms);
 
@@ -73,6 +76,7 @@ class CommandParser {
  private:
   Event line(const std::string& text);
 
+  SecretList secrets_;
   std::string line_;
   bool overflow_ = false;
   std::string payload_;
@@ -102,9 +106,10 @@ struct CommandReply {
 // Carries out a command. A new configuration is only saved if it is valid
 // JSON (an object, at most kMaxConfigBytes); it is written to a temporary
 // file first and then renamed, so the old file stays complete until the new
-// one is. Secrets need `secrets` and are checked with checkSecret().
+// one is. Secrets need `secret_store` and are checked with checkSecret();
+// the config_keys of `secrets` never get into or out of the file.
 CommandReply handleCommand(const CommandParser::Event& event, ConfigStore& store,
-                           const ConfigValidator& validate, const std::string& info,
-                           SecretStore* secrets = nullptr);
+                           const SecretList& secrets, const ConfigValidator& validate,
+                           const std::string& info, SecretStore* secret_store = nullptr);
 
 }  // namespace core

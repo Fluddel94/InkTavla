@@ -15,6 +15,8 @@
 #include <string>
 #include <vector>
 
+#include "core/secrets.h"
+
 namespace core {
 
 inline constexpr int kConfigVersion = 1;
@@ -49,17 +51,11 @@ struct CoreConfig {
 // returned; the caller then works with the defaults.
 bool readConfig(const char* json, size_t length, JsonDocument& doc, ConfigIssues& issues);
 
-// Keys under widgets.calendar that would hold the calendar address. It is a
-// secret (core/secrets.h) and never belongs in the file.
-inline constexpr const char* kCalendarSecretKeys[] = {"url", "ical", "ical_url", "address"};
-// Keys under widgets.route that would hold the TomTom key (secret
-// "tomtom_key", 2026-12-04).
-inline constexpr const char* kRouteSecretKeys[] = {"key", "api_key", "tomtom_key"};
-
-// Removes the keys above (both lists) from a parsed configuration, so a secret in an
-// imported or hand-written file is never stored or read back (settings
-// page, backup, INKTAVLA CONFIG GET). True if something was removed.
-bool stripSecrets(JsonObject root);
+// Removes the config_keys of every secret (core/secrets.h) from a parsed
+// configuration, so a secret in an imported or hand-written file is never
+// stored or read back (settings page, backup, INKTAVLA CONFIG GET). True if
+// something was removed.
+bool stripSecrets(JsonObject root, const SecretList& secrets);
 
 // Reads the core settings; missing values keep their defaults.
 CoreConfig parseCoreConfig(JsonObjectConst root, ConfigIssues& issues);

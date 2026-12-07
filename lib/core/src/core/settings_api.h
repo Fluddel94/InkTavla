@@ -31,16 +31,23 @@ struct SettingsSaveResult {
 };
 
 SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
-                                const ConfigValidator& validate, SecretStore* secrets);
+                                const SecretList& secrets, const ConfigValidator& validate,
+                                SecretStore* secret_store);
 
-// Resets the settings: an empty configuration (all defaults), no calendar
-// address and no TomTom key (secrets). Wi-Fi stays, so the device can still be
-// reached. Nothing is changed if the secret cannot be cleared.
-SettingsSaveResult resetSettings(ConfigStore& store, SecretStore& secrets);
+// Resets the settings: an empty configuration (all defaults) and none of the
+// secrets. Wi-Fi stays, so the device can still be reached. The file is not
+// changed if a secret cannot be cleared.
+SettingsSaveResult resetSettings(ConfigStore& store, const SecretList& secrets,
+                                 SecretStore& secret_store);
+
+// For the state of the settings page: {"<name>": true if set, ...}; never a
+// value.
+void addSecretStates(JsonObject target, const SecretList& secrets, SecretStore& secret_store);
 
 // The stored configuration as JSON text for the page and the backup,
-// without a calendar address (stripSecrets()); "{}" if there is none or it
-// cannot be read (then *problem says why).
-std::string storedConfig(ConfigStore& store, std::string* problem = nullptr);
+// without secrets (stripSecrets()); "{}" if there is none or it cannot be
+// read (then *problem says why).
+std::string storedConfig(ConfigStore& store, const SecretList& secrets,
+                         std::string* problem = nullptr);
 
 }  // namespace core

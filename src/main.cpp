@@ -122,15 +122,13 @@ void logHourly() {
 }
 
 std::string info() {
+  core::NvsSecretStore secrets;
   return std::string("firmware=") + core::kFirmwareVersion +
          " heap=" + std::to_string(ESP.getFreeHeap()) +
          " psram=" + std::to_string(ESP.getFreePsram()) +
          " wifi=" + (wifi.connected() ? "connected" : "disconnected") +
          // Secrets only as "set", never their value.
-         " calendar_url=" +
-         (services.calendar != nullptr && services.calendar->configured() ? "set" : "unset") +
-         " tomtom_key=" +
-         (services.route != nullptr && services.route->configured() ? "set" : "unset");
+         core::secretStates(widgets::widgetSecrets(), secrets);
 }
 
 void handleButtons() {
@@ -266,7 +264,7 @@ void setup() {
   link.validate = widgets::validateConfig;
   link.info = info;
   link.log_header = [] { return core::logExportHeader(settingsReport(), clock_source.wallTime()); };
-  core::startSerialLink(wifi, link);
+  core::startSerialLink(wifi, widgets::widgetSecrets(), link);
   wifi.begin();
 
   core::SettingsServerOptions page;
@@ -278,7 +276,7 @@ void setup() {
   page.layout_json = widgets::settingsLayoutJson;
   page.routes = widgets::settingsRoutes();
   page.system_report = settingsReport;
-  settings.begin(wifi, std::move(page));
+  settings.begin(wifi, widgets::widgetSecrets(), std::move(page));
 
   for (size_t i = 0; i < core::kKeyCount; i++) {
     button_logic[i].setLongPress(core::keyHasLongPress(i));

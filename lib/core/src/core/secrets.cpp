@@ -8,8 +8,6 @@ namespace core {
 
 namespace {
 
-constexpr const char* kKnown[] = {kSecretCalendarUrl, kSecretTomtomKey};
-
 bool startsWithNoCase(std::string_view text, std::string_view prefix) {
   if (text.size() < prefix.size()) return false;
   for (size_t i = 0; i < prefix.size(); i++) {
@@ -30,18 +28,22 @@ constexpr char kNamespace[] = "secrets";
 
 }  // namespace
 
-bool isKnownSecret(std::string_view name) {
-  for (const char* k : kKnown) {
-    if (name == k) return true;
+bool isKnownSecret(const SecretList& list, std::string_view name) {
+  for (const SecretSpec& s : list) {
+    if (name == s.name) return true;
   }
   return false;
 }
 
-bool checkSecret(std::string_view name, std::string_view value, std::string& reason) {
-  if (!isKnownSecret(name)) {
-    reason = "unknown secret";
-    return false;
+std::string secretStates(const SecretList& list, SecretStore& store) {
+  std::string text;
+  for (const SecretSpec& s : list) {
+    text += std::string(" ") + s.name + (store.has(s.name) ? "=set" : "=unset");
   }
+  return text;
+}
+
+bool checkSecret(std::string_view name, std::string_view value, std::string& reason) {
   if (value.empty() || value.size() > kMaxSecretBytes) {
     reason = "must be 1 to " + std::to_string(kMaxSecretBytes) + " characters";
     return false;

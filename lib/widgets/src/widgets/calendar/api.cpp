@@ -15,7 +15,7 @@ namespace widgets::calendar {
 
 void ApiSource::begin() {
   core::NvsSecretStore secrets;
-  configured_ = secrets.has(core::kSecretCalendarUrl);
+  configured_ = secrets.has(kSecret.name);
 }
 
 namespace {
@@ -67,7 +67,7 @@ bool fetchUrl(const std::string& url, Parser& parser, FetchError& error, uint32_
 bool ApiSource::fetchCalendar(Parser& parser) {
   core::NvsSecretStore secrets;
   std::string url;
-  if (!secrets.read(core::kSecretCalendarUrl, url) || url.empty()) return false;
+  if (!secrets.read(kSecret.name, url) || url.empty()) return false;
   return fetchUrl(url, parser, error_, kFetchLimitMs);
 }
 

@@ -43,6 +43,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from inktavla_config import SECRETS
+
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
 CODE = "123456"
 
@@ -102,7 +104,7 @@ state = {}
 
 def reset():
     state.clear()
-    state.update(config=copy.deepcopy(CONFIG), calendar=False, tomtom=False, logged_in=False, closed=False,
+    state.update(config=copy.deepcopy(CONFIG), secrets=dict.fromkeys(SECRETS, False), logged_in=False, closed=False,
                  issues=None, extra=False, failing=False, touched=time.time())
 
 
@@ -157,7 +159,7 @@ class Handler(BaseHTTPRequestHandler):
                 state["extra"] = True
                 state["config"]["layout"]["slots"] = ["mvg", "quote", "weather"]
             elif what == "tomtom":
-                state["tomtom"] = True
+                state["secrets"]["tomtom_key"] = True
             elif what == "failing":
                 state["failing"] = True
             elif what == "reset":
@@ -177,8 +179,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.allowed():
                 return
             s = {"lang": state["config"].get("language", "de"), "closes_in_s": self.closes_in(), "timeout_s": 1800,
-                 "config": state["config"], "config_problem": "", "secrets": {"calendar_url": state["calendar"],
-                                                                         "tomtom_key": state["tomtom"]},
+                 "config": state["config"], "config_problem": "", "secrets": dict(state["secrets"]),
                  "wifi": {"ssid": "Heimnetz", "rssi": -58, "ip": "192.168.178.42"},
                  "device": {"firmware": firmware_version()}}
             s.update(copy.deepcopy(LAYOUT))
@@ -205,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
                      "last_failure": int(time.time()) - 3000, "problem": "timeout"},
                     {"name": "weather", "state": "ok", "last_success": int(time.time()) - 700, "duration_ms": 600,
                      "successes": 30, "failures": 0},
-                    {"name": "calendar", "state": "ok" if state["calendar"] else "not set up",
+                    {"name": "calendar", "state": "ok" if state["secrets"]["calendar_url"] else "not set up",
                      "last_success": int(time.time()) - 300, "successes": 0, "failures": 0}]}
             if state["failing"]:
                 mvg, weather = report["sources"][0], report["sources"][1]
@@ -264,11 +265,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(422, {"issues": [{"path": "widgets.mvg.sections", "blocking": blocking,
                                                    "message": "section 2 has no lines"}]})
             state["config"] = body.get("config", state["config"])
-            secrets = body.get("secrets") or {}
-            if "calendar_url" in secrets:
-                state["calendar"] = secrets["calendar_url"] is not None
-            if "tomtom_key" in secrets:
-                state["tomtom"] = secrets["tomtom_key"] is not None
+            for name, value in (body.get("secrets") or {}).items():
+                if name in state["secrets"]:
+                    state["secrets"][name] = value is not None
             return self.send(200, {"ok": True})
         if p in ("/api/restart", "/api/reset"):
             if p == "/api/reset":
@@ -280,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
             url = (body or {}).get("url") or ""
             time.sleep(0.8)
             if not url:
-                answer = {"ok": True, "events": 3, "days": 7} if state["calendar"] else {"ok": False, "error": "no_address"}
+                answer = {"ok": True, "events": 3, "days": 7} if state["secrets"]["calendar_url"] else {"ok": False, "error": "no_address"}
             elif not url.lower().startswith(("https://", "webcal://")):
                 answer = {"ok": False, "error": "invalid"}
             else:
@@ -329,7 +328,7 @@ MOCK_ROUTES = [
 def route_answer(what, body):
     """Answers of the drive time routes (invented, see the top)."""
     key = body.get("key") or ""
-    if not key and not state["tomtom"]:
+    if not key and not state["secrets"]["tomtom_key"]:
         return {"ok": False, "error": "no_key"}
     time.sleep(0.6)
     error = next((e for w, e in (("reject", "key"), ("quota", "quota"), ("offline", "network")) if w in key),

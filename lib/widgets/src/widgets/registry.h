@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/config.h"
+#include "core/secrets.h"
 #if defined(ARDUINO)
 #include "core/settings_server.h"
 #endif
@@ -65,11 +66,16 @@ struct WidgetType {
   // Creates a view of a source made by create_source for a column of the
   // given step (min_step or wider); the canvas has the exact width.
   std::unique_ptr<View> (*create_view)(const DataSource& source, ui::SizeStep step);
+  // The widget's secret, nullptr if it has none.
+  const core::SecretSpec* secret = nullptr;
 
   bool fits(ui::SizeStep step) const { return step >= min_step; }
 };
 
 const std::vector<WidgetType>& widgetTypes();
+
+// The secrets of all widgets, in the order of widgetTypes().
+const core::SecretList& widgetSecrets();
 
 // The switch "widgets.<id>.band" (true or false, default true): whether the
 // widget adds its information to the band (the departures their

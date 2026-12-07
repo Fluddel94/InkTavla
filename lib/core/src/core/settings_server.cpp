@@ -40,6 +40,7 @@ std::mutex mutex;  // session, restart flag
 SettingsSession session([] { return esp_random(); });
 Wifi* wifi = nullptr;
 SettingsServerOptions options;
+SecretList secret_list;
 // The web server of the Arduino core serves one connection at a time and
 // waits up to 5 s (HTTP_MAX_DATA_WAIT, a fixed #define) for the request on
 // an accepted connection. Browsers open connections in advance
@@ -170,7 +171,7 @@ void handleState() {
   LittleFsStore store;
   NvsSecretStore secrets;
   std::string problem;
-  const std::string config = storedConfig(store, &problem);
+  const std::string config = storedConfig(store, secret_list, &problem);
   JsonDocument state;
   state["lang"] = options.language;
   state["closes_in_s"] = closesInS();
@@ -179,8 +180,7 @@ void handleState() {
   deserializeJson(parsed, config);
   state["config"] = parsed;
   state["config_problem"] = problem;
-  state["secrets"]["calendar_url"] = secrets.has(kSecretCalendarUrl);
-  state["secrets"]["tomtom_key"] = secrets.has(kSecretTomtomKey);
+  addSecretStates(state["secrets"].to<JsonObject>(), secret_list, secrets);
   state["wifi"]["ssid"] = WiFi.SSID().c_str();
   state["wifi"]["rssi"] = WiFi.RSSI();
   state["wifi"]["ip"] = WiFi.localIP().toString().c_str();
@@ -216,7 +216,7 @@ void handleSave() {
   LittleFsStore store;
   NvsSecretStore secrets;
   const SettingsSaveResult r =
-      saveSettings(server.arg("plain").c_str(), store, options.validate, &secrets);
+      saveSettings(server.arg("plain").c_str(), store, secret_list, options.validate, &secrets);
   // Never the content.
   if (r.status == 200) {
     logInfo("settings", "settings saved");
@@ -231,7 +231,7 @@ void handleReset() {
   if (!authorized()) return;
   LittleFsStore store;
   NvsSecretStore secrets;
-  const SettingsSaveResult r = resetSettings(store, secrets);
+  const SettingsSaveResult r = resetSettings(store, secret_list, secrets);
   logWarning("settings", "all settings reset");
   sendJson(r.status, r.json);
   if (r.restart) restartSoon("settings reset");
@@ -246,7 +246,7 @@ void handleRestart() {
 void handleDownload() {
   if (!authorized()) return;
   LittleFsStore store;
-  const std::string config = storedConfig(store);
+  const std::string config = storedConfig(store, secret_list);
   server.sendHeader("Content-Disposition", "attachment; filename=\"config.json\"");
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, kJson, config.c_str());
@@ -749,7 +749,8 @@ void task(void*) {
 
 }  // namespace
 
-void SettingsServer::begin(Wifi& w, SettingsServerOptions o) {
+void SettingsServer::begin(Wifi& w, const SecretList& secrets, SettingsServerOptions o) {
+  secret_list = secrets;
   wifi = &w;
   options = std::move(o);
   // A session kept over a restart (only after a software reset; the memory

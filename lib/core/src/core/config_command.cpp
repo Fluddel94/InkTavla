@@ -140,7 +140,7 @@ CommandParser::Event CommandParser::line(const std::string& text) {
       return error("usage: SECRET SET <name> <bytes> <crc32>");
     }
     const std::string name = args.substr(0, first);
-    if (!isKnownSecret(name)) return error("unknown secret");
+    if (!isKnownSecret(secrets_, name)) return error("unknown secret");
     if (length == 0 || length > kMaxSecretBytes) {
       return error("size must be 1 to " + std::to_string(kMaxSecretBytes) + " bytes");
     }
@@ -153,7 +153,7 @@ CommandParser::Event CommandParser::line(const std::string& text) {
   }
   if (command.compare(0, 13, "SECRET CLEAR ") == 0) {
     e.name = command.substr(13);
-    if (!isKnownSecret(e.name)) return error("unknown secret");
+    if (!isKnownSecret(secrets_, e.name)) return error("unknown secret");
     e.kind = Event::Kind::kSecretClear;
     return e;
   }
@@ -161,8 +161,8 @@ CommandParser::Event CommandParser::line(const std::string& text) {
 }
 
 CommandReply handleCommand(const CommandParser::Event& event, ConfigStore& store,
-                           const ConfigValidator& validate, const std::string& info,
-                           SecretStore* secrets) {
+                           const SecretList& secrets, const ConfigValidator& validate,
+                           const std::string& info, SecretStore* secret_store) {
   using Kind = CommandParser::Event::Kind;
   CommandReply reply;
   switch (event.kind) {
@@ -184,7 +184,7 @@ CommandReply handleCommand(const CommandParser::Event& event, ConfigStore& store
       JsonDocument doc;
       ConfigIssues ignored;
       if (readConfig(data.data(), data.size(), doc, ignored) &&
-          stripSecrets(doc.as<JsonObject>())) {  // written by an older firmware
+          stripSecrets(doc.as<JsonObject>(), secrets)) {  // written by an older firmware
         data.clear();
         serializeJsonPretty(doc, data);
         data += "\n";
@@ -198,10 +198,10 @@ CommandReply handleCommand(const CommandParser::Event& event, ConfigStore& store
     case Kind::kSecretClear: {
       // The value is never repeated in a reply.
       std::string reason;
-      if (secrets == nullptr) {
+      if (secret_store == nullptr) {
         reply.text = std::string(kPrefix) + "ERR secrets not available\n";
       } else if (event.kind == Kind::kSecretClear) {
-        if (secrets->erase(event.name.c_str())) {
+        if (secret_store->erase(event.name.c_str())) {
           reply.text = std::string(kPrefix) + "OK " + event.name + " cleared, restarting\n";
           reply.restart = true;
         } else {
@@ -210,7 +210,7 @@ CommandReply handleCommand(const CommandParser::Event& event, ConfigStore& store
       } else if (!checkSecret(event.name, event.payload, reason)) {
         reply.text =
             std::string(kPrefix) + "ERR " + event.name + " " + reason + ", nothing saved\n";
-      } else if (!secrets->write(event.name.c_str(), event.payload)) {
+      } else if (!secret_store->write(event.name.c_str(), event.payload)) {
         reply.text = std::string(kPrefix) + "ERR cannot save " + event.name + "\n";
       } else {
         reply.text = std::string(kPrefix) + "OK " + event.name + " saved, restarting\n";
@@ -232,7 +232,7 @@ CommandReply handleCommand(const CommandParser::Event& event, ConfigStore& store
   if (validate) validate(doc.as<JsonObjectConst>(), issues);
   // A calendar address in the file is dropped (reported by the check above).
   std::string text = event.payload;
-  if (stripSecrets(doc.as<JsonObject>())) {
+  if (stripSecrets(doc.as<JsonObject>(), secrets)) {
     text.clear();
     serializeJsonPretty(doc, text);
     text += "\n";

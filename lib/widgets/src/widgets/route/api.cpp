@@ -37,13 +37,13 @@ std::string routeUrl(const Config& config, const std::string& key) {
 
 void ApiSource::begin() {
   core::NvsSecretStore secrets;
-  configured_ = secrets.has(core::kSecretTomtomKey);
+  configured_ = secrets.has(kSecret.name);
 }
 
 bool ApiSource::fetchRoutes(const Config& config, JsonDocument& doc) {
   core::NvsSecretStore secrets;
   std::string key;
-  if (!secrets.read(core::kSecretTomtomKey, key) || key.empty()) {
+  if (!secrets.read(kSecret.name, key) || key.empty()) {
     error_ = FetchError::kKey;
     return false;
   }

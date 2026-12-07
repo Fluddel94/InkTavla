@@ -27,6 +27,7 @@ constexpr char kChipFamily[] = "ESP32-S3";
 
 Wifi* wifi = nullptr;
 SerialLinkOptions options;
+SecretList secret_list;
 
 // Sends in one piece so other output does not split it; retries briefly if
 // the send buffer is full (output does not block, setTxTimeoutMs(0)).
@@ -180,7 +181,7 @@ void handleCommand(const CommandParser::Event& event) {
   }
   LittleFsStore store;
   NvsSecretStore secrets;
-  const CommandReply reply = core::handleCommand(event, store, options.validate,
+  const CommandReply reply = core::handleCommand(event, store, secret_list, options.validate,
                                                  options.info ? options.info() : "", &secrets);
   send(reply.text);
   if (reply.restart) {
@@ -193,7 +194,7 @@ void handleCommand(const CommandParser::Event& event) {
 
 void task(void*) {
   improv::Parser improv_parser;
-  CommandParser commands;
+  CommandParser commands(secret_list);
   for (;;) {
     while (Serial.available() > 0) {
       const uint8_t b = static_cast<uint8_t>(Serial.read());
@@ -217,7 +218,8 @@ void task(void*) {
 
 }  // namespace
 
-void startSerialLink(Wifi& w, SerialLinkOptions o) {
+void startSerialLink(Wifi& w, const SecretList& secrets, SerialLinkOptions o) {
+  secret_list = secrets;
   wifi = &w;
   options = std::move(o);
   xTaskCreate(task, "serial_link", kTaskStack, nullptr, 1, nullptr);

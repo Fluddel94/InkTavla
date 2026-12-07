@@ -32,7 +32,8 @@ struct SecretChange {
 }  // namespace
 
 SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
-                                const ConfigValidator& validate, SecretStore* secrets) {
+                                const SecretList& secrets, const ConfigValidator& validate,
+                                SecretStore* secret_store) {
   JsonDocument request;
   if (body.size() > 2 * kMaxConfigBytes || deserializeJson(request, body) ||
       !request.is<JsonObject>()) {
@@ -57,7 +58,7 @@ SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
   for (JsonPairConst p : request["secrets"].as<JsonObjectConst>()) {
     const std::string name = p.key().c_str();
     const std::string path = "secrets." + name;
-    if (!isKnownSecret(name)) {
+    if (!isKnownSecret(secrets, name)) {
       secret_issues.push_back({path, "unknown secret"});
       continue;
     }
@@ -75,7 +76,7 @@ SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
     }
     changes.push_back(change);
   }
-  if (!changes.empty() && secrets == nullptr) {
+  if (!changes.empty() && secret_store == nullptr) {
     secret_issues.push_back({"secrets", "secrets not available"});
   }
 
@@ -100,13 +101,13 @@ SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
   }
   // Secrets first: if one cannot be saved, the old file stays as it was.
   for (const SecretChange& c : changes) {
-    const bool ok =
-        c.erase ? secrets->erase(c.name.c_str()) : secrets->write(c.name.c_str(), c.value);
+    const bool ok = c.erase ? secret_store->erase(c.name.c_str())
+                            : secret_store->write(c.name.c_str(), c.value);
     if (!ok) return failure(500, "cannot save " + c.name);
   }
-  // A calendar address in the file itself (e.g. an imported one) is dropped;
+  // A secret in the file itself (e.g. an imported file) is dropped;
   // the check above has reported it.
-  if (stripSecrets(parsed.as<JsonObject>())) {
+  if (stripSecrets(parsed.as<JsonObject>(), secrets)) {
     text.clear();
     serializeJsonPretty(parsed, text);
     text += "\n";
@@ -118,9 +119,13 @@ SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
   return r;
 }
 
-SettingsSaveResult resetSettings(ConfigStore& store, SecretStore& secrets) {
-  if (!secrets.erase(kSecretCalendarUrl)) return failure(500, "cannot clear the calendar address");
-  if (!secrets.erase(kSecretTomtomKey)) return failure(500, "cannot clear the TomTom key");
+SettingsSaveResult resetSettings(ConfigStore& store, const SecretList& secrets,
+                                 SecretStore& secret_store) {
+  for (const SecretSpec& s : secrets) {
+    if (!secret_store.erase(s.name)) {
+      return failure(500, std::string("cannot clear the ") + s.label);
+    }
+  }
   if (!writeConfig(store, "{}\n")) return failure(500, "cannot write the file");
   SettingsSaveResult r;
   r.json = R"({"saved":true,"issues":[]})";
@@ -128,7 +133,11 @@ SettingsSaveResult resetSettings(ConfigStore& store, SecretStore& secrets) {
   return r;
 }
 
-std::string storedConfig(ConfigStore& store, std::string* problem) {
+void addSecretStates(JsonObject target, const SecretList& secrets, SecretStore& secret_store) {
+  for (const SecretSpec& s : secrets) target[s.name] = secret_store.has(s.name);
+}
+
+std::string storedConfig(ConfigStore& store, const SecretList& secrets, std::string* problem) {
   std::string text;
   if (!store.read(kConfigPath, text)) {
     if (problem != nullptr) *problem = "no configuration file";
@@ -140,7 +149,7 @@ std::string storedConfig(ConfigStore& store, std::string* problem) {
     if (problem != nullptr) *problem = issues.empty() ? "invalid file" : issues.front().message;
     return "{}";
   }
-  if (stripSecrets(doc.as<JsonObject>())) {  // written by an older firmware
+  if (stripSecrets(doc.as<JsonObject>(), secrets)) {  // written by an older firmware
     text.clear();
     serializeJsonPretty(doc, text);
     text += "\n";

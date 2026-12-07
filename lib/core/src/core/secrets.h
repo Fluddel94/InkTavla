@@ -1,26 +1,36 @@
 #pragma once
 
-// Secrets of widgets (the private iCal address of a calendar, the TomTom
-// key of the drive time widget): entered
-// over USB (INKTAVLA SECRET SET, see core/config_command.h), kept only in
-// the device's protected storage (NVS, like the Wi-Fi credentials), never
-// part of /config.json, never sent back and never printed.
+// Secrets of widgets (e.g. a private iCal address or an API key): entered
+// over USB (INKTAVLA SECRET SET, see core/config_command.h) or on the settings
+// page, kept only in the device's protected storage (NVS, like the Wi-Fi
+// credentials), never part of /config.json, never sent back and never printed.
+// Each widget describes its own (SecretSpec); the core gets them as a list
+// (widgets::widgetSecrets()).
 
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace core {
 
-// Private iCal address of the calendar widget.
-inline constexpr char kSecretCalendarUrl[] = "calendar_url";
-// Own TomTom API key of the drive time widget (widgets/route, 2026-12-04).
-inline constexpr char kSecretTomtomKey[] = "tomtom_key";
+struct SecretSpec {
+  const char* widget;  // section "widgets.<widget>" of the configuration
+  // NVS key (at most 15 characters), also the name in the USB commands and in
+  // the state of the settings page.
+  const char* name;
+  const char* label;  // for error messages, e.g. "TomTom key"
+  // Keys of the section that would hold the secret; stripSecrets() removes
+  // them. Unused entries are nullptr.
+  const char* config_keys[4];
+};
+
+using SecretList = std::vector<SecretSpec>;
 
 inline constexpr size_t kMaxSecretBytes = 1024;
 
-// True for the names above (NVS keys, at most 15 characters).
-bool isKnownSecret(std::string_view name);
+// True if the list has a secret with this name.
+bool isKnownSecret(const SecretList& list, std::string_view name);
 
 // Checks a value before it is saved: printable ASCII without spaces; names
 // ending in "_url" need an https:// (or webcal://) address, since services
@@ -41,6 +51,10 @@ class SecretStore {
     return read(name, value) && !value.empty();
   }
 };
+
+// " <name>=set" or " <name>=unset" for each secret ("INKTAVLA INFO"); never a
+// value.
+std::string secretStates(const SecretList& list, SecretStore& store);
 
 #if defined(ARDUINO)
 // NVS namespace "secrets", one key per name (never rename them: existing

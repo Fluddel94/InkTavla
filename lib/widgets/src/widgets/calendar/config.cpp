@@ -50,7 +50,7 @@ std::vector<std::string> readExclude(JsonObjectConst section, core::ConfigIssues
 Config parseConfig(JsonObjectConst section, core::ConfigIssues& issues) {
   Config c;
   if (section.isNull()) return c;
-  for (const char* key : core::kCalendarSecretKeys) {
+  for (const char* key : kSecret.config_keys) {
     if (section[key].isNull()) continue;
     issues.push_back(
         {core::configPath(kPath, key),

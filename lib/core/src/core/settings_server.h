@@ -87,7 +87,7 @@ class SettingsServer {
  public:
   // Once in setup(): restores a session kept over a restart and starts the
   // task (it listens only while the page is open and Wi-Fi is connected).
-  void begin(Wifi& wifi, SettingsServerOptions options);
+  void begin(Wifi& wifi, const SecretList& secrets, SettingsServerOptions options);
 
   // The button: opens the page, or closes it when it is open.
   void toggle();

@@ -13,6 +13,10 @@
 
 namespace widgets::route {
 
+// The own TomTom API key (2026-12-04).
+inline constexpr core::SecretSpec kSecret = {
+    "route", "tomtom_key", "TomTom key", {"key", "api_key", "tomtom_key"}};
+
 struct Place {
   std::string name;  // the search hit, shown on the settings page
   double latitude = 0;

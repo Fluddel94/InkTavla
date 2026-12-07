@@ -125,10 +125,28 @@ class SecretTest(unittest.TestCase):
     def test_key_is_checked_before_sending(self):
         with mock.patch.object(inktavla_config.getpass, "getpass", return_value="a b"), \
                 contextlib.redirect_stdout(io.StringIO()):
-            self.assertIsNone(inktavla_config.read_tomtom_key())
+            self.assertIsNone(inktavla_config.read_secret("tomtom_key"))
         with mock.patch.object(inktavla_config.getpass, "getpass", return_value=" k3y "), \
                 contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual("k3y", inktavla_config.read_tomtom_key())
+            self.assertEqual("k3y", inktavla_config.read_secret("tomtom_key"))
+
+    def test_calendar_address_must_be_https(self):
+        for value, expected in (("http://example.invalid/a.ics", None),
+                                ("webcal://example.invalid/a.ics", "webcal://example.invalid/a.ics")):
+            out = io.StringIO()
+            with mock.patch.object(inktavla_config.getpass, "getpass", return_value=value), \
+                    contextlib.redirect_stdout(out):
+                self.assertEqual(expected, inktavla_config.read_secret("calendar_url"))
+            self.assertNotIn(value, out.getvalue())
+
+    def test_each_secret_has_its_command(self):
+        for name in inktavla_config.SECRETS:
+            link = SecretLink()
+            link.close = lambda: None
+            with mock.patch.object(inktavla_config, "open_port", return_value=link), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                inktavla_config.main([name.replace("_", "-"), "--clear", "--port", "x"])
+            self.assertIn(f"SECRET CLEAR {name}\n".encode(), link.sent)
 
 
 if __name__ == "__main__":

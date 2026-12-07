@@ -23,6 +23,7 @@
 #include "hal/png.h"
 #include "ui/bitmap.h"
 #include "ui/layout.h"
+#include "widgets/registry.h"
 #include "widgets/route/api.h"
 #include "widgets/route/column_view.h"
 #include "widgets/route/config.h"
@@ -338,7 +339,7 @@ void test_config_errors() {
 void test_key_never_stays_in_the_file() {
   JsonDocument doc;
   deserializeJson(doc, R"({"widgets":{"route":{"key":"abc","api_key":"x","window":"always"}}})");
-  TEST_ASSERT_TRUE(core::stripSecrets(doc.as<JsonObject>()));
+  TEST_ASSERT_TRUE(core::stripSecrets(doc.as<JsonObject>(), widgets::widgetSecrets()));
   TEST_ASSERT_TRUE(doc["widgets"]["route"]["key"].isNull());
   TEST_ASSERT_TRUE(doc["widgets"]["route"]["api_key"].isNull());
   TEST_ASSERT_EQUAL_STRING("always", doc["widgets"]["route"]["window"]);

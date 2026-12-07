@@ -29,7 +29,7 @@ struct SerialLinkOptions {
 };
 
 // Starts the task (once in setup(), after Serial.begin()).
-void startSerialLink(Wifi& wifi, SerialLinkOptions options);
+void startSerialLink(Wifi& wifi, const SecretList& secrets, SerialLinkOptions options);
 
 }  // namespace core
 

@@ -18,6 +18,7 @@
 #include "core/settings_session.h"
 #include "widgets/app.h"
 #include "widgets/mvg/setup.h"
+#include "widgets/registry.h"
 #include "widgets/weather/setup.h"
 
 using core::SettingsSession;
@@ -219,7 +220,7 @@ void test_save_a_valid_configuration_and_a_secret() {
       R"({"config": {"language": "en", "widgets": {"weather": {"latitude": 47.8766,
         "longitude": 11.7018, "name": "Holzkirchen"}}},
         "secrets": {"calendar_url": "webcal://example.com/basic.ics"}})",
-      store, widgets::validateConfig, &secrets);
+      store, widgets::widgetSecrets(), widgets::validateConfig, &secrets);
   TEST_ASSERT_EQUAL_INT(200, r.status);
   TEST_ASSERT_TRUE(r.restart);
   TEST_ASSERT_TRUE(parse(r.json)["saved"].as<bool>());
@@ -239,7 +240,8 @@ void test_problems_are_returned_and_nothing_is_saved() {
   MemorySecrets secrets;
   const std::string body =
       R"({"config": {"display": {"full_refresh_minutes": 0}, "langauge": "en"}})";
-  core::SettingsSaveResult r = core::saveSettings(body, store, widgets::validateConfig, &secrets);
+  core::SettingsSaveResult r =
+      core::saveSettings(body, store, widgets::widgetSecrets(), widgets::validateConfig, &secrets);
   TEST_ASSERT_EQUAL_INT(422, r.status);
   TEST_ASSERT_FALSE(r.restart);
   const JsonDocument reply = parse(r.json);
@@ -255,7 +257,7 @@ void test_problems_are_returned_and_nothing_is_saved() {
 
   // "Save anyway": invalid values fall back to their defaults, like over USB.
   r = core::saveSettings(R"({"force": true, "config": {"display": {"full_refresh_minutes": 0}}})",
-                         store, widgets::validateConfig, &secrets);
+                         store, widgets::widgetSecrets(), widgets::validateConfig, &secrets);
   TEST_ASSERT_EQUAL_INT(200, r.status);
   TEST_ASSERT_TRUE(r.restart);
 }
@@ -266,7 +268,7 @@ void test_a_bad_secret_is_never_saved() {
   secrets.values["calendar_url"] = "https://example.com/old.ics";
   core::SettingsSaveResult r = core::saveSettings(
       R"({"force": true, "config": {}, "secrets": {"calendar_url": "http://example.com/a.ics"}})",
-      store, widgets::validateConfig, &secrets);
+      store, widgets::widgetSecrets(), widgets::validateConfig, &secrets);
   TEST_ASSERT_EQUAL_INT(422, r.status);
   const JsonDocument reply = parse(r.json);
   TEST_ASSERT_EQUAL_STRING("secrets.calendar_url", reply["issues"][0]["path"]);
@@ -278,7 +280,7 @@ void test_a_bad_secret_is_never_saved() {
 
   // null removes it.
   r = core::saveSettings(R"({"config": {}, "secrets": {"calendar_url": null}})", store,
-                         widgets::validateConfig, &secrets);
+                         widgets::widgetSecrets(), widgets::validateConfig, &secrets);
   TEST_ASSERT_EQUAL_INT(200, r.status);
   TEST_ASSERT_EQUAL_size_t(0, secrets.values.count("calendar_url"));
 }
@@ -290,7 +292,8 @@ void test_a_calendar_address_in_the_file_is_never_stored() {
       "url": "https://calendar.example.org/private.ics", "ical": "https://a.example.org/x.ics",
       "ical_url": "https://b.example.org/y.ics", "address": "https://c.example.org/z.ics"}}}})";
   // The check reports it (not blocking), so nothing is saved without force.
-  core::SettingsSaveResult r = core::saveSettings(body, store, widgets::validateConfig, &secrets);
+  core::SettingsSaveResult r =
+      core::saveSettings(body, store, widgets::widgetSecrets(), widgets::validateConfig, &secrets);
   TEST_ASSERT_EQUAL_INT(422, r.status);
   const JsonDocument reply = parse(r.json);
   TEST_ASSERT_EQUAL_STRING("widgets.calendar.url", reply["issues"][0]["path"]);
@@ -298,20 +301,20 @@ void test_a_calendar_address_in_the_file_is_never_stored() {
   TEST_ASSERT_EQUAL_size_t(0, store.files.count("/config.json"));
   // "Save anyway": saved, but without the four keys.
   r = core::saveSettings(body.substr(0, body.size() - 1) + R"(, "force": true})", store,
-                         widgets::validateConfig, &secrets);
+                         widgets::widgetSecrets(), widgets::validateConfig, &secrets);
   TEST_ASSERT_EQUAL_INT(200, r.status);
   const std::string& file = store.files["/config.json"];
   TEST_ASSERT_EQUAL_size_t(std::string::npos, file.find("example.org"));
   const JsonDocument saved = parse(file);
   TEST_ASSERT_EQUAL_INT(7, saved["widgets"]["calendar"]["days"]);
-  for (const char* key : core::kCalendarSecretKeys) {
+  for (const char* key : widgets::calendar::kSecret.config_keys) {
     TEST_ASSERT_TRUE_MESSAGE(saved["widgets"]["calendar"][key].isUnbound(), key);
   }
   TEST_ASSERT_TRUE(secrets.values.empty());  // not moved into the secrets either
   // A file written by an older firmware: the page and the backup never see it.
   store.files["/config.json"] =
       R"({"widgets": {"calendar": {"days": 3, "url": "https://calendar.example.org/p.ics"}}})";
-  const std::string shown = core::storedConfig(store);
+  const std::string shown = core::storedConfig(store, widgets::widgetSecrets());
   TEST_ASSERT_EQUAL_size_t(std::string::npos, shown.find("example.org"));
   TEST_ASSERT_EQUAL_INT(3, parse(shown)["widgets"]["calendar"]["days"]);
 }
@@ -324,7 +327,7 @@ void test_secrets_are_saved_before_the_file() {
   const core::SettingsSaveResult r = core::saveSettings(
       R"({"config": {"language": "en"},
         "secrets": {"calendar_url": "https://calendar.example.org/private.ics"}})",
-      store, widgets::validateConfig, &secrets);
+      store, widgets::widgetSecrets(), widgets::validateConfig, &secrets);
   TEST_ASSERT_EQUAL_INT(500, r.status);
   TEST_ASSERT_FALSE(r.restart);
   // The old file stays, so settings and secret still belong together.
@@ -334,32 +337,71 @@ void test_secrets_are_saved_before_the_file() {
 void test_bad_requests_and_write_errors() {
   MemoryStore store;
   MemorySecrets secrets;
-  TEST_ASSERT_EQUAL_INT(400, core::saveSettings("[1]", store, nullptr, &secrets).status);
-  TEST_ASSERT_EQUAL_INT(400, core::saveSettings("{", store, nullptr, &secrets).status);
-  TEST_ASSERT_EQUAL_INT(400, core::saveSettings("{\"x\": 1}", store, nullptr, &secrets).status);
+  TEST_ASSERT_EQUAL_INT(
+      400, core::saveSettings("[1]", store, widgets::widgetSecrets(), nullptr, &secrets).status);
+  TEST_ASSERT_EQUAL_INT(
+      400, core::saveSettings("{", store, widgets::widgetSecrets(), nullptr, &secrets).status);
+  TEST_ASSERT_EQUAL_INT(
+      400,
+      core::saveSettings("{\"x\": 1}", store, widgets::widgetSecrets(), nullptr, &secrets).status);
   store.fail_write = true;
-  TEST_ASSERT_EQUAL_INT(500,
-                        core::saveSettings("{\"config\": {}}", store, nullptr, &secrets).status);
+  TEST_ASSERT_EQUAL_INT(500, core::saveSettings("{\"config\": {}}", store, widgets::widgetSecrets(),
+                                                nullptr, &secrets)
+                                 .status);
 }
 
 void test_reset_and_stored_configuration() {
   MemoryStore store;
   std::string problem;
-  TEST_ASSERT_EQUAL_STRING("{}", core::storedConfig(store, &problem).c_str());
+  TEST_ASSERT_EQUAL_STRING("{}",
+                           core::storedConfig(store, widgets::widgetSecrets(), &problem).c_str());
   TEST_ASSERT_EQUAL_STRING("no configuration file", problem.c_str());
   store.files["/config.json"] = "{\"language\": \"en\"}";
-  TEST_ASSERT_EQUAL_STRING("{\"language\": \"en\"}", core::storedConfig(store).c_str());
+  TEST_ASSERT_EQUAL_STRING("{\"language\": \"en\"}",
+                           core::storedConfig(store, widgets::widgetSecrets()).c_str());
   store.files["/config.json"] = "{broken";
-  TEST_ASSERT_EQUAL_STRING("{}", core::storedConfig(store).c_str());
+  TEST_ASSERT_EQUAL_STRING("{}", core::storedConfig(store, widgets::widgetSecrets()).c_str());
   // Resetting also clears the calendar address and the TomTom key.
   MemorySecrets secrets;
   secrets.values["calendar_url"] = "https://calendar.example.org/private.ics";
   secrets.values["tomtom_key"] = "abc123";
-  const core::SettingsSaveResult r = core::resetSettings(store, secrets);
+  const core::SettingsSaveResult r = core::resetSettings(store, widgets::widgetSecrets(), secrets);
   TEST_ASSERT_TRUE(r.restart);
   TEST_ASSERT_EQUAL_STRING("{}\n", store.files["/config.json"].c_str());
   TEST_ASSERT_FALSE(secrets.has("calendar_url"));
   TEST_ASSERT_FALSE(secrets.has("tomtom_key"));
+}
+
+// What the device reports about the secrets ("INKTAVLA INFO", /api/state), byte
+// for byte; never a value.
+void test_secrets_of_the_widgets_are_reported_as_set_or_unset() {
+  const core::SecretList& list = widgets::widgetSecrets();
+  TEST_ASSERT_EQUAL_size_t(2, list.size());
+  for (const core::SecretSpec& s : list) TEST_ASSERT_TRUE(std::string(s.name).size() <= 15);
+  // A wrong section name would leave the secret in the file.
+  for (const widgets::WidgetType& type : widgets::widgetTypes()) {
+    if (type.secret != nullptr) TEST_ASSERT_EQUAL_STRING(type.id, type.secret->widget);
+  }
+  MemorySecrets secrets;
+  secrets.values["tomtom_key"] = "abc123";
+  TEST_ASSERT_EQUAL_STRING(" calendar_url=unset tomtom_key=set",
+                           core::secretStates(list, secrets).c_str());
+  JsonDocument state;
+  core::addSecretStates(state["secrets"].to<JsonObject>(), list, secrets);
+  std::string json;
+  serializeJson(state, json);
+  TEST_ASSERT_EQUAL_STRING(R"({"secrets":{"calendar_url":false,"tomtom_key":true}})", json.c_str());
+  // Every key that could hold a secret leaves the file.
+  JsonDocument doc;
+  for (const core::SecretSpec& s : list) {
+    for (const char* key : s.config_keys) {
+      if (key != nullptr) doc["widgets"][s.widget][key] = "value";
+    }
+  }
+  TEST_ASSERT_TRUE(core::stripSecrets(doc.as<JsonObject>(), list));
+  json.clear();
+  serializeJson(doc, json);
+  TEST_ASSERT_EQUAL_STRING(R"({"widgets":{"calendar":{},"route":{}}})", json.c_str());
 }
 
 // --- Setup help of the widgets ----------------------------------------------------
@@ -540,6 +582,7 @@ int main() {
   RUN_TEST(test_a_calendar_address_in_the_file_is_never_stored);
   RUN_TEST(test_secrets_are_saved_before_the_file);
   RUN_TEST(test_reset_and_stored_configuration);
+  RUN_TEST(test_secrets_of_the_widgets_are_reported_as_set_or_unset);
   RUN_TEST(test_mvg_station_search);
   RUN_TEST(test_mvg_lines_with_example_destinations);
   RUN_TEST(test_mvg_setup_urls);

@@ -43,6 +43,19 @@ MAX_BYTES = 16384
 MAX_SECRET_BYTES = 1024
 TIMEOUT_S = 10.0
 
+# The secrets of the widgets, by their name on the device (as in
+# widgets::widgetSecrets() of the firmware): what is asked for, and the help
+# shown before. The command is the name with "-". Also used by mock_device.py.
+SECRETS = {
+    "calendar_url": ("address", (
+        "Private iCal address of the calendar (input is hidden).",
+        "Google Calendar: the calendar's 'Settings and sharing' -> 'Integrate calendar'",
+        "-> 'Secret address in iCal format'.")),
+    "tomtom_key": ("key", (
+        "Your own TomTom API key (input is hidden).",
+        "my.tomtom.com -> Keys -> API & SDK Keys -> Create Key; tick only Routing API and Search API.")),
+}
+
 
 def open_port(port, baud):
     import serial  # pyserial
@@ -181,30 +194,17 @@ def wait_ok(link):
             return 1
 
 
-def read_calendar_url():
-    """Asks for the address without showing it; None if invalid."""
-    print("Private iCal address of the calendar (input is hidden).")
-    print("Google Calendar: the calendar's 'Settings and sharing' -> 'Integrate calendar'")
-    print("-> 'Secret address in iCal format'.")
-    value = getpass.getpass("Address: ").strip()
-    lower = value.lower()
-    if not (lower.startswith("https://") or lower.startswith("webcal://")):
-        print("The address must start with https:// or webcal://")
+def read_secret(name):
+    """Asks for a secret without showing it; None if invalid."""
+    noun, help_lines = SECRETS[name]
+    for line in help_lines:
+        print(line)
+    value = getpass.getpass(noun.capitalize() + ": ").strip()
+    if name.endswith("_url") and not value.lower().startswith(("https://", "webcal://")):
+        print(f"The {noun} must start with https:// or webcal://")
         return None
-    if any(c <= " " or c > "~" for c in value) or len(value) > MAX_SECRET_BYTES:
-        print("The address must be printable ASCII without spaces, "
-              f"at most {MAX_SECRET_BYTES} characters")
-        return None
-    return value
-
-
-def read_tomtom_key():
-    """Asks for the TomTom key without showing it; None if invalid."""
-    print("Your own TomTom API key (input is hidden).")
-    print("my.tomtom.com -> Keys -> API & SDK Keys -> Create Key; tick only Routing API and Search API.")
-    value = getpass.getpass("Key: ").strip()
     if not value or any(c <= " " or c > "~" for c in value) or len(value) > MAX_SECRET_BYTES:
-        print("The key must be printable ASCII without spaces, "
+        print(f"The {noun} must be printable ASCII without spaces, "
               f"at most {MAX_SECRET_BYTES} characters")
         return None
     return value
@@ -219,10 +219,6 @@ def command_secret(link, name, clear, value):
         link.write(b"\n" + PREFIX + header + data)
     link.flush()
     return wait_ok(link)
-
-
-def command_calendar_url(link, clear, value):
-    return command_secret(link, "calendar_url", clear, value)
 
 
 def command_info(link):
@@ -295,11 +291,12 @@ def write_log(lines, path):
 
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=["put", "get", "info", "log", "calendar-url", "tomtom-key"])
+    secret_commands = {name.replace("_", "-"): name for name in SECRETS}
+    parser.add_argument("command", choices=["put", "get", "info", "log", *secret_commands])
     parser.add_argument("file", nargs="?",
                         help="configuration file (put: required), or the file for the log")
     parser.add_argument("--clear", action="store_true",
-                        help="calendar-url, tomtom-key: remove the stored secret")
+                        help=", ".join(secret_commands) + ": remove the stored secret")
     parser.add_argument("--port", required=True, help="serial port, e.g. COM5 or /dev/ttyACM0")
     parser.add_argument("--baud", type=int, default=115200)
     args = parser.parse_args(argv)
@@ -307,22 +304,17 @@ def main(argv):
         parser.error("put needs the configuration file")
 
     # Ask before opening the port, so that the device is not kept waiting.
-    url = None
-    if args.command == "calendar-url" and not args.clear:
-        url = read_calendar_url()
-        if url is None:
-            return 1
-    if args.command == "tomtom-key" and not args.clear:
-        url = read_tomtom_key()
-        if url is None:
+    secret = secret_commands.get(args.command)
+    value = None
+    if secret and not args.clear:
+        value = read_secret(secret)
+        if value is None:
             return 1
 
     link = open_port(args.port, args.baud)
     try:
-        if args.command == "calendar-url":
-            return command_calendar_url(link, args.clear, url)
-        if args.command == "tomtom-key":
-            return command_secret(link, "tomtom_key", args.clear, url)
+        if secret:
+            return command_secret(link, secret, args.clear, value)
         if args.command == "put":
             return command_put(link, args.file)
         if args.command == "get":
