@@ -32,13 +32,16 @@
 #include "widgets/calendar/agenda.h"
 #include "widgets/calendar/column_view.h"
 #include "widgets/calendar/parser.h"
+#include "widgets/calendar/widget.h"
 #include "widgets/mvg/column_view.h"
 #include "widgets/mvg/config.h"
 #include "widgets/mvg/departures.h"
 #include "widgets/mvg/sections.h"
 #include "widgets/mvg/widget.h"
+#include "widgets/route/widget.h"
 #include "widgets/weather/column_view.h"
 #include "widgets/weather/forecast.h"
+#include "widgets/weather/widget.h"
 
 namespace {
 
@@ -187,6 +190,84 @@ void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
 void tearDown() {}
 
 // --- Sentence ---------------------------------------------------------------------
+
+// --- The band's parts (WB1, 2026-12-07) -------------------------------------------
+
+// The texts of the widgets' parts in the form these tests were written for.
+std::string cancellationText(const std::vector<widgets::mvg::Section>& sections, int64_t now_s,
+                             ui::Language language, std::string* shorter = nullptr,
+                             std::string* longer = nullptr) {
+  const widgets::Part p = widgets::mvg::bandPart(sections, {now_s, language, false});
+  if (shorter != nullptr) *shorter = p.shorter;
+  if (longer != nullptr) *longer = p.longer;
+  return p.text;
+}
+
+std::string eventText(const cal::Occurrences& occurrences, const cal::DisplayConfig& display,
+                      int64_t now_s, bool tomorrow, ui::Language language,
+                      std::string* shorter = nullptr, std::string* longer = nullptr,
+                      std::string* shortest = nullptr) {
+  const widgets::Part p = cal::bandPart(occurrences, display, {now_s, language, tomorrow});
+  if (shorter != nullptr) *shorter = p.shorter;
+  if (longer != nullptr) *longer = p.longer;
+  if (shortest != nullptr) *shortest = p.shortest;
+  return p.text;
+}
+
+std::string trafficText(const widgets::route::Trip& trip, ui::Language language,
+                        std::string* shorter = nullptr, std::string* longer = nullptr,
+                        std::string* shortest = nullptr) {
+  const widgets::Part p = widgets::route::bandPart(trip, {0, language, false});
+  if (shorter != nullptr) *shorter = p.shorter;
+  if (longer != nullptr) *longer = p.longer;
+  if (shortest != nullptr) *shortest = p.shortest;
+  return p.text;
+}
+
+// The band's data as these tests give it: besides the picture and the notice
+// what the sources have and whether their switch "widgets.<id>.band" is on;
+// bandData() gathers the parts as BandView does.
+struct Band : br::BandData {
+  bool weather_sentence = true;
+  const std::vector<widgets::mvg::Section>* departures = nullptr;
+  bool departures_sentence = true;
+  const cal::Occurrences* events = nullptr;
+  cal::DisplayConfig event_display;
+  bool event_sentence = true;
+  const widgets::route::Trip* trip = nullptr;
+  bool traffic_sentence = true;
+};
+
+br::BandData bandData(const widgets::DrawContext& context, const Band& b) {
+  br::BandData data = b;
+  const widgets::BandContext band =
+      br::bandContext(context, b.weather_sentence ? b.forecast : nullptr);
+  if (b.forecast != nullptr && b.weather_sentence) {
+    data.parts.push_back(br::weatherPart(*b.forecast, band));
+  }
+  if (b.departures != nullptr && b.departures_sentence) {
+    data.parts.push_back(widgets::mvg::bandPart(*b.departures, band));
+  }
+  if (b.events != nullptr && b.event_sentence) {
+    data.parts.push_back(cal::bandPart(*b.events, b.event_display, band));
+  }
+  if (b.trip != nullptr && b.traffic_sentence) {
+    data.parts.push_back(widgets::route::bandPart(*b.trip, band));
+  }
+  return data;
+}
+
+std::string bandSentence(const widgets::DrawContext& context, const Band& band) {
+  return br::bandSentence(context, bandData(context, band));
+}
+
+void drawBand(ui::Canvas& canvas, const widgets::DrawContext& context, const Band& band) {
+  br::drawBand(canvas, context, bandData(context, band));
+}
+
+std::vector<widgets::Part> sentenceParts(const widgets::DrawContext& context, const Band& band) {
+  return br::sentenceParts(context, bandData(context, band));
+}
 
 void test_greeting_by_time_of_day() {
   TEST_ASSERT_TRUE(br::greetingFor(0) == br::Greeting::kNight);
@@ -1645,33 +1726,33 @@ void test_preview_bands() {
     context.language = cases[i].language;
     context.network_connected = cases[i].online;
     ui::BitmapCanvas canvas(bitmap, 0, i * 215, 800, 205);
-    br::BandData data;
+    Band data;
     data.forecast = &cases[i].forecast;
     data.as_of = "11:48";
-    br::drawBand(canvas, context, data);
+    drawBand(canvas, context, data);
   }
   check(bitmap, "briefing_bands");
 
   widgets::DrawContext context;
   context.now_s = kMorning;
   context.network_connected = true;
-  br::BandData data;
+  Band data;
   data.forecast = &cases[0].forecast;
   TEST_ASSERT_EQUAL_STRING(
       "Guten Morgen. Erst trocken, ab 16\u00a0Uhr Regen \u2013 Schirm mit. Bis\u00a014°.",
-      br::bandSentence(context, data).c_str());
+      bandSentence(context, data).c_str());
   // Without weather data only the greeting, the longer one (2026-11-24);
   // offline with the time.
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.",
-                           br::bandSentence(context, br::BandData{}).c_str());
+                           bandSentence(context, Band{}).c_str());
   context.network_connected = false;
-  br::BandData offline;
+  Band offline;
   offline.as_of = "07:12";
   TEST_ASSERT_EQUAL_STRING(
       "Guten Morgen. Keine Verbindung zum WLAN \u2013 die Angaben sind von 07:12.",
-      br::bandSentence(context, offline).c_str());
+      bandSentence(context, offline).c_str());
   context.now_s = 0;  // no time yet
-  TEST_ASSERT_EQUAL_STRING("", br::bandSentence(context, br::BandData{}).c_str());
+  TEST_ASSERT_EQUAL_STRING("", bandSentence(context, Band{}).c_str());
 }
 
 void test_sentence_parts() {
@@ -1682,18 +1763,19 @@ void test_sentence_parts() {
                             departure("S2", "Dachau", kMorning + 2 * 3600, true)};
   sections[1].departures = {departure("S2", "Erding", kMorning + 7 * 60, false)};
 
-  br::SentenceInput in;
-  in.now_s = kMorning;
+  widgets::DrawContext context;
+  context.now_s = kMorning;
+  Band in;
   in.forecast = &wet;
   in.departures = &sections;
-  in.online = false;
   in.as_of = "07:12";
   // Offline, the cancellation and the weather, in this order.
-  std::vector<br::Part> parts = br::sentenceParts(in);
+  std::vector<widgets::Part> parts = sentenceParts(context, in);
   TEST_ASSERT_EQUAL_size_t(3, parts.size());
-  TEST_ASSERT_TRUE(parts[0].topic == br::Topic::kOffline);
-  TEST_ASSERT_TRUE(parts[1].topic == br::Topic::kCancellation);
-  TEST_ASSERT_TRUE(parts[2].topic == br::Topic::kWeather);
+  TEST_ASSERT_EQUAL_STRING("Keine Verbindung zum WLAN – die Angaben sind von 07:12.",
+                           parts[0].text.c_str());
+  TEST_ASSERT_EQUAL_INT(10, parts[1].rank);
+  TEST_ASSERT_EQUAL_INT(30, parts[2].rank);
   TEST_ASSERT_EQUAL_STRING("Die S2 um\u00a007:54 nach Dachau fällt aus.", parts[1].text.c_str());
   // All three fit only in their shorter forms and without the greeting
   // (2026-11-24: shorter forms first, then the greeting, then a part).
@@ -1705,16 +1787,16 @@ void test_sentence_parts() {
       "– Schirm mit.",
       used.c_str());
   // Two parts: both shorter (longer ones go beyond 85 %); the greeting stays.
-  in.online = true;
-  br::layoutParts("Guten Morgen.", br::sentenceParts(in), &used);
+  context.network_connected = true;
+  br::layoutParts("Guten Morgen.", sentenceParts(context, in), &used);
   TEST_ASSERT_EQUAL_STRING(
       "Guten Morgen. S2 um\u00a007:54 fällt aus. Erst trocken, ab 16\u00a0Uhr Regen – Schirm mit.",
       used.c_str());
   // A part that does not fit even in its shorter form is left out.
-  const std::vector<br::Part> skip = {
-      {br::Topic::kOffline, "Kein WLAN seit 07:12.", ""},
-      {br::Topic::kCancellation, "Die S2 um\u00a007:54 nach Dachau fällt aus.", ""},
-      {br::Topic::kWeather,
+  const std::vector<widgets::Part> skip = {
+      {0, "Kein WLAN seit 07:12.", ""},
+      {10, "Die S2 um\u00a007:54 nach Dachau fällt aus.", ""},
+      {30,
        "Heute regnet es den ganzen Tag und am Abend kommt noch ein Gewitter dazu, das bis in die "
        "Nacht anhält und Hagel bringen kann.",
        "Heute regnet es den ganzen Tag und abends gibt es Gewitter mit Hagel bis in die Nacht "
@@ -1729,16 +1811,14 @@ void test_sentence_parts() {
 // that the sentence fills half to about 85 % of its three lines; one part
 // alone tells more, several get shorter, the event first.
 void test_sentence_lengths() {
-  const br::Part weather = {br::Topic::kWeather, "Heute wird es sonnig, bis 16°.",
-                            "Heute wird es sonnig.",
-                            "Heute wird es sonnig, bis 16°. Am Abend noch 9°."};
-  const br::Part event = {br::Topic::kEvent, "Um 09:30 Zahnarzt Dr. Huber.",
-                          "09:30 Zahnarzt Dr. Huber.",
-                          "Um 09:30 Zahnarzt Dr. Huber, danach um 14:00 Elternabend."};
-  const br::Part cancellation = {br::Topic::kCancellation, "Die S2 um 07:54 nach Dachau fällt aus.",
-                                 "S2 um 07:54 fällt aus.",
-                                 "Die S2 um 07:54 nach Dachau fällt aus, die nächste fährt "
-                                 "um 08:14."};
+  const widgets::Part weather = {30, "Heute wird es sonnig, bis 16°.", "Heute wird es sonnig.",
+                                 "Heute wird es sonnig, bis 16°. Am Abend noch 9°."};
+  const widgets::Part event = {40, "Um 09:30 Zahnarzt Dr. Huber.", "09:30 Zahnarzt Dr. Huber.",
+                               "Um 09:30 Zahnarzt Dr. Huber, danach um 14:00 Elternabend."};
+  const widgets::Part cancellation = {10, "Die S2 um 07:54 nach Dachau fällt aus.",
+                                      "S2 um 07:54 fällt aus.",
+                                      "Die S2 um 07:54 nach Dachau fällt aus, die nächste fährt "
+                                      "um 08:14."};
   std::string used;
   // The weather alone: the longer form.
   br::layoutParts("Guten Morgen.", {weather}, &used);
@@ -1766,14 +1846,14 @@ void test_sentence_lengths() {
   // greeting, cut with "…" by the wrapping (CR2b N12).
   std::string endless = "Regen";
   for (int i = 0; i < 40; i++) endless += " und Regen";
-  br::layoutParts("Guten Morgen.", {{br::Topic::kWeather, endless, "", "", ""}}, &used);
+  br::layoutParts("Guten Morgen.", {{30, endless, "", "", ""}}, &used);
   TEST_ASSERT_EQUAL_STRING(endless.c_str(), used.c_str());
   // Nothing to say: the greeting alone.
   br::layoutParts("Guten Morgen und einen schönen Dienstag.", {}, &used);
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.", used.c_str());
   // The forms of a part, the longest first; equal ones only once.
   TEST_ASSERT_EQUAL_size_t(3, br::partForms(weather).size());
-  TEST_ASSERT_EQUAL_size_t(1, br::partForms({br::Topic::kWeather, "A.", "A.", ""}).size());
+  TEST_ASSERT_EQUAL_size_t(1, br::partForms({30, "A.", "A.", ""}).size());
   // The greeting alone, by the time of day.
   const auto de = ui::Language::kGerman, en = ui::Language::kEnglish;
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.",
@@ -1809,28 +1889,28 @@ void test_night_greeting() {
       {kMidnight + 4 * 3600, "Guten Morgen und einen schönen Dienstag.",
        "Good morning, have a nice Tuesday.", "Guten Morgen.", "Good morning."},
   };
-  br::BandData offline;
+  Band offline;
   offline.as_of = "23:40";
   for (const Case& c : cases) {
     widgets::DrawContext context;
     context.now_s = c.now;
     context.network_connected = true;
     context.language = ui::Language::kGerman;
-    TEST_ASSERT_EQUAL_STRING(c.de_alone, br::bandSentence(context, br::BandData{}).c_str());
+    TEST_ASSERT_EQUAL_STRING(c.de_alone, bandSentence(context, Band{}).c_str());
     context.language = ui::Language::kEnglish;
-    TEST_ASSERT_EQUAL_STRING(c.en_alone, br::bandSentence(context, br::BandData{}).c_str());
+    TEST_ASSERT_EQUAL_STRING(c.en_alone, bandSentence(context, Band{}).c_str());
     // With a part: the short greeting, followed by the part.
     context.network_connected = false;
     context.language = ui::Language::kGerman;
     TEST_ASSERT_EQUAL_STRING((std::string(c.de_greeting) +
                               " Keine Verbindung zum WLAN \u2013 die Angaben sind von 23:40.")
                                  .c_str(),
-                             br::bandSentence(context, offline).c_str());
+                             bandSentence(context, offline).c_str());
     context.language = ui::Language::kEnglish;
     TEST_ASSERT_EQUAL_STRING(
         (std::string(c.en_greeting) + " No Wi-Fi connection \u2013 the data is from 23:40.")
             .c_str(),
-        br::bandSentence(context, offline).c_str());
+        bandSentence(context, offline).c_str());
   }
 }
 
@@ -1845,18 +1925,18 @@ void test_part_forms() {
                             departure("S2", "Dachau", kMorning + 32 * 60, false)};
   std::string shorter, longer;
   TEST_ASSERT_EQUAL_STRING("Die S2 um\u00a007:54 nach Dachau fällt aus.",
-                           br::cancellationText(sections, kMorning, de, &shorter, &longer).c_str());
+                           cancellationText(sections, kMorning, de, &shorter, &longer).c_str());
   TEST_ASSERT_EQUAL_STRING("S2 um\u00a007:54 fällt aus.", shorter.c_str());
   TEST_ASSERT_EQUAL_STRING(
       "Die S2 um\u00a007:54 nach Dachau fällt aus, die nächste fährt um\u00a008:14.",
       longer.c_str());
-  br::cancellationText(sections, kMorning, en, &shorter, &longer);
+  cancellationText(sections, kMorning, en, &shorter, &longer);
   TEST_ASSERT_EQUAL_STRING("S2 at\u00a007:54 cancelled.", shorter.c_str());
   TEST_ASSERT_EQUAL_STRING(
       "The S2 at\u00a007:54 to Dachau is cancelled, the next one leaves at\u00a008:14.",
       longer.c_str());
   sections[0].departures.pop_back();  // no next one: no longer form
-  br::cancellationText(sections, kMorning, de, &shorter, &longer);
+  cancellationText(sections, kMorning, de, &shorter, &longer);
   TEST_ASSERT_EQUAL_STRING("", longer.c_str());
 
   // Weather: a look at the next time of day.
@@ -1895,16 +1975,16 @@ void test_part_forms() {
     e[i].end = e[i].start + 3600;
   }
   cal::DisplayConfig display;
-  const std::string text = br::eventText(e, display, kMorning, false, de, &shorter, &longer);
+  const std::string text = eventText(e, display, kMorning, false, de, &shorter, &longer);
   TEST_ASSERT_EQUAL_STRING("Um\u00a009:30 Zahnarzt.", text.c_str());
   TEST_ASSERT_EQUAL_STRING("09:30 Zahnarzt.", shorter.c_str());
   TEST_ASSERT_EQUAL_STRING("Um\u00a009:30 Zahnarzt, danach um\u00a014:00 Elternabend.",
                            longer.c_str());
-  br::eventText(e, display, kMorning, false, en, &shorter, &longer);
+  eventText(e, display, kMorning, false, en, &shorter, &longer);
   TEST_ASSERT_EQUAL_STRING("Zahnarzt at\u00a009:30, then Elternabend at\u00a014:00.",
                            longer.c_str());
   e.pop_back();  // only one event: no longer form
-  br::eventText(e, display, kMorning, false, de, &shorter, &longer);
+  eventText(e, display, kMorning, false, de, &shorter, &longer);
   TEST_ASSERT_EQUAL_STRING("", longer.c_str());
 }
 
@@ -1918,57 +1998,112 @@ void test_cancellations() {
   sections[1].departures = {departure("S2", "Erding", kMorning + 7 * 60, false),
                             departure("S2", "Markt Schwaben", kMorning + 12 * 60, false)};
   TEST_ASSERT_EQUAL_STRING("Die S2 um\u00a008:02 nach Dachau fällt aus.",
-                           br::cancellationText(sections, kMorning, de).c_str());
+                           cancellationText(sections, kMorning, de).c_str());
   // Not the third departure of a section.
   sections[0].departures = {departure("S2", "Dachau", kMorning + 2 * 60, false),
                             departure("S2", "Dachau", kMorning + 10 * 60, false),
                             departure("S2", "Dachau", kMorning + 20 * 60, true)};
-  TEST_ASSERT_EQUAL_STRING("", br::cancellationText(sections, kMorning, de).c_str());
+  TEST_ASSERT_EQUAL_STRING("", cancellationText(sections, kMorning, de).c_str());
   // At most one: the earliest of all sections.
   sections[0].departures = {departure("S2", "Dachau", kMorning + 20 * 60, true)};
   sections[1].departures = {departure("S2", "Erding", kMorning + 5 * 60, true)};
-  TEST_ASSERT_EQUAL_STRING(
-      "The S2 at\u00a007:47 to Erding is cancelled.",
-      br::cancellationText(sections, kMorning, ui::Language::kEnglish).c_str());
+  TEST_ASSERT_EQUAL_STRING("The S2 at\u00a007:47 to Erding is cancelled.",
+                           cancellationText(sections, kMorning, ui::Language::kEnglish).c_str());
   // Not more than an hour ahead, and not after it has left.
   sections[0].departures = {departure("S2", "Dachau", kMorning + 2 * 3600, true)};
   sections[1].departures = {departure("S2", "Erding", kMorning - 60, true)};
-  TEST_ASSERT_EQUAL_STRING("", br::cancellationText(sections, kMorning, de).c_str());
+  TEST_ASSERT_EQUAL_STRING("", cancellationText(sections, kMorning, de).c_str());
+}
+
+// A widget adds its part to the sentence without any change to the band
+// (WB1, 2026-12-07): BandView asks every source whose switch is on and whose
+// data is fresh, and orders the parts by rank.
+void test_band_part_of_any_source() {
+  struct TestSource : widgets::DataSource {
+    widgets::Part part;
+    const char* id() const override { return "test"; }
+    widgets::Part bandPart(const widgets::BandContext&) const override { return part; }
+  };
+  TestSource late, early, off, stale;
+  late.part.rank = 25;
+  late.part.text = "Später kommt der Test.";
+  early.part.rank = 5;
+  early.part.text = "Erst der Test.";
+  off.part.text = "Schalter aus.";
+  stale.part.text = "Alte Daten.";
+  br::BandView view(nullptr, {{&late, true}, {&early, true}, {&off, false}, {&stale, true}});
+  widgets::DrawContext context;
+  context.now_s = kMorning;
+  context.network_connected = true;
+  const widgets::SourceStatus fresh{core::DataState::kFresh, kMorning};
+  context.sources = {fresh, fresh, fresh, {core::DataState::kStale, kMorning - 3600}};
+  ui::Bitmap drawn(800, 205), expected(800, 205);
+  ui::BitmapCanvas canvas(drawn, 0, 0, 800, 205);
+  view.draw(canvas, context);
+
+  br::BandData data;
+  data.weather_missing = true;
+  data.parts = {late.part, early.part};
+  TEST_ASSERT_EQUAL_STRING("Guten Morgen. Erst der Test. Später kommt der Test.",
+                           br::bandSentence(context, data).c_str());
+  ui::BitmapCanvas reference(expected, 0, 0, 800, 205);
+  br::drawBand(reference, context, data);
+  TEST_ASSERT_EQUAL_MEMORY(expected.data(), drawn.data(), expected.stride() * 205);
 }
 
 // Widgets whose updates fail: named after the offline part's rank, only with
 // Wi-Fi (2026-10-28).
 void test_failed_updates() {
-  const auto de = ui::Language::kGerman;
-  using S = br::Source;
+  const auto de = ui::Language::kGerman, en = ui::Language::kEnglish;
+  // The names come from the sources (DataSource::bandName(), WB1).
+  struct : wx::Source {
+    bool fetchForecast(const wx::Config&, JsonDocument&) override { return false; }
+  } no_forecast;
+  struct : widgets::mvg::Source {
+    bool fetchDepartures(const widgets::mvg::Config&, JsonDocument&) override { return false; }
+  } no_departures;
+  struct : cal::Source {
+    bool configured() const override { return false; }
+    bool fetchCalendar(cal::Parser&) override { return false; }
+  } no_calendar;
+  const wx::WeatherSource weather({}, no_forecast);
+  const widgets::mvg::MvgSource departures({}, no_departures);
+  const cal::CalendarSource calendar(no_calendar);
+  const auto failed = [](const widgets::DataSource& s, ui::Language language,
+                         const std::string& as_of = "", bool settings = false) {
+    return br::FailedSource{s.bandName(language), as_of, settings};
+  };
   TEST_ASSERT_EQUAL_STRING("", br::failureText({}, de).c_str());
   TEST_ASSERT_EQUAL_STRING("Die Abfahrten lassen sich gerade nicht abrufen – Stand 07:41.",
-                           br::failureText({{S::kDepartures, "07:41"}}, de).c_str());
+                           br::failureText({failed(departures, de, "07:41")}, de).c_str());
   TEST_ASSERT_EQUAL_STRING("Das Wetter lässt sich gerade nicht abrufen.",
-                           br::failureText({{S::kWeather, ""}}, de).c_str());
+                           br::failureText({failed(weather, de)}, de).c_str());
   TEST_ASSERT_EQUAL_STRING(
       "Wetter, Abfahrten und Kalender lassen sich gerade nicht abrufen.",
-      br::failureText({{S::kWeather, ""}, {S::kDepartures, "07:41"}, {S::kCalendar, ""}}, de)
+      br::failureText({failed(weather, de), failed(departures, de, "07:41"), failed(calendar, de)},
+                      de)
           .c_str());
   TEST_ASSERT_EQUAL_STRING(
       "Weather and calendar cannot be loaded right now.",
-      br::failureText({{S::kWeather, ""}, {S::kCalendar, ""}}, ui::Language::kEnglish).c_str());
+      br::failureText({failed(weather, en), failed(calendar, en)}, en).c_str());
   // A wrong calendar address.
   TEST_ASSERT_EQUAL_STRING("Der Kalender lässt sich nicht abrufen – bitte die Adresse prüfen.",
-                           br::failureText({{S::kCalendar, "", true}}, de).c_str());
-  TEST_ASSERT_EQUAL_STRING(
-      "The calendar cannot be loaded – please check its address.",
-      br::failureText({{S::kCalendar, "", true}}, ui::Language::kEnglish).c_str());
-  br::SentenceInput in;
-  in.now_s = kMorning;
-  in.failed = {{S::kDepartures, "07:41"}};
-  std::vector<br::Part> parts = br::sentenceParts(in);
+                           br::failureText({failed(calendar, de, "", true)}, de).c_str());
+  TEST_ASSERT_EQUAL_STRING("The calendar cannot be loaded – please check its address.",
+                           br::failureText({failed(calendar, en, "", true)}, en).c_str());
+  widgets::DrawContext context;
+  context.now_s = kMorning;
+  context.network_connected = true;
+  Band in;
+  in.failed = {failed(departures, de, "07:41")};
+  std::vector<widgets::Part> parts = sentenceParts(context, in);
   TEST_ASSERT_EQUAL_size_t(1, parts.size());
-  TEST_ASSERT_TRUE(parts[0].topic == br::Topic::kFailure);
+  TEST_ASSERT_EQUAL_STRING("Die Abfahrten lassen sich gerade nicht abrufen – Stand 07:41.",
+                           parts[0].text.c_str());
   // Offline: only the Wi-Fi.
-  in.online = false;
+  context.network_connected = false;
   in.as_of = "07:12";
-  parts = br::sentenceParts(in);
+  parts = sentenceParts(context, in);
   TEST_ASSERT_EQUAL_size_t(1, parts.size());
   TEST_ASSERT_EQUAL_STRING("Keine Verbindung zum WLAN – die Angaben sind von 07:12.",
                            parts[0].text.c_str());
@@ -2115,7 +2250,7 @@ void test_event_sentence() {
   const cal::Occurrences week = occurrences("week.ics", kMorning);
   const cal::DisplayConfig display;
   const auto text = [&](int64_t now, bool tomorrow) {
-    return br::eventText(week, display, now, tomorrow, ui::Language::kGerman);
+    return eventText(week, display, now, tomorrow, ui::Language::kGerman);
   };
   assertOneOf(text(kMorning, false), eventForms(true, false, false, "Team-Standup", "08:30"));
   assertOneOf(text(kMidnight + 14 * 3600, false),
@@ -2129,16 +2264,16 @@ void test_event_sentence() {
   assertOneOf(text(kMorning + 4 * kDay, false), eventForms(false, false, false, "Geburtstag Oma"));
   assertOneOf(text(kMidnight + 3 * kDay + 20 * 3600, true),
               eventForms(false, true, false, "Geburtstag Oma"));
-  assertOneOf(br::eventText(week, display, kMidnight + 20 * 3600, true, ui::Language::kEnglish),
+  assertOneOf(eventText(week, display, kMidnight + 20 * 3600, true, ui::Language::kEnglish),
               eventForms(true, true, true, "Kino mit Lena", "18:30"));
   // The settings of the column apply: words left out, no all-day events.
   cal::DisplayConfig without = display;
   without.exclude = {"STANDUP"};  // stored in capitals
-  assertOneOf(br::eventText(week, without, kMorning, false, ui::Language::kGerman),
+  assertOneOf(eventText(week, without, kMorning, false, ui::Language::kGerman),
               eventForms(true, false, false, "Mittagessen mit Jonas", "12:30"));
   without.all_day = false;
   TEST_ASSERT_EQUAL_STRING(
-      "", br::eventText(week, without, kMorning + 4 * kDay, false, ui::Language::kGerman).c_str());
+      "", eventText(week, without, kMorning + 4 * kDay, false, ui::Language::kGerman).c_str());
 
   // An event of several days is named on its first day only.
   cal::Occurrences trip(1);
@@ -2149,8 +2284,8 @@ void test_event_sentence() {
   trip[0].end = kMidnight + 3 * kDay;
   trip[0].summary = "Urlaub";
   TEST_ASSERT_EQUAL_STRING(
-      "", br::eventText(trip, display, kMorning, false, ui::Language::kGerman).c_str());
-  assertOneOf(br::eventText(trip, display, kMorning - kDay, false, ui::Language::kGerman),
+      "", eventText(trip, display, kMorning, false, ui::Language::kGerman).c_str());
+  assertOneOf(eventText(trip, display, kMorning - kDay, false, ui::Language::kGerman),
               eventForms(false, false, false, "Urlaub"));
 
   // In the band: last part, after the weather; off with the switch.
@@ -2158,15 +2293,15 @@ void test_event_sentence() {
   context.network_connected = true;
   context.now_s = kMorning;
   const wx::Forecast dry = forecast(course(7, 14), rainFrom(0, 0));
-  br::BandData data;
+  Band data;
   data.forecast = &dry;
   data.events = &week;
-  const std::string sentence = br::bandSentence(context, data);
+  const std::string sentence = bandSentence(context, data);
   TEST_ASSERT_TRUE(sentence.size() > 30);
   TEST_ASSERT_EQUAL_size_t(sentence.size() - std::strlen("Um\u00a008:30 Team-Standup."),
                            sentence.find("Um\u00a008:30 Team-Standup."));
   data.event_sentence = false;
-  TEST_ASSERT_EQUAL_size_t(std::string::npos, br::bandSentence(context, data).find("Team-Standup"));
+  TEST_ASSERT_EQUAL_size_t(std::string::npos, bandSentence(context, data).find("Team-Standup"));
 }
 
 void test_event_wordings() {
@@ -2193,8 +2328,7 @@ void test_event_wordings() {
           e[0].start = timed ? event_day + 9 * 3600 + 15 * 60 : event_day;
           e[0].end = timed ? e[0].start + 3600 : event_day + kDay;
           std::string shortest;
-          seen.push_back(
-              br::eventText(e, display, now, tomorrow, lang, nullptr, nullptr, &shortest));
+          seen.push_back(eventText(e, display, now, tomorrow, lang, nullptr, nullptr, &shortest));
           shorter_seen.push_back(shortest);
         }
         std::vector<std::string> want = eventForms(timed, tomorrow, english, title, "09:15");
@@ -2226,8 +2360,8 @@ void test_event_wordings() {
     cinema[0].start = kMidnight + day * kDay + 18 * 3600 + 30 * 60;
     cinema[0].end = cinema[0].start + 7200;
     cinema[0].first_day = cinema[0].last_day = cal::localDay(kMorning + day * kDay);
-    title_first |= br::eventText(cinema, display, kMorning + day * kDay, false,
-                                 ui::Language::kEnglish) == "Kino mit Lena at 18:30.";
+    title_first |= eventText(cinema, display, kMorning + day * kDay, false,
+                             ui::Language::kEnglish) == "Kino mit Lena at 18:30.";
   }
   TEST_ASSERT_TRUE(title_first);
 }
@@ -2260,31 +2394,31 @@ void test_preview_band_switches() {
   context.network_connected = true;
   context.now_s = kMorning;
 
-  br::BandData no_sentence;  // weather switch off: greeting, cancellation, picture
+  Band no_sentence;  // weather switch off: greeting, cancellation, picture
   no_sentence.forecast = &wet;
   no_sentence.weather_sentence = false;
   no_sentence.departures = &sections;
   ui::BitmapCanvas first(bitmap, 0, 0, 800, 205);
-  br::drawBand(first, context, no_sentence);
-  const std::string with_cancellation = br::bandSentence(context, no_sentence);
+  drawBand(first, context, no_sentence);
+  const std::string with_cancellation = bandSentence(context, no_sentence);
   TEST_ASSERT_NOT_NULL(std::strstr(with_cancellation.c_str(), "S2"));
   TEST_ASSERT_NULL(std::strstr(with_cancellation.c_str(), "Regen"));
 
-  br::BandData no_cancellations = no_sentence;  // departures switch off: weather only
+  Band no_cancellations = no_sentence;  // departures switch off: weather only
   no_cancellations.weather_sentence = true;
   no_cancellations.departures_sentence = false;
   ui::BitmapCanvas second(bitmap, 0, 215, 800, 205);
-  br::drawBand(second, context, no_cancellations);
-  TEST_ASSERT_NULL(std::strstr(br::bandSentence(context, no_cancellations).c_str(), "S2"));
-  TEST_ASSERT_NOT_NULL(std::strstr(br::bandSentence(context, no_cancellations).c_str(), "Regen"));
+  drawBand(second, context, no_cancellations);
+  TEST_ASSERT_NULL(std::strstr(bandSentence(context, no_cancellations).c_str(), "S2"));
+  TEST_ASSERT_NOT_NULL(std::strstr(bandSentence(context, no_cancellations).c_str(), "Regen"));
 
-  br::BandData missing;  // no weather on the screen: the placeholder
+  Band missing;  // no weather on the screen: the placeholder
   missing.weather_missing = true;
   ui::BitmapCanvas third(bitmap, 0, 430, 800, 205);
-  br::drawBand(third, context, missing);
+  drawBand(third, context, missing);
   // Nothing else to say: the longer greeting (2026-11-24).
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.",
-                           br::bandSentence(context, missing).c_str());
+                           bandSentence(context, missing).c_str());
   check(bitmap, "briefing_band_switches");
 }
 
@@ -2310,22 +2444,14 @@ void test_preview_band_lengths() {
   context.network_connected = true;
   std::vector<std::string> sentences;
   for (int i = 0; i < 4; i++) {
-    br::BandData data;
+    Band data;
     data.forecast = &f;
     data.weather_sentence = i < 3;
     if (i == 1 || i == 2) data.events = &e;
     if (i == 2) data.departures = &sections;
     ui::BitmapCanvas canvas(bitmap, 0, i * 215, 800, 205);
-    br::drawBand(canvas, context, data);
-    const std::vector<br::Part> parts = br::sentenceParts({context.now_s,
-                                                           context.language,
-                                                           true,
-                                                           "",
-                                                           {},
-                                                           data.weather_sentence ? &f : nullptr,
-                                                           data.departures,
-                                                           data.events,
-                                                           data.event_display});
+    drawBand(canvas, context, data);
+    const std::vector<widgets::Part> parts = sentenceParts(context, data);
     std::string used;
     br::layoutParts(parts.empty() ? "Guten Morgen und einen schönen Dienstag." : "Guten Morgen.",
                     parts, &used);
@@ -2370,7 +2496,7 @@ rt::Jam jamOn(const char* road, int delay_s) {
 
 std::vector<std::string> trafficForms(const rt::Trip& trip, ui::Language language) {
   std::string shorter, longer, shortest;
-  const std::string text = br::trafficText(trip, language, &shorter, &longer, &shortest);
+  const std::string text = trafficText(trip, language, &shorter, &longer, &shortest);
   return {longer, text, shorter, shortest};
 }
 
@@ -2382,8 +2508,8 @@ void assertForms(const std::vector<const char*>& expected, const std::vector<std
 void test_traffic_texts() {
   const auto de = ui::Language::kGerman;
   // Below 5 minutes nothing (also with drawn jams), from 5 minutes the jam.
-  TEST_ASSERT_EQUAL_STRING("", br::trafficText(tripWith(299, {jamOn("A99", 299)}), de).c_str());
-  TEST_ASSERT_EQUAL_STRING("", br::trafficText(rt::Trip{}, de).c_str());
+  TEST_ASSERT_EQUAL_STRING("", trafficText(tripWith(299, {jamOn("A99", 299)}), de).c_str());
+  TEST_ASSERT_EQUAL_STRING("", trafficText(rt::Trip{}, de).c_str());
   assertForms({"9 Minuten Stau auf der A99.", "9 min Stau auf der A99.", "A99: +9 min Stau.",
                "+9 min Stau."},
               trafficForms(tripWith(540, {jamOn("A99", 400), jamOn("A99", 140)}), de));
@@ -2446,7 +2572,7 @@ void test_preview_band_traffic() {
   context.network_connected = true;
   std::vector<std::string> sentences;
   for (int i = 0; i < 3; i++) {
-    br::BandData data;
+    Band data;
     data.trip = &trip;
     data.weather_sentence = false;
     if (i >= 1) data.forecast = &f;
@@ -2456,15 +2582,9 @@ void test_preview_band_traffic() {
       data.events = &e;
     }
     ui::BitmapCanvas canvas(bitmap, 0, i * 215, 800, 205);
-    br::drawBand(canvas, context, data);
-    br::SentenceInput in;
-    in.now_s = context.now_s;
-    in.forecast = data.weather_sentence ? &f : nullptr;
-    in.departures = data.departures;
-    in.events = data.events;
-    in.trip = &trip;
+    drawBand(canvas, context, data);
     std::string used;
-    br::layoutParts("Guten Morgen.", br::sentenceParts(in), &used);
+    br::layoutParts("Guten Morgen.", sentenceParts(context, data), &used);
     sentences.push_back(used);
   }
   check(bitmap, "briefing_band_traffic");
@@ -2474,11 +2594,11 @@ void test_preview_band_traffic() {
   // Cancellation first, then the jam.
   TEST_ASSERT_TRUE(sentences[2].find("fällt aus") < sentences[2].find("Stau"));
   // Without the switch nothing about the traffic.
-  br::BandData off;
+  Band off;
   off.trip = &trip;
   off.traffic_sentence = false;
   off.weather_missing = true;
-  TEST_ASSERT_TRUE(br::bandSentence(context, off).find("Stau") == std::string::npos);
+  TEST_ASSERT_TRUE(bandSentence(context, off).find("Stau") == std::string::npos);
 }
 
 void test_preview_band_topics() {
@@ -2496,27 +2616,27 @@ void test_preview_band_topics() {
   widgets::DrawContext context;
   context.network_connected = true;
   // Morning: rain from 14 h.
-  br::BandData a;
+  Band a;
   a.forecast = &wet;
   context.now_s = kMorning;
   ui::BitmapCanvas first(bitmap, 0, 0, 800, 205);
-  br::drawBand(first, context, a);
+  drawBand(first, context, a);
   // Morning: a cancellation, then the dry day.
-  br::BandData b;
+  Band b;
   b.forecast = &dry;
   b.departures = &sections;
   ui::BitmapCanvas second(bitmap, 0, 215, 800, 205);
-  br::drawBand(second, context, b);
+  drawBand(second, context, b);
   // Evening in English: much colder tomorrow.
-  br::BandData c;
+  Band c;
   c.forecast = &cold;
   context.now_s = kMidnight + 20 * 3600;
   context.language = ui::Language::kEnglish;
   ui::BitmapCanvas third(bitmap, 0, 430, 800, 205);
-  br::drawBand(third, context, c);
+  drawBand(third, context, c);
   check(bitmap, "briefing_band_topics");
   TEST_ASSERT_EQUAL_STRING("Good evening. Much colder tomorrow: at most 5°, partly cloudy.",
-                           br::bandSentence(context, c).c_str());
+                           bandSentence(context, c).c_str());
 }
 
 // --- W1: intensity, hail and wind in the band (2026-11-22) --------------------------
@@ -2559,9 +2679,9 @@ void test_preview_bands_wind() {
     context.language = ui::Language::kGerman;
     context.network_connected = true;
     ui::BitmapCanvas canvas(bitmap, 0, i * 215, 800, 205);
-    br::BandData data;
+    Band data;
     data.forecast = cases[i].forecast;
-    br::drawBand(canvas, context, data);
+    drawBand(canvas, context, data);
   }
   check(bitmap, "briefing_bands_wind");
 }
@@ -2692,6 +2812,7 @@ int main() {
   RUN_TEST(test_part_forms);
   RUN_TEST(test_cancellations);
   RUN_TEST(test_failed_updates);
+  RUN_TEST(test_band_part_of_any_source);
   RUN_TEST(test_evening_start_by_sunset);
   RUN_TEST(test_evening_after_sunset);
   RUN_TEST(test_tomorrow_follows_the_daily_code);

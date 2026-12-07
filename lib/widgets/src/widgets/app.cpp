@@ -142,34 +142,27 @@ void App::configure(JsonObjectConst root, core::ConfigIssues& issues) {
     views_.push_back(builder.viewFor(id, i, layout.steps[i]));
     views.push_back(views_.back().get());
   }
-  // The band reads the weather even if the weather column is not on the
-  // screen, as long as its band switch is on (otherwise it is fetched only
-  // if the column is there); the departures and the calendar only if they
-  // are on the screen (nothing is fetched just for the sentence); the same
-  // for the drive time (R4).
-  briefing::BandOptions band_options;
-  const weather::WeatherSource* weather = nullptr;
+  // The band reads the sources of the columns; those it shows alone (the
+  // weather) also if they are in no column, as long as their band switch
+  // is on (nothing else is fetched just for the sentence). Those come
+  // first: their failed updates are named first.
+  std::vector<briefing::BandSource> band, others;
   for (const WidgetType& type : widgetTypes()) {
-    const bool band = bandEnabled(root, type, issues);
-    if (std::strcmp(type.id, "weather") == 0) {
-      band_options.weather_sentence = band;
-      weather = static_cast<const weather::WeatherSource*>(band ? builder.sourceById(type.id)
-                                                                : builder.existingSource(type.id));
-      if (!band) builder.checkSettings(type);
-    } else if (std::strcmp(type.id, "mvg") == 0) {
-      band_options.departures_sentence = band;
-    } else if (std::strcmp(type.id, "calendar") == 0) {
-      band_options.event_sentence = band;
-    } else if (std::strcmp(type.id, "route") == 0) {
-      band_options.traffic_sentence = band;
+    const bool sentence = bandEnabled(root, type, issues);
+    const DataSource* source = builder.existingSource(type.id);
+    if (type.band_alone) {
+      if (sentence) {
+        source = builder.sourceById(type.id);
+      } else {
+        builder.checkSettings(type);
+      }
     }
+    if (source != nullptr) (type.band_alone ? band : others).push_back({source, sentence});
   }
-  const auto* departures = static_cast<const mvg::MvgSource*>(builder.existingSource("mvg"));
-  const auto* calendar =
-      static_cast<const calendar::CalendarSource*>(builder.existingSource("calendar"));
-  const auto* drive = static_cast<const route::RouteSource*>(builder.existingSource("route"));
-  views_.push_back(
-      std::make_unique<briefing::BandView>(weather, departures, calendar, band_options, drive));
+  band.insert(band.end(), others.begin(), others.end());
+  const auto* weather =
+      static_cast<const weather::WeatherSource*>(builder.existingSource("weather"));
+  views_.push_back(std::make_unique<briefing::BandView>(weather, std::move(band)));
   views[0] = views_.back().get();
   sources_ = std::move(builder.sources());
 

@@ -38,6 +38,25 @@ class Source {
   virtual FetchError lastError() const { return FetchError::kNetwork; }
 };
 
+// Traffic in the band (R4, 2026-12-05): said from this delay of TomTom's
+// route (trafficDelayInSeconds, all its jams together) or when TomTom
+// reports a closure on it. No sentence about faster alternatives: TomTom
+// already picks the fastest route with the traffic of now (in the test week
+// an alternative was at most 1.8 min faster).
+inline constexpr int kTrafficMinDelayS = 300;
+
+// The part of the band's sentence (rank 20): the jam of TomTom's route
+// (trip.routes[0]): "9 Minuten Stau auf der A99." (one road; on several "9
+// Minuten Stau, vor allem auf der A99." with the road of the largest jam;
+// without a road that fits the sentence "9 Minuten Stau unterwegs."), usual
+// "9 min Stau auf der A99.", shorter "A99: +9 min Stau.", shortest "+9 min
+// Stau.". A closure on the route: "Sperrung auf der A99, 9 Minuten Stau."
+// (the jam only from kTrafficMinDelayS), "Sperrung auf der A99.", "A99
+// gesperrt.", "Sperrung.". Nothing below kTrafficMinDelayS and without
+// closure. English "A 9-minute delay on the A99." ... "+9 min delay.", "Road
+// closed on the A99." ... "Road closed.".
+Part bandPart(const Trip& trip, const BandContext& context);
+
 class RouteSource : public DataSource {
  public:
   // api must outlive the source.
@@ -46,6 +65,7 @@ class RouteSource : public DataSource {
   const char* id() const override { return "route"; }
   SetupMessage setupMessage(ui::Language language) const override;
   Problem problem(ui::Language language) const override;
+  Part bandPart(const BandContext& context) const override;
 
   bool fetches() const override { return true; }
   // Every 2 minutes in the window (3 if it is (nearly) the whole day), at a

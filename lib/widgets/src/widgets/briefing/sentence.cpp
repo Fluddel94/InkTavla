@@ -2,11 +2,8 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cstring>
 
 #include "core/time.h"
-#include "ui/fonts.h"
-#include "ui/text.h"
 
 namespace widgets::briefing {
 
@@ -27,14 +24,6 @@ std::string hourText(int hour, ui::Language language) {
   char buffer[16];
   std::snprintf(buffer, sizeof(buffer), language == ui::Language::kGerman ? "%d Uhr" : "%d:00",
                 hour);
-  return buffer;
-}
-
-std::string clockText(int64_t utc) {
-  core::LocalTime t;
-  char buffer[8] = "--:--";
-  if (core::toLocalTime(utc, t))
-    std::snprintf(buffer, sizeof(buffer), "%02d:%02d", t.hour, t.minute);
   return buffer;
 }
 
@@ -140,15 +129,6 @@ RainSpell followSymbol(const Forecast& forecast, int64_t day_time, int first, in
 
 // --- Wordings -------------------------------------------------------------------
 
-struct Text {
-  const char* de;
-  const char* en;
-};
-
-const char* pick(const Text& t, ui::Language language) {
-  return language == ui::Language::kGerman ? t.de : t.en;
-}
-
 // Replaces {hi}, {lo}, {eve}, {at} (temperatures), {from}, {until} (hours)
 // and {what} / {later} (words).
 struct Values {
@@ -249,16 +229,6 @@ struct Wording {
   Text full;
   Text shorter;
 };
-
-// Index of one of `count` wordings, chosen by the date and the time of day:
-// the next one every day (2026-11-16: "day * 3 + greeting" chose the same
-// one every day for lists of three).
-size_t chooseIndex(size_t count, int64_t now_s, Greeting greeting) {
-  core::LocalTime t;
-  core::toLocalTime(now_s, t);
-  const int day = t.year * 372 + t.month * 31 + t.day;
-  return static_cast<size_t>(day + static_cast<int>(greeting)) % count;
-}
 
 const Wording& choose(const std::vector<Wording>& list, int64_t now_s, Greeting greeting) {
   return list[chooseIndex(list.size(), now_s, greeting)];
@@ -997,369 +967,39 @@ std::string failureText(const std::vector<FailedSource>& failed, ui::Language la
   if (failed.empty()) return "";
   if (failed.size() == 1) {
     const FailedSource& f = failed.front();
-    if (f.settings) {
-      static const Text check[] = {
-          {"Das Wetter lässt sich nicht abrufen – bitte die Einstellungen prüfen",
-           "The weather cannot be loaded – please check the settings"},
-          {"Die Abfahrten lassen sich nicht abrufen – bitte die Einstellungen prüfen",
-           "The departures cannot be loaded – please check the settings"},
-          {"Der Kalender lässt sich nicht abrufen – bitte die Adresse prüfen",
-           "The calendar cannot be loaded – please check its address"}};
-      return std::string(pick(check[static_cast<int>(f.source)], language)) + ".";
-    }
-    static const Text one[] = {
-        {"Das Wetter lässt sich gerade nicht abrufen", "The weather cannot be loaded right now"},
-        {"Die Abfahrten lassen sich gerade nicht abrufen",
-         "The departures cannot be loaded right now"},
-        {"Der Kalender lässt sich gerade nicht abrufen",
-         "The calendar cannot be loaded right now"}};
-    std::string text = pick(one[static_cast<int>(f.source)], language);
+    if (f.settings) return std::string(f.name.check) + ".";
+    std::string text = f.name.one;
     if (!f.as_of.empty()) text += (de ? " – Stand " : " – as of ") + f.as_of;
     return text + ".";
   }
-  static const Text names[] = {
-      {"Wetter", "weather"}, {"Abfahrten", "departures"}, {"Kalender", "calendar"}};
   std::string list;
   for (size_t i = 0; i < failed.size(); i++) {
     if (i > 0) list += i + 1 == failed.size() ? (de ? " und " : " and ") : ", ";
-    list += pick(names[static_cast<int>(failed[i].source)], language);
+    list += failed[i].name.list;
   }
   return de ? list + " lassen sich gerade nicht abrufen."
             : capitalized(list) + " cannot be loaded right now.";
 }
 
-std::string cancellationText(const std::vector<mvg::Section>& sections, int64_t now_s,
-                             ui::Language language, std::string* shorter, std::string* longer) {
-  if (shorter != nullptr) shorter->clear();
-  if (longer != nullptr) longer->clear();
-  if (!core::isValidUnixTime(now_s)) return "";
-  // The next departures of each section (direction, station) for itself;
-  // of the cancelled ones within the hour the earliest.
-  const mvg::Departure* first = nullptr;
-  const mvg::Section* section = nullptr;
-  for (const mvg::Section& s : sections) {
-    std::vector<const mvg::Departure*> next;
-    for (const mvg::Departure& d : s.departures) {
-      if (d.planned >= now_s) next.push_back(&d);
-    }
-    std::stable_sort(
-        next.begin(), next.end(),
-        [](const mvg::Departure* a, const mvg::Departure* b) { return a->planned < b->planned; });
-    if (next.size() > static_cast<size_t>(kCancellationDepartures)) {
-      next.resize(kCancellationDepartures);
-    }
-    for (const mvg::Departure* d : next) {
-      if (!d->cancelled || d->planned > now_s + kCancellationAheadS) continue;
-      if (first == nullptr || d->planned < first->planned) {
-        first = d;
-        section = &s;
-      }
-    }
-  }
-  if (first == nullptr) return "";
-  const std::string time = clockText(first->planned);
-  const bool de = language == ui::Language::kGerman;
-  // The next departure of the same line to the same destination.
-  const mvg::Departure* next = nullptr;
-  for (const mvg::Departure& d : section->departures) {
-    if (d.cancelled || d.planned <= first->planned || d.line != first->line ||
-        d.destination != first->destination) {
-      continue;
-    }
-    if (next == nullptr || d.planned < next->planned) next = &d;
-  }
-  if (shorter != nullptr) {
-    *shorter = de ? first->line + " um\u00a0" + time + " fällt aus."
-                  : first->line + " at\u00a0" + time + " cancelled.";
-  }
-  const std::string main =
-      de ? "Die " + first->line + " um\u00a0" + time + " nach " + first->destination + " fällt aus"
-         : "The " + first->line + " at\u00a0" + time + " to " + first->destination +
-               " is cancelled";
-  if (longer != nullptr && next != nullptr) {
-    *longer = main + (de ? ", die nächste fährt um\u00a0" : ", the next one leaves at\u00a0") +
-              clockText(next->planned) + ".";
-  }
-  return main + ".";
+Part weatherPart(const Forecast& forecast, const BandContext& context) {
+  Part part;
+  part.rank = 30;
+  part.text =
+      weatherSentence(forecast, context.now_s, context.language, &part.shorter, &part.longer);
+  return part;
 }
 
-namespace {
-
-// Width the title keeps in the shorter form of the event.
-constexpr int kEventTitleShortWidth = 260;
-
-// Ends with a full stop, "!", "?" or the "…" of a shortened title.
-bool endsSentence(const std::string& text) {
-  const std::string ellipsis = "…";
-  if (text.size() >= ellipsis.size() &&
-      text.compare(text.size() - ellipsis.size(), ellipsis.size(), ellipsis) == 0) {
-    return true;
-  }
-  return !text.empty() && (text.back() == '.' || text.back() == '!' || text.back() == '?');
+const char* pick(const Text& text, ui::Language language) {
+  return language == ui::Language::kGerman ? text.de : text.en;
 }
 
-// Wordings of the event (2026-11-16, V1), chosen like the weather sentence;
-// without the full stop (added unless the title ends a sentence). A no-break
-// space joins "um"/"at" and the time.
-const std::vector<Text>& eventWordings(bool timed, bool tomorrow) {
-  static const std::vector<Text> today_timed = {
-      {"Um\u00a0{time} {title}", "{title} at\u00a0{time}"},
-      {"Heute um\u00a0{time}: {title}", "Next up at\u00a0{time}: {title}"},
-      {"Als Nächstes um\u00a0{time}: {title}", "Coming up at\u00a0{time}: {title}"}};
-  static const std::vector<Text> tomorrow_timed = {
-      {"Morgen um\u00a0{time} {title}", "Tomorrow at\u00a0{time}: {title}"},
-      {"Morgen als Erstes um\u00a0{time}: {title}", "{title} tomorrow at\u00a0{time}"},
-      {"Für morgen vorgemerkt: {time} {title}", "First thing tomorrow, {time}: {title}"}};
-  static const std::vector<Text> today_all_day = {
-      {"Heute: {title}", "Today: {title}"},
-      {"Heute ganztägig: {title}", "All day today: {title}"},
-      {"Den ganzen Tag: {title}", "On the calendar today: {title}"}};
-  static const std::vector<Text> tomorrow_all_day = {
-      {"Morgen: {title}", "Tomorrow: {title}"},
-      {"Morgen ganztägig: {title}", "All day tomorrow: {title}"},
-      {"Morgen den ganzen Tag: {title}", "Coming up tomorrow: {title}"}};
-  if (timed) return tomorrow ? tomorrow_timed : today_timed;
-  return tomorrow ? tomorrow_all_day : today_all_day;
-}
-
-}  // namespace
-
-std::string eventText(const calendar::Occurrences& occurrences,
-                      const calendar::DisplayConfig& display, int64_t now_s, bool tomorrow,
-                      ui::Language language, std::string* shorter, std::string* longer,
-                      std::string* shortest) {
-  if (shorter != nullptr) shorter->clear();
-  if (longer != nullptr) longer->clear();
-  if (shortest != nullptr) shortest->clear();
-  calendar::DisplayConfig d = display;
-  d.days = 2;
-  d.past = false;
-  const std::vector<calendar::AgendaDay> agenda =
-      calendar::buildAgenda(occurrences, now_s, language, d);
-  const size_t index = tomorrow ? 1 : 0;
-  if (agenda.size() <= index) return "";
-  const calendar::Entry* timed = nullptr;
-  const calendar::Entry* all_day = nullptr;
-  for (const calendar::Entry& e : agenda[index].entries) {
-    if (e.kind == calendar::Entry::Kind::kTimed && timed == nullptr && (tomorrow || e.next)) {
-      timed = &e;
-    }
-    if (e.kind == calendar::Entry::Kind::kAllDay && !e.continues && all_day == nullptr) {
-      all_day = &e;
-    }
-  }
-  const calendar::Entry* e = timed != nullptr ? timed : all_day;
-  // The next timed event of the same day after it (for the longer form).
-  const calendar::Entry* second = nullptr;
-  if (e != nullptr && e == timed) {
-    bool after = false;
-    for (const calendar::Entry& x : agenda[index].entries) {
-      if (&x == e) {
-        after = true;
-      } else if (after && x.kind == calendar::Entry::Kind::kTimed && !x.past && !x.title.empty()) {
-        second = &x;
-        break;
-      }
-    }
-  }
-  if (e == nullptr || e->title.empty()) return "";
-  const bool with_time = e->kind == calendar::Entry::Kind::kTimed;
-  const std::vector<Text>& list = eventWordings(with_time, tomorrow);
+// The next wording every day (2026-11-16: "day * 3 + greeting" chose the
+// same one every day for lists of three).
+size_t chooseIndex(size_t count, int64_t now_s, Greeting greeting) {
   core::LocalTime t;
   core::toLocalTime(now_s, t);
-  const Greeting greeting = tomorrow
-                                ? Greeting::kEvening
-                                : (t.hour < kMorningEndHour ? Greeting::kMorning : Greeting::kDay);
-  const char* wording = pick(list[chooseIndex(list.size(), now_s, greeting)], language);
-  const auto fillIn = [&](const char* pattern, const std::string& title) {
-    std::string out = pattern;
-    size_t pos;
-    if ((pos = out.find("{time}")) != std::string::npos) out.replace(pos, 6, e->time);
-    if ((pos = out.find("{title}")) != std::string::npos) out.replace(pos, 7, title);
-    return out;
-  };
-  const auto finish = [](std::string out) {
-    if (!endsSentence(out)) out += ".";
-    return out;
-  };
-  const std::string text = finish(fillIn(wording, e->title));
-  const bool de = language == ui::Language::kGerman;
-  if (shorter != nullptr || shortest != nullptr) {
-    // "09:30 Zahnarzt.", "Morgen 08:00 Zahnarzt.", "Heute: Geburtstag Oma."
-    const std::string cut =
-        ui::fitTextEllipsis(ui::fonts::kFraunces38, e->title, kEventTitleShortWidth);
-    const char* pattern =
-        with_time ? (tomorrow ? (de ? "Morgen {time} {title}" : "Tomorrow {time} {title}")
-                              : "{time} {title}")
-                  : (tomorrow ? (de ? "Morgen: {title}" : "Tomorrow: {title}")
-                              : (de ? "Heute: {title}" : "Today: {title}"));
-    const std::string s = finish(fillIn(pattern, e->title));
-    if (shorter != nullptr && s != text) *shorter = s;
-    if (shortest != nullptr && cut != e->title) *shortest = finish(fillIn(pattern, cut));
-  }
-  if (longer != nullptr && second != nullptr && !endsSentence(e->title)) {
-    // "Um 09:30 Zahnarzt, danach um 14:00 Elternabend."
-    std::string more = de ? ", danach um\u00a0" + second->time + " " + second->title
-                          : ", then " + second->title + " at\u00a0" + second->time;
-    *longer = finish(fillIn(wording, e->title) + more);
-  }
-  return text;
-}
-
-namespace {
-
-std::string lower(const std::string& text) {
-  std::string out = text;
-  for (char& c : out) {
-    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
-  }
-  return out;
-}
-
-bool endsWith(const std::string& text, const char* end) {
-  const size_t n = std::strlen(end);
-  return text.size() >= n && text.compare(text.size() - n, n, end) == 0;
-}
-
-// A road number: one to three capitals and a digit ("A99", "B2R", "St2290").
-bool roadNumber(const std::string& road) {
-  for (size_t letters = 1; letters <= 3 && letters < road.size(); letters++) {
-    if (road[letters] >= '0' && road[letters] <= '9') return true;
-    const char c = road[letters];
-    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) return false;
-  }
-  return false;
-}
-
-// "auf der A99" / "on the A99"; "" if the German article is unknown (a
-// street name with an ending not listed below).
-std::string onRoad(const std::string& road, bool de) {
-  if (road.empty()) return "";
-  if (!de) return roadNumber(road) ? "on the " + road : "on " + road;
-  if (roadNumber(road) && road[0] >= 'A' && road[0] <= 'Z') return "auf der " + road;
-  const std::string name = lower(road);
-  static const char* kFeminine[] = {"straße",   "strasse", "str.",     "allee",    "gasse",
-                                    "chaussee", "brücke",  "tangente", "umgehung", "spange",
-                                    "steige",   "bahn",    "achse"};
-  static const char* kMasculine[] = {"ring",   "weg",  "damm", "tunnel",    "platz",
-                                     "gürtel", "steg", "kai",  "zubringer", "graben"};
-  for (const char* end : kFeminine) {
-    if (endsWith(name, end)) return "auf der " + road;
-  }
-  for (const char* end : kMasculine) {
-    if (!endsWith(name, end)) continue;
-    // "Mittlerer Ring" -> "auf dem Mittleren Ring"; "Frankfurter Ring" stays.
-    std::string dative = road;
-    for (size_t pos = dative.find("erer "); pos != std::string::npos;
-         pos = dative.find("erer ", pos + 5)) {
-      dative.replace(pos, 5, "eren ");
-    }
-    return "auf dem " + dative;
-  }
-  return "";
-}
-
-}  // namespace
-
-std::string trafficText(const route::Trip& trip, ui::Language language, std::string* shorter,
-                        std::string* longer, std::string* shortest) {
-  std::string unused;
-  if (shorter == nullptr) shorter = &unused;
-  if (longer == nullptr) longer = &unused;
-  if (shortest == nullptr) shortest = &unused;
-  shorter->clear();
-  longer->clear();
-  shortest->clear();
-  if (trip.routes.empty()) return "";
-  const route::Route& main = trip.routes[0];
-  const bool jam = main.delay_s >= kTrafficMinDelayS;
-  if (!jam && !main.closure) return "";
-  const bool de = language == ui::Language::kGerman;
-  const int minutes = std::min(99, (main.delay_s + 30) / 60);
-  const std::string m = std::to_string(minutes);
-
-  if (main.closure) {
-    const std::string& road = main.closure_road;
-    const std::string where = onRoad(road, de);
-    const std::string closed =
-        de ? "Sperrung " + (where.empty() ? std::string("auf der Strecke") : where)
-           : "Road closed " + (where.empty() ? std::string("on the way") : where);
-    const std::string text = closed + ".";
-    *longer = jam ? closed + (de ? ", " + m + " Minuten Stau." : ", " + m + " min delay.") : "";
-    *shorter = road.empty() ? "" : road + (de ? " gesperrt." : " closed.");
-    *shortest = de ? "Sperrung." : "Road closed.";
-    return text;
-  }
-
-  // The road of the largest jam that has one; "vor allem" if the jams are on
-  // more than one road (or some on none).
-  std::string road;
-  int largest = -1;
-  bool several = false;
-  for (const route::Jam& j : main.jams) {
-    if (!j.road.empty() && j.delay_s > largest) {
-      largest = j.delay_s;
-      road = j.road;
-    }
-  }
-  for (const route::Jam& j : main.jams) {
-    if (j.road != road) several = true;
-  }
-  std::string where = onRoad(road, de);
-  if (!where.empty() && several) where = (de ? "vor allem " : "mostly ") + where;
-  const std::string place =
-      where.empty() ? (de ? " unterwegs" : " on the way") : (several ? ", " : " ") + where;
-  *longer = de ? m + " Minuten Stau" + place + "." : "A " + m + "-minute delay" + place + ".";
-  const std::string text = de ? m + " min Stau" + place + "." : m + " min delay" + place + ".";
-  *shorter = road.empty() ? "" : road + (de ? ": +" + m + " min Stau." : ": +" + m + " min delay.");
-  *shortest = de ? "+" + m + " min Stau." : "+" + m + " min delay.";
-  return text;
-}
-
-std::vector<Part> sentenceParts(const SentenceInput& in) {
-  std::vector<Part> parts;
-  if (!core::isValidUnixTime(in.now_s)) return parts;
-  if (!in.online) {
-    const bool de = in.language == ui::Language::kGerman;
-    const std::string shorter =
-        in.as_of.empty() ? "" : (de ? "Kein WLAN – Stand " : "No Wi-Fi – as of ") + in.as_of + ".";
-    parts.push_back({Topic::kOffline, offlineText(in.as_of, in.language), shorter});
-  } else if (!in.failed.empty()) {
-    // Shorter: without the times.
-    std::vector<FailedSource> plain = in.failed;
-    for (FailedSource& f : plain) f.as_of.clear();
-    const std::string text = failureText(in.failed, in.language);
-    const std::string shorter = failureText(plain, in.language);
-    parts.push_back({Topic::kFailure, text, shorter == text ? "" : shorter});
-  }
-  if (in.departures != nullptr) {
-    std::string shorter, longer;
-    const std::string text =
-        cancellationText(*in.departures, in.now_s, in.language, &shorter, &longer);
-    if (!text.empty()) parts.push_back({Topic::kCancellation, text, shorter, longer});
-  }
-  if (in.trip != nullptr) {
-    std::string shorter, longer, shortest;
-    const std::string text = trafficText(*in.trip, in.language, &shorter, &longer, &shortest);
-    if (!text.empty()) parts.push_back({Topic::kTraffic, text, shorter, longer, shortest});
-  }
-  if (in.forecast != nullptr) {
-    std::string shorter, longer;
-    const std::string text =
-        weatherSentence(*in.forecast, in.now_s, in.language, &shorter, &longer);
-    if (!text.empty()) parts.push_back({Topic::kWeather, text, shorter, longer});
-  }
-  if (in.events != nullptr) {
-    // Tomorrow from the same hour as the weather sentence.
-    const weather::Forecast none;
-    const bool tomorrow =
-        weatherPeriod(in.forecast != nullptr ? *in.forecast : none, in.now_s) == Greeting::kEvening;
-    std::string shorter, longer, shortest;
-    const std::string text = eventText(*in.events, in.event_display, in.now_s, tomorrow,
-                                       in.language, &shorter, &longer, &shortest);
-    if (!text.empty()) parts.push_back({Topic::kEvent, text, shorter, longer, shortest});
-  }
-  return parts;
+  const int day = t.year * 372 + t.month * 31 + t.day;
+  return static_cast<size_t>(day + static_cast<int>(greeting)) % count;
 }
 
 std::vector<std::string> partForms(const Part& part) {

@@ -48,6 +48,21 @@ class Source {
 // still there if a request fails.
 inline constexpr int kExtraDays = 2;
 
+// The part of the band's sentence (rank 40; 2026-11-16): before the evening
+// (BandContext::tomorrow) the next event of today that has not begun yet
+// ("Um 09:30 Zahnarzt."), or, if no timed event is left, an all-day event
+// that begins today ("Heute: Geburtstag Oma."); in the evening the first
+// event of tomorrow ("Morgen um 08:00 Zahnarzt.", "Morgen: Geburtstag
+// Oma."). Events that began on an earlier day are not named again. The
+// settings of the column apply (all-day events, words left out). Shorter
+// "09:30 Zahnarzt." ("Morgen 08:00 …", "Heute: …"), shortest the same with a
+// long title cut with "…" (Part::cut), longer with the next timed event of
+// the same day ("…, danach um 14:00 Elternabend.", 2026-11-24). Three
+// wordings for each case (V1), chosen like those of the weather; English
+// with the title first ("Kino mit Lena at 18:30.").
+Part bandPart(const Occurrences& occurrences, const DisplayConfig& display,
+              const BandContext& context);
+
 // Data source: the occurrences of the coming days.
 class CalendarSource : public DataSource {
  public:
@@ -68,6 +83,8 @@ class CalendarSource : public DataSource {
   // "Kalender-Adresse prüfen" or "Kalender nicht erreichbar" after a failed
   // update.
   Problem problem(ui::Language language) const override;
+  Part bandPart(const BandContext& context) const override;
+  BandName bandName(ui::Language language) const override;
   FetchError lastError() const { return error_; }
 
   // Occurrences of today and the following days - 1 + kExtraDays days (as of

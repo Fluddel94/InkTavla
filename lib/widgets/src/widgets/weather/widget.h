@@ -40,6 +40,10 @@ class WeatherSource : public DataSource {
   core::Schedule schedule() const override { return {1800, 0, 60}; }
   bool isSetUp() const override { return config_.has_location; }
   bool fetch(int64_t wall_s) override;
+  // The weather sentence (briefing::weatherPart()); the band's picture reads
+  // forecast() itself.
+  Part bandPart(const BandContext& context) const override;
+  BandName bandName(ui::Language language) const override;
 
   const Config& config() const { return config_; }
   const Forecast& forecast() const { return forecast_; }

@@ -1,13 +1,94 @@
 #include "widgets/mvg/widget.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <utility>
 
 #include "core/psram.h"
+#include "core/time.h"
 #include "widgets/mvg/departures.h"
 #include "widgets/mvg/sections.h"
 
 namespace widgets::mvg {
+
+namespace {
+
+std::string clockText(int64_t utc) {
+  core::LocalTime t;
+  char buffer[8] = "--:--";
+  if (core::toLocalTime(utc, t))
+    std::snprintf(buffer, sizeof(buffer), "%02d:%02d", t.hour, t.minute);
+  return buffer;
+}
+
+}  // namespace
+
+Part bandPart(const std::vector<Section>& sections, const BandContext& context) {
+  Part part;
+  part.rank = 10;
+  const int64_t now_s = context.now_s;
+  // The next departures of each section (direction, station) for itself;
+  // of the cancelled ones within the hour the earliest.
+  const Departure* first = nullptr;
+  const Section* section = nullptr;
+  for (const Section& s : sections) {
+    std::vector<const Departure*> next;
+    for (const Departure& d : s.departures) {
+      if (d.planned >= now_s) next.push_back(&d);
+    }
+    std::stable_sort(next.begin(), next.end(), [](const Departure* a, const Departure* b) {
+      return a->planned < b->planned;
+    });
+    if (next.size() > static_cast<size_t>(kCancellationDepartures)) {
+      next.resize(kCancellationDepartures);
+    }
+    for (const Departure* d : next) {
+      if (!d->cancelled || d->planned > now_s + kCancellationAheadS) continue;
+      if (first == nullptr || d->planned < first->planned) {
+        first = d;
+        section = &s;
+      }
+    }
+  }
+  if (first == nullptr) return part;
+  const std::string time = clockText(first->planned);
+  const bool de = context.language == ui::Language::kGerman;
+  // The next departure of the same line to the same destination.
+  const Departure* next = nullptr;
+  for (const Departure& d : section->departures) {
+    if (d.cancelled || d.planned <= first->planned || d.line != first->line ||
+        d.destination != first->destination) {
+      continue;
+    }
+    if (next == nullptr || d.planned < next->planned) next = &d;
+  }
+  part.shorter = de ? first->line + " um\u00a0" + time + " fällt aus."
+                    : first->line + " at\u00a0" + time + " cancelled.";
+  const std::string main =
+      de ? "Die " + first->line + " um\u00a0" + time + " nach " + first->destination + " fällt aus"
+         : "The " + first->line + " at\u00a0" + time + " to " + first->destination +
+               " is cancelled";
+  if (next != nullptr) {
+    part.longer = main + (de ? ", die nächste fährt um\u00a0" : ", the next one leaves at\u00a0") +
+                  clockText(next->planned) + ".";
+  }
+  part.text = main + ".";
+  return part;
+}
+
+Part MvgSource::bandPart(const BandContext& context) const {
+  return mvg::bandPart(sections_, context);
+}
+
+BandName MvgSource::bandName(ui::Language language) const {
+  if (language == ui::Language::kGerman) {
+    return {"Die Abfahrten lassen sich gerade nicht abrufen",
+            "Die Abfahrten lassen sich nicht abrufen – bitte die Einstellungen prüfen",
+            "Abfahrten"};
+  }
+  return {"The departures cannot be loaded right now",
+          "The departures cannot be loaded – please check the settings", "departures"};
+}
 
 MvgSource::MvgSource(Config config, Source& api) : config_(std::move(config)), api_(api) {}
 

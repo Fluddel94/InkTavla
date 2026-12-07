@@ -8,12 +8,13 @@
 // The band always shows the clock; parts whose source has no fresh data are
 // left out. A lost connection (after the grace period) is shown with a
 // struck-through Wi-Fi symbol after the time and first in the sentence. The
-// sentence reads the weather and the departures (see sentence.h) and names
-// the widgets on the screen whose updates fail (weather, departures,
-// calendar), and the next event of the calendar (2026-11-16); the picture shows the weather of the
-// band (see summarize()).
+// sentence names the widgets on the screen whose updates fail
+// (DataSource::bandName()), then come the parts of the widgets
+// (DataSource::bandPart(), WB1, 2026-12-07; see sentence.h); the picture
+// shows the weather of the band (see summarize()).
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ui/canvas.h"
@@ -21,9 +22,6 @@
 #include "ui/i18n.h"
 #include "ui/layout.h"
 #include "widgets/briefing/sentence.h"
-#include "widgets/calendar/widget.h"
-#include "widgets/mvg/widget.h"
-#include "widgets/route/widget.h"
 #include "widgets/weather/widget.h"
 #include "widgets/widget.h"
 
@@ -76,8 +74,8 @@ int sentenceFill(const std::string& sentence);
 // weather, then a cancellation or notice); if none is in the range, the one
 // that reaches half and goes least beyond the range, else (all below half)
 // the longest. The order of the
-// parts stays. A title cut with "…" (Part::shortest) is only used if
-// nothing fits without it. Only if even the shortest forms do not fit, the greeting is
+// parts stays. A title cut with "…" (Part::cut) is only used if nothing
+// fits without it. Only if even the shortest forms do not fit, the greeting is
 // left out, then the part of the lowest rank (the greeting comes back if it
 // fits). Without parts the greeting stands alone. As a last resort the most
 // important part alone is shortened with "…". *text (if given) is set to
@@ -85,33 +83,29 @@ int sentenceFill(const std::string& sentence);
 SentenceLayout layoutParts(const std::string& greeting, const std::vector<Part>& parts,
                            std::string* text = nullptr);
 
-// Data of the band; nullptr for a source without fresh data (or none).
+// Data of the band.
 struct BandData {
-  // The forecast gives the picture; whether it is also in the sentence is
-  // up to weather_sentence ("widgets.weather.band").
+  // The forecast gives the picture (nullptr without fresh data).
   const weather::Forecast* forecast = nullptr;
-  bool weather_sentence = true;
   // The weather is not on the screen at all (not fetched, or no location
   // set): a placeholder takes the place of picture and temperature.
   bool weather_missing = false;
   std::string as_of;  // time of the last weather data ("" if unknown)
-  // The departures give the cancellations of the sentence only if
-  // departures_sentence is set ("widgets.mvg.band").
-  const std::vector<mvg::Section>* departures = nullptr;
-  bool departures_sentence = true;
-  // The calendar gives the event of the sentence only if event_sentence is
-  // set ("widgets.calendar.band"); event_display are its column settings.
-  const calendar::Occurrences* events = nullptr;
-  calendar::DisplayConfig event_display;
-  bool event_sentence = true;
-  // The drive time widget gives the traffic of the sentence only if
-  // traffic_sentence is set ("widgets.route.band", R4); trip only when fresh
-  // and in its time window.
-  const route::Trip* trip = nullptr;
-  bool traffic_sentence = true;
+  // The parts of the widgets, in any order (see sentenceParts()).
+  std::vector<Part> parts;
   // Sources whose updates have failed for a while (stale or no data).
   std::vector<FailedSource> failed;
 };
+
+// What the parts may depend on: the time, the language and whether the
+// sentence speaks about tomorrow, from the weather of the sentence (nullptr
+// if it is not in the sentence; see weatherPeriod()).
+BandContext bandContext(const DrawContext& context, const weather::Forecast* forecast);
+
+// The parts of the sentence: the notice of the band first (no Wi-Fi, or
+// failed updates), then the widgets' parts with something to say by rank
+// (on a tie in their order). None before the time is known.
+std::vector<Part> sentenceParts(const DrawContext& context, const BandData& data);
 
 // The whole sentence before fitting: the greeting and all parts.
 std::string bandSentence(const DrawContext& context, const BandData& data);
@@ -123,28 +117,21 @@ void drawHeaderLine(ui::Canvas& canvas, const DrawContext& context);
 // Draws the band (see above) into a canvas of 800 x 205.
 void drawBand(ui::Canvas& canvas, const DrawContext& context, const BandData& data);
 
-// What the widgets add to the sentence ("widgets.<id>.band"). The notes on
-// failed updates do not depend on it.
-struct BandOptions {
-  bool weather_sentence = true;
-  bool departures_sentence = true;
-  bool event_sentence = true;
-  bool traffic_sentence = true;
+// A source the band reads: its updates are named when they fail, its part
+// is in the sentence if `sentence` ("widgets.<id>.band") is on.
+struct BandSource {
+  const DataSource* source;
+  bool sentence;
 };
 
 class BandView : public View {
  public:
-  // Any source may be nullptr (widget not on the screen or not available):
-  // then its parts are left out. Without weather only the greeting and the
+  // The sources on the screen and those the band reads alone, the weather
+  // first (the order of the notice on failed updates); weather (may be
+  // nullptr) also gives the picture. Without it only the greeting and the
   // other parts, and a placeholder instead of the picture.
-  BandView(const weather::WeatherSource* weather, const mvg::MvgSource* departures,
-           const calendar::CalendarSource* calendar = nullptr, BandOptions options = {},
-           const route::RouteSource* route = nullptr)
-      : weather_(weather),
-        departures_(departures),
-        calendar_(calendar),
-        route_(route),
-        options_(options) {}
+  BandView(const weather::WeatherSource* weather, std::vector<BandSource> sources)
+      : weather_(weather), sources_(std::move(sources)) {}
 
   std::vector<const DataSource*> sources() const override;
   bool handlesStates() const override { return true; }
@@ -153,10 +140,7 @@ class BandView : public View {
 
  private:
   const weather::WeatherSource* weather_;
-  const mvg::MvgSource* departures_;
-  const calendar::CalendarSource* calendar_;
-  const route::RouteSource* route_;
-  BandOptions options_;
+  std::vector<BandSource> sources_;
 };
 
 }  // namespace widgets::briefing

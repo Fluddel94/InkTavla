@@ -32,6 +32,20 @@ class Source {
   }
 };
 
+// Cancellations in the band: only among the next departures, up to this
+// long ahead.
+inline constexpr int kCancellationDepartures = 2;
+inline constexpr int64_t kCancellationAheadS = 3600;
+
+// The part of the band's sentence (rank 10): "Die S2 um 07:54 nach Dachau
+// fällt aus." if one of the next kCancellationDepartures departures of a
+// section (from now on; each direction or station for itself, these are
+// always among the rows the column draws) is cancelled and leaves within
+// kCancellationAheadS; the earliest such one. Shorter "S2 um 07:54 fällt
+// aus.", longer with the next departure of the same line to the same
+// destination ("…, die nächste fährt um 08:14.", 2026-11-24).
+Part bandPart(const std::vector<Section>& sections, const BandContext& context);
+
 // Data source: the departures of the configured station, split into the
 // configured sections.
 class MvgSource : public DataSource {
@@ -57,6 +71,8 @@ class MvgSource : public DataSource {
   static constexpr uint32_t kFetchSpread = 25;
   bool isSetUp() const override { return config_.hasStation(); }
   bool fetch(int64_t wall_s) override;
+  Part bandPart(const BandContext& context) const override;
+  BandName bandName(ui::Language language) const override;
 
   const Config& config() const { return config_; }
   const std::vector<Section>& sections() const { return sections_; }

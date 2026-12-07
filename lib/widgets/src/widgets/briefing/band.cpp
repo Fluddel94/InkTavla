@@ -2,9 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <utility>
 
-#include "core/scheduler.h"
 #include "core/time.h"
 #include "ui/elements.h"
 #include "ui/fonts.h"
@@ -68,9 +66,7 @@ SentenceLayout layoutParts(const std::string& greeting, const std::vector<Part>&
   for (const Part& part : parts) {
     forms.push_back(partForms(part));
     uncut.push_back(forms.back());
-    // Only the event's shortest form is a cut title; the traffic's shortest
-    // ("+9 min Stau.", R4) is an ordinary form.
-    if (part.topic == Topic::kEvent && !part.shortest.empty() && uncut.back().size() > 1 &&
+    if (part.cut && !part.shortest.empty() && uncut.back().size() > 1 &&
         uncut.back().back() == part.shortest) {
       uncut.back().pop_back();
     }
@@ -140,29 +136,51 @@ SentenceLayout layoutParts(const std::string& greeting, const std::vector<Part>&
 
 std::vector<const DataSource*> BandView::sources() const {
   std::vector<const DataSource*> list;
-  if (weather_ != nullptr) list.push_back(weather_);
-  if (departures_ != nullptr) list.push_back(departures_);
-  if (calendar_ != nullptr) list.push_back(calendar_);
-  if (route_ != nullptr) list.push_back(route_);
+  for (const BandSource& s : sources_) list.push_back(s.source);
   return list;
 }
 
-namespace {
-
-SentenceInput sentenceInput(const DrawContext& context, const BandData& data) {
-  SentenceInput in;
-  in.now_s = context.now_s;
-  in.language = context.language;
-  in.online = context.network_connected;
-  in.as_of = data.as_of;
-  in.forecast = data.weather_sentence ? data.forecast : nullptr;
-  in.departures = data.departures_sentence ? data.departures : nullptr;
-  in.events = data.event_sentence ? data.events : nullptr;
-  in.event_display = data.event_display;
-  in.trip = data.traffic_sentence ? data.trip : nullptr;
-  in.failed = data.failed;
-  return in;
+BandContext bandContext(const DrawContext& context, const weather::Forecast* forecast) {
+  // Tomorrow from the same hour as the weather sentence.
+  const weather::Forecast none;
+  return {
+      context.now_s, context.language,
+      weatherPeriod(forecast != nullptr ? *forecast : none, context.now_s) == Greeting::kEvening};
 }
+
+std::vector<Part> sentenceParts(const DrawContext& context, const BandData& data) {
+  std::vector<Part> parts;
+  if (!core::isValidUnixTime(context.now_s)) return parts;
+  if (!context.network_connected) {
+    const bool de = context.language == ui::Language::kGerman;
+    Part offline;
+    offline.text = offlineText(data.as_of, context.language);
+    if (!data.as_of.empty()) {
+      offline.shorter = (de ? "Kein WLAN – Stand " : "No Wi-Fi – as of ") + data.as_of + ".";
+    }
+    parts.push_back(offline);
+  } else if (!data.failed.empty()) {
+    // Shorter: without the times.
+    std::vector<FailedSource> plain = data.failed;
+    for (FailedSource& f : plain) f.as_of.clear();
+    Part failure;
+    failure.text = failureText(data.failed, context.language);
+    const std::string shorter = failureText(plain, context.language);
+    if (shorter != failure.text) failure.shorter = shorter;
+    parts.push_back(failure);
+  }
+  // By rank after the notice; on a tie after the parts before it.
+  const size_t notice = parts.size();
+  for (const Part& p : data.parts) {
+    if (p.text.empty()) continue;
+    parts.insert(std::upper_bound(parts.begin() + notice, parts.end(), p.rank,
+                                  [](int rank, const Part& q) { return rank < q.rank; }),
+                 p);
+  }
+  return parts;
+}
+
+namespace {
 
 // The greeting; alone (nothing else to say) the longer one with the weekday.
 std::string greetingNow(const DrawContext& context, bool alone) {
@@ -176,7 +194,7 @@ std::string greetingNow(const DrawContext& context, bool alone) {
 }  // namespace
 
 std::string bandSentence(const DrawContext& context, const BandData& data) {
-  const std::vector<Part> parts = sentenceParts(sentenceInput(context, data));
+  const std::vector<Part> parts = sentenceParts(context, data);
   return joinSentence(greetingNow(context, parts.empty()), parts);
 }
 
@@ -203,7 +221,7 @@ void drawBand(ui::Canvas& canvas, const DrawContext& context, const BandData& da
   drawHeaderLine(canvas, context);
 
   // Sentence.
-  const std::vector<Part> parts = sentenceParts(sentenceInput(context, data));
+  const std::vector<Part> parts = sentenceParts(context, data);
   const SentenceLayout layout = layoutParts(greetingNow(context, parts.empty()), parts);
   const ui::Font& font = ui::fonts::kFraunces38;
   const int first = 82;
@@ -245,65 +263,48 @@ void drawBand(ui::Canvas& canvas, const DrawContext& context, const BandData& da
 
 void BandView::draw(ui::Canvas& canvas, const DrawContext& context) {
   // Only fresh data goes into the band; old data is left out.
-  const std::vector<const DataSource*> list = sources();
-  const auto status = [&](const DataSource* source) -> const SourceStatus* {
-    for (size_t i = 0; i < list.size() && i < context.sources.size(); i++) {
-      if (list[i] == source) return &context.sources[i];
-    }
-    return nullptr;
-  };
-  const auto fresh = [&](const DataSource* source) {
-    const SourceStatus* s = source == nullptr ? nullptr : status(source);
-    return s != nullptr && s->state == core::DataState::kFresh;
-  };
-  BandData data;
-  const SourceStatus* weather = weather_ == nullptr ? nullptr : status(weather_);
-  if (weather != nullptr && core::isValidUnixTime(weather->last_success_wall_s)) {
+  const auto timeOf = [](int64_t wall_s) {
     core::LocalTime t;
-    core::toLocalTime(weather->last_success_wall_s, t);
+    core::toLocalTime(wall_s, t);
     char buffer[8];
     std::snprintf(buffer, sizeof(buffer), "%02d:%02d", t.hour, t.minute);
-    data.as_of = buffer;
-  }
-  // Failed updates (stale data, or none after the grace period).
-  const std::pair<const DataSource*, Source> watched[] = {{weather_, Source::kWeather},
-                                                          {departures_, Source::kDepartures},
-                                                          {calendar_, Source::kCalendar}};
-  for (const auto& [source, kind] : watched) {
-    const SourceStatus* s = source == nullptr ? nullptr : status(source);
-    if (s == nullptr) continue;
-    const bool settings = source->problem(context.language).settings;
-    const bool waiting_with_problem = s->state == core::DataState::kWaiting && settings;
-    if (s->state != core::DataState::kStale && s->state != core::DataState::kNoData &&
+    return std::string(buffer);
+  };
+  BandData data;
+  const weather::Forecast* sentence_forecast = nullptr;
+  for (size_t i = 0; i < sources_.size() && i < context.sources.size(); i++) {
+    const DataSource& source = *sources_[i].source;
+    const SourceStatus& s = context.sources[i];
+    if (&source == weather_) {
+      if (core::isValidUnixTime(s.last_success_wall_s)) data.as_of = timeOf(s.last_success_wall_s);
+      if (s.state == core::DataState::kFresh) {
+        data.forecast = &weather_->forecast();
+        if (sources_[i].sentence) sentence_forecast = data.forecast;
+      }
+    }
+    // Failed updates (stale data, or none after the grace period).
+    const BandName name = source.bandName(context.language);
+    if (name.one == nullptr) continue;
+    const bool settings = source.problem(context.language).settings;
+    const bool waiting_with_problem = s.state == core::DataState::kWaiting && settings;
+    if (s.state != core::DataState::kStale && s.state != core::DataState::kNoData &&
         !waiting_with_problem) {
       continue;
     }
-    FailedSource failed{kind, "", settings};
-    if (s->state == core::DataState::kStale && core::isValidUnixTime(s->last_success_wall_s)) {
-      core::LocalTime t;
-      core::toLocalTime(s->last_success_wall_s, t);
-      char buffer[8];
-      std::snprintf(buffer, sizeof(buffer), "%02d:%02d", t.hour, t.minute);
-      failed.as_of = buffer;
+    FailedSource failed{name, "", settings};
+    if (s.state == core::DataState::kStale && core::isValidUnixTime(s.last_success_wall_s)) {
+      failed.as_of = timeOf(s.last_success_wall_s);
     }
     data.failed.push_back(failed);
   }
-  if (fresh(weather_)) data.forecast = &weather_->forecast();
-  if (fresh(departures_)) data.departures = &departures_->sections();
-  if (fresh(calendar_)) {
-    data.events = &calendar_->occurrences();
-    data.event_display = calendar_->config().display;
+  if (core::isValidUnixTime(context.now_s)) {
+    const BandContext band = bandContext(context, sentence_forecast);
+    for (size_t i = 0; i < sources_.size() && i < context.sources.size(); i++) {
+      if (sources_[i].sentence && context.sources[i].state == core::DataState::kFresh) {
+        data.parts.push_back(sources_[i].source->bandPart(band));
+      }
+    }
   }
-  // The traffic only in the time window of the drive time widget, and only
-  // from an update made in it (R4).
-  if (fresh(route_) && core::inWindow(route_->config().window, context.now_s) &&
-      core::inWindow(route_->config().window, route_->trip().fetched_s)) {
-    data.trip = &route_->trip();
-  }
-  data.traffic_sentence = options_.traffic_sentence;
-  data.event_sentence = options_.event_sentence;
-  data.weather_sentence = options_.weather_sentence;
-  data.departures_sentence = options_.departures_sentence;
   data.weather_missing = weather_ == nullptr || !weather_->isSetUp();
   drawBand(canvas, context, data);
 }

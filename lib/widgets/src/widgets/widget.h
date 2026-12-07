@@ -43,6 +43,39 @@ struct Problem {
   bool settings = false;
 };
 
+// A part of the sentence of the band (WB1, 2026-12-07) in up to four forms;
+// the band picks the forms so that the sentence fills about half to 85 % of
+// its three lines (see briefing::layoutParts()).
+struct Part {
+  // Lower is more important: comes first in the sentence, keeps its longer
+  // form on a tie and is left out last (each widget gives its rank in its
+  // header); a notice of the band itself always comes first.
+  int rank = 0;
+  std::string text;      // the usual form; "" = nothing to say
+  std::string shorter;   // "" = none
+  std::string longer;    // "" = none
+  std::string shortest;  // after the shorter one, "" = none
+  // The shortest form is a title cut with "…": only used if nothing fits
+  // without it.
+  bool cut = false;
+};
+
+// What a part of the sentence may depend on besides the source's data.
+struct BandContext {
+  int64_t now_s = 0;
+  ui::Language language = ui::Language::kGerman;
+  // The sentence speaks about tomorrow (in the evening, by the weather).
+  bool tomorrow = false;
+};
+
+// How the band names a source whose updates fail ("Die Abfahrten lassen
+// sich gerade nicht abrufen"); one == nullptr: not named.
+struct BandName {
+  const char* one = nullptr;    // alone
+  const char* check = nullptr;  // alone, when a setting is wrong
+  const char* list = nullptr;   // in a list of several
+};
+
 class DataSource : public core::Content {
  public:
   // Stable identifier used in the configuration, e.g. "mvg".
@@ -53,6 +86,16 @@ class DataSource : public core::Content {
   virtual SetupMessage setupMessage(ui::Language language) const;
   // Problem of the last failed update, while the source has no data.
   virtual Problem problem(ui::Language language) const {
+    (void)language;
+    return {};
+  }
+  // Its part of the band's sentence; only asked while its data is fresh and
+  // its switch "widgets.<id>.band" is on.
+  virtual Part bandPart(const BandContext& context) const {
+    (void)context;
+    return {};
+  }
+  virtual BandName bandName(ui::Language language) const {
     (void)language;
     return {};
   }
