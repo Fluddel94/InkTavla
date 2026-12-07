@@ -85,7 +85,9 @@ list of widgets and the widgets' part of the settings page from these files
 checked by the tool tests); PlatformIO runs it before every build. What the
 fields cannot do (the line choice of the departures, "Route testen") the
 widget draws in `settings.js` in its folder. `test_widget_settings` checks
-the fields against the widget's configuration reader (`config.cpp`). The
+the fields against the widget's configuration reader (through `testing.h` in
+the folder), `test_widget_contract` that every widget copes with bad answers
+and stays inside its column. The
 folder also has the widget's texts on the display (`texts.*`), its
 `createSource()` and `createView()` and, for `tools/mock_device.py`, example
 data (`mock.json`).
@@ -94,7 +96,7 @@ sentence and the weather at the top and three or two columns below. The
 columns only come in three widths (steps S 214, M 280 and L 367 px). A
 widget placed in a column that is too narrow for it is reported and the
 column shows "Passt hier nicht" instead of a clipped view. Adding a widget means adding
-its folder.
+its folder: [docs/widgets/adding-a-widget.md](docs/widgets/adding-a-widget.md).
 
 ### Screen
 
@@ -303,6 +305,7 @@ Pages for every release by `.github/workflows/pages.yml`.
 | `tools/embed_web.py` | Inlines and compresses the settings page (`web/`) into `src/generated/settings_page.h` before every build (not in the repository), without the comment lines of its scripts. |
 | `tools/build_installer.py` | Builds the web installer ([below](#firmware-files-and-the-web-installer)). |
 | `tools/full_image.py` | Writes `firmware-full.bin` after the build. |
+| `tools/widget_sizes.py` | Flash used by each widget, from the map file of a firmware build (CI shows it in the summary of the run). |
 | `tools/frame_screen.py` | Draws `docs/images/screen-de.png` and `screen-en.png`, the pictures of the screen in the README, from the reference images `sim_briefing_morning.png` and `sim_briefing_morning_en.png`; run it when one of them changes (needs Pillow). |
 | `case/source/inktavla_case.py` | Makes the STL files and pictures of the case (`python case/source/inktavla_case.py slim`, and `slim-battery`); checks and its own requirements: [case/README.md](case/README.md). |
 | `tools/fontgen/`, `tools/icongen/` | Generate the bitmap fonts and the symbols ([tools/fontgen/README.md](tools/fontgen/README.md)). |

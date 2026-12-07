@@ -516,7 +516,7 @@ void test_layout_follows_the_widgets() {
 void test_settings_page_gets_the_layouts() {
   JsonDocument doc;
   deserializeJson(doc, "{" + widgets::settingsLayoutJson() + "}");
-  TEST_ASSERT_EQUAL_size_t(4, doc["widgets"].size());
+  TEST_ASSERT_EQUAL_size_t(widgets::widgetTypes().size(), doc["widgets"].size());
   TEST_ASSERT_EQUAL_STRING("mvg", doc["widgets"][0]["id"]);
   TEST_ASSERT_EQUAL_STRING("M", doc["widgets"][0]["min"]);
   TEST_ASSERT_TRUE(doc["widgets"][0]["band"].as<bool>());

@@ -18,7 +18,7 @@ class GenWidgetsTest(unittest.TestCase):
 
     def test_order_and_secrets_of_the_repository(self):
         widgets = gen_widgets.load(ROOT)
-        self.assertEqual(["mvg", "weather", "calendar", "route"], [w["id"] for w in widgets])
+        self.assertEqual(["mvg", "weather", "calendar", "route"], [w["id"] for w in widgets][:4])
         self.assertEqual(["calendar_url", "tomtom_key"], list(inktavla_config.SECRETS))
         self.assertEqual("key", inktavla_config.SECRETS["tomtom_key"][0])
 
@@ -52,6 +52,19 @@ class GenWidgetsTest(unittest.TestCase):
                 self.assertIn(message, str(raised.exception))
             finally:
                 shutil.rmtree(root)
+
+    def test_the_template_is_not_a_widget_until_copied(self):
+        self.assertNotIn("_template", [w["id"] for w in gen_widgets.load(ROOT)])
+        # As in docs/widgets/adding-a-widget.md: copy, then replace "_template".
+        with open(os.path.join(ROOT, gen_widgets.WIDGETS_DIR, "_template", "widget.json"),
+                  encoding="utf-8") as f:
+            widget = json.loads(f.read().replace("_template", "demo"))
+        root = tempfile.mkdtemp()
+        try:
+            self.write(root, "demo", widget)
+            self.assertEqual(["demo"], [w["id"] for w in gen_widgets.load(root)])
+        finally:
+            shutil.rmtree(root)
 
     def test_a_widget_without_api_and_secret(self):
         root = tempfile.mkdtemp()

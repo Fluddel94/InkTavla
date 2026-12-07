@@ -1,0 +1,30 @@
+{
+  "id": "_template",
+  "order": 1000,
+  "name": {"de": "Notiz", "en": "Note"},
+  "min_step": "S",
+  "band": false,
+  "settings": {
+    "icon": "cloud",
+    "provider": "InkTavla",
+    "groups": [
+      {
+        "title": {"de": "Notiz", "en": "Note"},
+        "fields": [
+          {
+            "type": "text",
+            "key": "message",
+            "label": {"de": "Text", "en": "Text"},
+            "max": 120
+          },
+          {
+            "type": "switch",
+            "key": "centered",
+            "label": {"de": "Zentriert", "en": "Centred"},
+            "default": false
+          }
+        ]
+      }
+    ]
+  }
+}

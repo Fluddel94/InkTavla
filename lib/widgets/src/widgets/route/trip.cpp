@@ -302,7 +302,9 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
     std::vector<int> kept;
     for (double tolerance = kSimplifyM;; tolerance *= 1.5) {
       kept = simplify(raw.points, raw.keep, tolerance);
-      if (kept.size() <= kMaxShapePoints) break;
+      // The jam ends always stay: with very many jams no tolerance gets below
+      // the limit, so stop at one beyond any distance.
+      if (kept.size() <= kMaxShapePoints || tolerance > 1e7) break;
     }
     for (int i : kept) {
       route.shape.push_back({static_cast<float>(raw.points[i].x),

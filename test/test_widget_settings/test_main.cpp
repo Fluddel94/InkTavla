@@ -1,6 +1,6 @@
 // The settings of every widget as its widget.json describes them for the
 // settings page, against the configuration reader on the display
-// (<id>/config.cpp): defaults, values the page offers or lets through, values
+// (its readSetting() in <id>/testing.h): defaults, values the page offers or lets through, values
 // it refuses, and every described key known to the reader. The page and the
 // reader are written separately; this test keeps them in step.
 
@@ -8,99 +8,24 @@
 
 #include <cmath>
 #include <fstream>
-#include <functional>
-#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
 
-#include "widgets/calendar/config.h"
-#include "widgets/mvg/config.h"
-#include "widgets/registry.h"
-#include "widgets/route/config.h"
-#include "widgets/weather/config.h"
+#include "widgets/_template/testing.h"
+#include "widgets/generated_testing.h"
 
 namespace {
 
-using Parse = std::function<void(JsonObjectConst, core::ConfigIssues&)>;
-// The value the reader keeps for a key, as JSON (lists: their length).
-using Get = std::function<void(JsonObjectConst, JsonVariant)>;
+// readSetting() of a widget's testing.h.
+using Read = decltype(widgets::testing::Kit::read_setting);
 
-template <typename Read>
-Parse parser(Read read) {
-  return [read](JsonObjectConst s, core::ConfigIssues& issues) { read(s, issues); };
-}
-
-const std::map<std::string, Parse>& parsers() {
-  static const std::map<std::string, Parse> map = {
-      {"calendar", parser(widgets::calendar::parseConfig)},
-      {"mvg", parser(widgets::mvg::parseConfig)},
-      {"route", parser(widgets::route::parseConfig)},
-      {"weather", parser(widgets::weather::parseConfig)},
-  };
-  return map;
-}
-
-template <typename Config>
-Config parsed(Config (*read)(JsonObjectConst, core::ConfigIssues&), JsonObjectConst s) {
-  core::ConfigIssues issues;
-  return read(s, issues);
-}
-
-const std::map<std::string, Get>& getters() {
-  using namespace widgets;
-  static const std::map<std::string, Get> map = {
-      {"calendar.days",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(calendar::parseConfig, s).display.days);
-       }},
-      {"calendar.all_day",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(calendar::parseConfig, s).display.all_day);
-       }},
-      {"calendar.past",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(calendar::parseConfig, s).display.past);
-       }},
-      {"calendar.location",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(calendar::parseConfig, s).display.location);
-       }},
-      {"calendar.more",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(calendar::parseConfig, s).display.more);
-       }},
-      {"calendar.wrap",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(calendar::parseConfig, s).display.wrap);
-       }},
-      {"calendar.exclude",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(calendar::parseConfig, s).display.exclude.size());
-       }},
-      {"calendar.refresh_minutes",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(calendar::parseConfig, s).calendar.refresh_minutes);
-       }},
-      {"mvg.name",
-       [](JsonObjectConst s, JsonVariant v) { v.set(parsed(mvg::parseConfig, s).name); }},
-      {"mvg.time_format",
-       [](JsonObjectConst s, JsonVariant v) {
-         v.set(parsed(mvg::parseConfig, s).time_format == mvg::TimeFormat::kMinutes ? "minutes"
-                                                                                    : "clock");
-       }},
-      {"mvg.incidents",
-       [](JsonObjectConst s, JsonVariant v) { v.set(parsed(mvg::parseConfig, s).incident_lines); }},
-      {"route.title",
-       [](JsonObjectConst s, JsonVariant v) { v.set(parsed(route::parseConfig, s).title); }},
-      {"route.alternatives",
-       [](JsonObjectConst s, JsonVariant v) { v.set(parsed(route::parseConfig, s).alternatives); }},
-      {"route.north_up",
-       [](JsonObjectConst s, JsonVariant v) { v.set(parsed(route::parseConfig, s).north_up); }},
-      {"weather.name",
-       [](JsonObjectConst s, JsonVariant v) { v.set(parsed(weather::parseConfig, s).name); }},
-  };
-  return map;
+Read readerOf(const std::string& id) {
+  if (id == "_template") return widgets::_template::testing::readSetting;
+  for (const widgets::testing::Kit& kit : widgets::testing::kits()) {
+    if (id == kit.id) return kit.read_setting;
+  }
+  return nullptr;
 }
 
 std::string text(JsonVariantConst v) {
@@ -113,7 +38,8 @@ std::string text(JsonVariantConst v) {
 std::vector<std::string> issuesFor(const std::string& id, const std::string& key,
                                    JsonObjectConst section) {
   core::ConfigIssues issues;
-  parsers().at(id)(section, issues);
+  JsonDocument unused;
+  readerOf(id)(section, "", unused.to<JsonVariant>(), issues);
   const std::string path = "widgets." + id + (key.empty() ? "" : "." + key);
   std::vector<std::string> out;
   for (const core::ConfigIssue& issue : issues) {
@@ -123,6 +49,14 @@ std::vector<std::string> issuesFor(const std::string& id, const std::string& key
   return out;
 }
 
+// The value the reader keeps for a key, as JSON (lists: their length).
+void readValue(const std::string& id, const std::string& key, JsonObjectConst section,
+               JsonDocument& kept) {
+  core::ConfigIssues issues;
+  TEST_ASSERT_TRUE_MESSAGE(readerOf(id)(section, key, kept.to<JsonVariant>(), issues),
+                           ("not in readSetting() of testing.h: " + id + "." + key).c_str());
+}
+
 void expectAccepted(const std::string& id, const std::string& key, JsonDocument& section,
                     JsonVariantConst value) {
   const std::string what = id + "." + key + " = " + text(value);
@@ -130,7 +64,7 @@ void expectAccepted(const std::string& id, const std::string& key, JsonDocument&
   TEST_ASSERT_TRUE_MESSAGE(issues.empty(),
                            (what + ": " + (issues.empty() ? "" : issues[0])).c_str());
   JsonDocument kept;
-  getters().at(id + "." + key)(section.as<JsonObjectConst>(), kept.to<JsonVariant>());
+  readValue(id, key, section.as<JsonObjectConst>(), kept);
   TEST_ASSERT_EQUAL_STRING_MESSAGE(text(value).c_str(), text(kept).c_str(), what.c_str());
 }
 
@@ -186,14 +120,11 @@ void checkField(const std::string& id, JsonObjectConst f) {
   }
   JsonDocument none;
   none.to<JsonObject>();
-  auto get = getters().find(id + "." + key);
-  TEST_ASSERT_TRUE_MESSAGE(get != getters().end(),
-                           ("no getter in this test for " + id + "." + key).c_str());
   // The default: what the reader keeps without the key (a text default is
   // only the page's: the display has its own word for an empty value).
   if (!f["default"].is<JsonObjectConst>()) {
     JsonDocument kept;
-    get->second(none.as<JsonObjectConst>(), kept.to<JsonVariant>());
+    readValue(id, key, none.as<JsonObjectConst>(), kept);
     JsonDocument expected;
     if (type == "text")
       expected.set("");
@@ -265,26 +196,25 @@ void checkField(const std::string& id, JsonObjectConst f) {
 }
 
 void test_settings_match_the_readers() {
-  int widgets = 0;
-  for (const widgets::WidgetType& type : widgets::widgetTypes()) {
-    const JsonDocument doc = readWidgetJson(type.id);
+  std::vector<std::string> ids = {"_template"};
+  for (const widgets::WidgetType& type : widgets::widgetTypes()) ids.push_back(type.id);
+  for (const std::string& id : ids) {
+    const JsonDocument doc = readWidgetJson(id);
     JsonObjectConst settings = doc["settings"];
     if (settings.isNull()) continue;
-    widgets++;
     JsonDocument all;
     all.to<JsonObject>();
     for (JsonObjectConst f : fieldsOf(settings)) {
-      checkField(type.id, f);
+      checkField(id, f);
       // Every described key with its default together: no issue at all
       // (also no "unknown setting").
       if (f["type"] != "place" && !f["default"].is<JsonObjectConst>())
         all[f["key"].as<std::string>()] = f["default"];
     }
-    const std::vector<std::string> issues = issuesFor(type.id, "", all.as<JsonObjectConst>());
-    TEST_ASSERT_TRUE_MESSAGE(
-        issues.empty(), (type.id + std::string(": ") + (issues.empty() ? "" : issues[0])).c_str());
+    const std::vector<std::string> issues = issuesFor(id, "", all.as<JsonObjectConst>());
+    TEST_ASSERT_TRUE_MESSAGE(issues.empty(),
+                             (id + std::string(": ") + (issues.empty() ? "" : issues[0])).c_str());
   }
-  TEST_ASSERT_EQUAL(4, widgets);
 }
 
 }  // namespace

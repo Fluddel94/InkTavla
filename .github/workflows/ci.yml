@@ -179,6 +179,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E '^(RAM|Flash):' build.log
 
+      # What each widget takes of that, as a guide (tools/widget_sizes.py).
+      - name: Report flash per widget
+        run: python tools/widget_sizes.py | tee -a "$GITHUB_STEP_SUMMARY"
+
       # The web installer is published from releases only (pages.yml); here
       # it is built once to notice early if the script or the page broke.
       - name: Build the web installer (not published)
