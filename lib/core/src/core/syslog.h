@@ -124,8 +124,19 @@ void logMessage(LogLevel level, const char* area, const char* format, va_list ar
 // display controller for the log line of the failed fetch. Kept per task.
 // Fixed texts and numbers only.
 void noteFetchProblem(const char* format, ...) __attribute__((format(printf, 1, 2)));
-// The noted problem (empty if none); clears it.
+// The noted problem (empty if none); clears it and the noted Retry-After.
 std::string takeFetchProblem();
+
+// Retry-After of the last answer other than 200 of the calling task, for
+// the log line of the failed fetch: the raw value (seconds or a date) cut
+// to kRetryAfterChars and limited to printable ASCII (text of a server),
+// nullptr: no such header. Kept per task; clearRetryAfter() for a request
+// without such an answer.
+inline constexpr size_t kRetryAfterChars = 29;  // "Tue, 08 Dec 2026 17:22:00 GMT"
+void noteRetryAfter(const char* value);
+void clearRetryAfter();
+// "retry-after 60", "no retry-after" or empty if none noted; clears it.
+std::string takeRetryAfter();
 
 // Durations of the phases of the requests of a fetch, for the hourly line
 // "max dns ..." (AP1). The HTTP functions add them up per task: name

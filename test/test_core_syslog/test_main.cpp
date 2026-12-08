@@ -208,6 +208,28 @@ void test_fetch_problem_is_taken_once() {
   TEST_ASSERT_EQUAL_size_t(core::kLogTextSize - 1, core::takeFetchProblem().size());
 }
 
+// Retry-After of a server (BF1): raw, cut, printable ASCII only; taken
+// once and cleared with the problem.
+void test_retry_after_is_noted_safely() {
+  TEST_ASSERT_EQUAL_STRING("", core::takeRetryAfter().c_str());
+  core::noteRetryAfter(nullptr);
+  TEST_ASSERT_EQUAL_STRING("no retry-after", core::takeRetryAfter().c_str());
+  TEST_ASSERT_EQUAL_STRING("", core::takeRetryAfter().c_str());
+  core::noteRetryAfter("Tue, 08 Dec 2026 17:22:00 GMT and more");
+  TEST_ASSERT_EQUAL_STRING("retry-after Tue, 08 Dec 2026 17:22:00 GMT",
+                           core::takeRetryAfter().c_str());
+  core::noteRetryAfter(
+      "6\x01\xc3\xa4"
+      "0");  // control character and UTF-8 "ä"
+  TEST_ASSERT_EQUAL_STRING("retry-after 6???0", core::takeRetryAfter().c_str());
+  core::noteRetryAfter("60");
+  core::clearRetryAfter();
+  TEST_ASSERT_EQUAL_STRING("", core::takeRetryAfter().c_str());
+  core::noteRetryAfter("60");
+  core::takeFetchProblem();
+  TEST_ASSERT_EQUAL_STRING("", core::takeRetryAfter().c_str());
+}
+
 core::SystemReport sampleReport() {
   core::SystemReport r;
   r.device.firmware = "0.3.0-dev";
@@ -345,6 +367,7 @@ int main() {
   RUN_TEST(test_persistent_ring_keeps_its_capacity);
   RUN_TEST(test_echo_and_global_log);
   RUN_TEST(test_fetch_problem_is_taken_once);
+  RUN_TEST(test_retry_after_is_noted_safely);
   RUN_TEST(test_export_header_and_report_json);
   RUN_TEST(test_fault_counts_since_start_and_last_24_hours);
   RUN_TEST(test_fault_counts_before_the_clock_is_set);

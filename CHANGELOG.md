@@ -59,7 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   seconds for the answer alone).
 - The system log shows hourly the longest time of each part of an update
   (name lookup, connection, reading, rest) and of the refreshes of the
-  panel.
+  panel. When a service answers with an error (e.g. HTTP 429 or 509), the
+  line of the failed update also shows its `Retry-After` value or "no
+  retry-after".
 
 ### Removed
 

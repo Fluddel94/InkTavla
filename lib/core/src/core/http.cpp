@@ -95,6 +95,7 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
          const std::function<bool(HttpBodyStream&, BodyReader&, HttpResult&)>& read,
          HttpResult* result) {
   HttpResult r;
+  clearRetryAfter();  // only the last request of a fetch counts
   if (fetchShouldStop()) {
     // A button press waits: do not start (the caller repeats it later).
     r.error = "cancelled";
@@ -105,8 +106,8 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
   HTTPClient http;
   configure(client, http);
   if (follow_redirects) http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  const char* header_keys[] = {"Transfer-Encoding"};
-  http.collectHeaders(header_keys, 1);
+  const char* header_keys[] = {"Transfer-Encoding", "Retry-After"};
+  http.collectHeaders(header_keys, 2);
 
   // The name is looked up first on its own, so the log can tell the name
   // lookup from the connection (phases, AP1); the network library then
@@ -153,7 +154,12 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
         r.error = "cancelled";
       }
       read_ms = millis() - start_ms - dns_ms - connect_ms;
-    } else if (r.status == 429) {
+    }
+    if (r.status > 0 && r.status != 200) {
+      // For the log line of the failed fetch (limits such as 429/509).
+      noteRetryAfter(http.hasHeader("Retry-After") ? http.header("Retry-After").c_str() : nullptr);
+    }
+    if (r.status == 429) {
       noteFetchPause(kTooManyRequestsPauseS);  // too many requests: wait, do not retry soon
     }
     http.end();

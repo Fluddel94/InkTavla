@@ -64,6 +64,7 @@ std::function<int64_t()> clock_wall;
 // storage takes room on every task's stack, and no destructor runs when a
 // task ends.
 thread_local char fetch_problem[kLogTextSize] = "";
+thread_local char retry_after[sizeof("retry-after ") + kRetryAfterChars] = "";
 thread_local FetchTimes fetch_times;
 thread_local uint32_t fetch_pause_s = 0;
 
@@ -257,7 +258,28 @@ void noteFetchProblem(const char* format, ...) {
 std::string takeFetchProblem() {
   std::string problem = fetch_problem;
   fetch_problem[0] = '\0';
+  retry_after[0] = '\0';
   return problem;
+}
+
+void noteRetryAfter(const char* value) {
+  if (value == nullptr) {
+    std::snprintf(retry_after, sizeof(retry_after), "no retry-after");
+    return;
+  }
+  size_t n = std::snprintf(retry_after, sizeof(retry_after), "retry-after ");
+  for (size_t i = 0; value[i] != '\0' && i < kRetryAfterChars; ++i, ++n) {
+    retry_after[n] = value[i] >= ' ' && value[i] <= '~' ? value[i] : '?';
+  }
+  retry_after[n] = '\0';
+}
+
+void clearRetryAfter() { retry_after[0] = '\0'; }
+
+std::string takeRetryAfter() {
+  std::string text = retry_after;
+  retry_after[0] = '\0';
+  return text;
 }
 
 void noteFetchTimes(uint32_t dns_ms, uint32_t connect_ms, uint32_t read_ms) {

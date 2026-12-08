@@ -212,6 +212,7 @@ bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
     scheduler_.markSuccess(id, after_ms, wall_s);
     return true;
   }
+  const std::string retry_after = takeRetryAfter();  // read before takeFetchProblem() clears it
   std::string problem = takeFetchProblem();
   if (!network_connected_) {
     problem = "no network";
@@ -232,8 +233,12 @@ bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
   // A failing source is retried every few seconds: log the first failure
   // and a change of the reason, count the rest.
   if (r.failures_in_row == 1 || problem != e.logged_problem) {
-    logWarning(name, "fetch failed: %s (%s)", problem.c_str(),
-               secondsText(r.last_duration_ms).c_str());
+    // With the Retry-After of an answer other than 200, for the diagnosis
+    // of limits (e.g. MVG 429/509); not part of the problem, which the
+    // status pages show.
+    logWarning(name, "fetch failed: %s (%s)%s%s", problem.c_str(),
+               secondsText(r.last_duration_ms).c_str(), retry_after.empty() ? "" : ", ",
+               retry_after.c_str());
     e.logged_problem = problem;
   }
   if (!e.long_failure_logged && after_ms - e.failing_since_ms >= kLongFailureMs) {

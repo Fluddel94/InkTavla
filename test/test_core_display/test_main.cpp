@@ -46,6 +46,7 @@ class FakeContent : public core::Content {
   bool fetch(int64_t wall_s) override {
     calls.push_back(wall_s);
     if (!succeed && !problem.empty()) core::noteFetchProblem("%s", problem.c_str());
+    if (!succeed && answered) core::noteRetryAfter(retry_after);
     if (times.dns_ms + times.connect_ms + times.read_ms > 0) {
       core::noteFetchTimes(times.dns_ms, times.connect_ms, times.read_ms);
     }
@@ -61,6 +62,8 @@ class FakeContent : public core::Content {
   bool at_once = true;
   core::FetchTimes times;  // noted as if the HTTP functions had (AP1)
   uint32_t pause_s = 0;    // noted as after HTTP 429
+  bool answered = false;   // noted Retry-After as after an answer other than 200
+  const char* retry_after = nullptr;
 
  private:
   bool fetches_;
@@ -497,6 +500,37 @@ void test_controller_without_wall_clock_uses_plain_intervals() {
   TEST_ASSERT_EQUAL_size_t(drawn + 1, renderer.states.size());
 }
 
+// Retry-After goes into the log line of a failed fetch (BF1), not into the
+// problem that the status pages show; the line stays within the log text.
+void test_controller_logs_retry_after() {
+  FakeClock clock;
+  core::setLogClock([&] { return clock.ms; }, [&] { return clock.wallTime(); });
+  hal::PngDisplay display(16, 8);
+  FakeRenderer renderer;
+  core::DisplayController c(clock, display, renderer, 60);
+  FakeContent a;
+  c.addContent(a);
+  c.setNetworkConnected(true);
+  const uint32_t seq = lastSeq();
+  c.step();
+  a.succeed = false;
+  a.problem = "HTTP 509";
+  a.answered = true;
+  while (clock.ms < 100000) clock.advance(std::max<int64_t>(c.step(), 1));
+  a.problem = "HTTP 429";
+  a.retry_after = "Tue, 08 Dec 2026 17:22:00 GMT";
+  while (clock.ms < 200000) clock.advance(std::max<int64_t>(c.step(), 1));
+  const std::vector<std::string> w = logged(seq, core::LogLevel::kWarning);
+  TEST_ASSERT_EQUAL_size_t(2, w.size());
+  TEST_ASSERT_EQUAL_STRING("fetch failed: HTTP 509 (0.0 s), no retry-after", w[0].c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "fetch failed: HTTP 429 (0.0 s), retry-after Tue, 08 Dec 2026 17:22:00 GMT", w[1].c_str());
+  // Fits with a two-digit duration ("12.3 s", the limit of the requests).
+  TEST_ASSERT_TRUE(w[1].size() + 1 < core::kLogTextSize);
+  TEST_ASSERT_EQUAL_STRING("HTTP 429", c.sourceReports()[0].problem.c_str());
+  core::setLogClock(nullptr, nullptr);
+}
+
 void test_controller_logs_failures_once_and_the_recovery() {
   FakeClock clock;
   core::setLogClock([&] { return clock.ms; }, [&] { return clock.wallTime(); });
@@ -908,6 +942,7 @@ int main() {
   RUN_TEST(test_controller_start_screen_ends_with_a_wifi_notice_or_the_time_limit);
   RUN_TEST(test_controller_without_wall_clock_uses_plain_intervals);
   RUN_TEST(test_controller_logs_failures_once_and_the_recovery);
+  RUN_TEST(test_controller_logs_retry_after);
   RUN_TEST(test_controller_reports_only_fetching_sources);
   RUN_TEST(test_controller_logs_a_summary_every_hour);
   RUN_TEST(test_controller_logs_phases_and_refreshes_every_hour);
