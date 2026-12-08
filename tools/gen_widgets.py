@@ -284,11 +284,19 @@ def header(widgets):
         secret = w.get("secret")
         if secret:
             keys = ", ".join('"%s"' % k for k in secret["config_keys"])
-            spec = '"%s", "%s", "%s", {%s}%s};' % (w["id"], secret["name"], secret["label"], keys,
-                                                   ", true" if secret.get("spaces") else "")
+            args = ['"%s"' % w["id"], '"%s"' % secret["name"], '"%s"' % secret["label"],
+                    "{%s}" % keys] + (["true"] if secret.get("spaces") else [])
+            spec = ", ".join(args) + "};"
             line = "inline constexpr core::SecretSpec kSecret = {"
-            # Like clang-format: on one line if it fits into 100 columns.
-            out.append("\n" + line + (spec if len(line + spec) <= 100 else "\n    " + spec) + "\n")
+            # Like clang-format: on one line if it fits into 100 columns, else
+            # on the next line, else one argument per line after the brace.
+            if len(line + spec) <= 100:
+                text = line + spec
+            elif len("    " + spec) <= 100:
+                text = line + "\n    " + spec
+            else:
+                text = line + (",\n" + " " * len(line)).join(args) + "};"
+            out.append("\n" + text + "\n")
         out.append("\n}  // namespace widgets::%s\n" % w["id"])
     return "".join(out)
 

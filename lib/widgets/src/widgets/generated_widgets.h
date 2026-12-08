@@ -73,7 +73,10 @@ inline const char* name(ui::Language language) {
   return language == ui::Language::kEnglish ? "Wi-Fi QR code" : "WLAN-QR-Code";
 }
 
-inline constexpr core::SecretSpec kSecret = {
-    "wifi_qr", "wifi_qr_pass", "Wi-Fi password", {"password", "pass", "psk", "wifi_password"}, true};
+inline constexpr core::SecretSpec kSecret = {"wifi_qr",
+                                             "wifi_qr_pass",
+                                             "Wi-Fi password",
+                                             {"password", "pass", "psk", "wifi_password"},
+                                             true};
 
 }  // namespace widgets::wifi_qr
