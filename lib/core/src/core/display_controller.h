@@ -180,7 +180,8 @@ class DisplayController {
   // log the memory on the device).
   void setSummaryHook(std::function<void()> hook) { summary_hook_ = std::move(hook); }
 
-  // Every source with its fetch statistics, in the order of addContent().
+  // Every fetching source with its fetch statistics, in the order of
+  // addContent().
   std::vector<SourceReport> sourceReports() const;
 
   // One pass of the main loop: draws a changed page or notice first, runs

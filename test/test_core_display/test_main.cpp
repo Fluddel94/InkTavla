@@ -554,6 +554,22 @@ void test_controller_logs_failures_once_and_the_recovery() {
   core::setLogClock(nullptr, nullptr);
 }
 
+void test_controller_reports_only_fetching_sources() {
+  FakeClock clock;
+  hal::PngDisplay display(16, 8);
+  FakeRenderer renderer;
+  core::DisplayController c(clock, display, renderer, 60);
+  FakeContent fixed(false);  // nothing to fetch, e.g. the Wi-Fi QR code
+  FakeContent a;
+  c.addContent(fixed);
+  c.addContent(a);
+  c.setNetworkConnected(true);
+  c.step();
+  TEST_ASSERT_EQUAL_size_t(1, c.sourceReports().size());
+  TEST_ASSERT_EQUAL_size_t(1, core::publishedSourceReports().size());
+  TEST_ASSERT_TRUE(c.sourceReports()[0].last_success_wall_s > 0);
+}
+
 void test_controller_logs_a_summary_every_hour() {
   FakeClock clock;
   core::setLogClock([&] { return clock.ms; }, [&] { return clock.wallTime(); });
@@ -892,6 +908,7 @@ int main() {
   RUN_TEST(test_controller_start_screen_ends_with_a_wifi_notice_or_the_time_limit);
   RUN_TEST(test_controller_without_wall_clock_uses_plain_intervals);
   RUN_TEST(test_controller_logs_failures_once_and_the_recovery);
+  RUN_TEST(test_controller_reports_only_fetching_sources);
   RUN_TEST(test_controller_logs_a_summary_every_hour);
   RUN_TEST(test_controller_logs_phases_and_refreshes_every_hour);
   RUN_TEST(test_controller_pauses_a_source_after_too_many_requests);

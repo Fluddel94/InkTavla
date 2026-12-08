@@ -122,6 +122,7 @@ std::vector<SourceReport> DisplayController::sourceReports() const {
   const int64_t now_ms = clock_.monotonicMs();
   std::vector<SourceReport> result;
   for (const Entry& e : entries_) {
+    if (!e.content->fetches()) continue;  // nothing fetched: no data source
     SourceReport r = e.report;
     r.state = e.freshness.state(now_ms);
     result.push_back(r);
@@ -133,12 +134,16 @@ void DisplayController::publishReportsIfChanged() {
   // Compared in place: a pass runs up to four times a second, and a copy
   // for the settings page is only needed when something changed.
   const int64_t now_ms = clock_.monotonicMs();
-  bool same = published_.size() == entries_.size();
-  for (size_t i = 0; same && i < entries_.size(); i++) {
-    same = published_[i].state == entries_[i].freshness.state(now_ms) &&
-           sameExceptState(published_[i], entries_[i].report);
+  size_t n = 0;
+  bool same = true;
+  for (const Entry& e : entries_) {
+    if (!e.content->fetches()) continue;
+    same = n < published_.size() && published_[n].state == e.freshness.state(now_ms) &&
+           sameExceptState(published_[n], e.report);
+    if (!same) break;
+    n++;
   }
-  if (same) return;
+  if (same && n == published_.size()) return;
   published_ = sourceReports();
   publishSourceReports(published_);
 }
