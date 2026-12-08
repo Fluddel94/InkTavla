@@ -17,9 +17,14 @@ class GenWidgetsTest(unittest.TestCase):
         gen_widgets.build(ROOT, only_check=True)  # raises SystemExit if not
 
     def test_order_and_secrets_of_the_repository(self):
+        # Further widgets may stand anywhere in between; these keep their order.
         widgets = gen_widgets.load(ROOT)
-        self.assertEqual(["mvg", "weather", "calendar", "route"], [w["id"] for w in widgets][:4])
-        self.assertEqual(["calendar_url", "tomtom_key"], list(inktavla_config.SECRETS))
+        ids = [w["id"] for w in widgets]
+        self.assertEqual(["mvg", "weather", "calendar", "route"],
+                         [i for i in ids if i in ("mvg", "weather", "calendar", "route")])
+        self.assertEqual(sorted(w["order"] for w in widgets), [w["order"] for w in widgets])
+        # Devices keep these names in their NVS: never rename them.
+        self.assertEqual("address", inktavla_config.SECRETS["calendar_url"][0])
         self.assertEqual("key", inktavla_config.SECRETS["tomtom_key"][0])
 
     def write(self, root, folder, widget):
@@ -79,6 +84,20 @@ class GenWidgetsTest(unittest.TestCase):
                           cpp)
             self.assertIn("return qr::createSource(section, issues);", cpp)
             self.assertNotIn("deviceSource", cpp)
+        finally:
+            shutil.rmtree(root)
+
+    def test_a_widget_with_a_secret_and_no_api_is_set_up_for_the_contract_test(self):
+        with open(os.path.join(ROOT, gen_widgets.WIDGETS_DIR, "calendar", "widget.json"),
+                  encoding="utf-8") as f:
+            widget = dict(json.load(f), id="note", api=False, settings_routes=False)
+        root = tempfile.mkdtemp()
+        try:
+            self.write(root, "note", widget)
+            gen_widgets.build(root)
+            with open(os.path.join(root, gen_widgets.TESTING_FILE), encoding="utf-8") as f:
+                self.assertIn('{"note", widgets::note::testing::readSetting, nullptr, '
+                              'widgets::note::testing::setUpSource},', f.read())
         finally:
             shutil.rmtree(root)
 

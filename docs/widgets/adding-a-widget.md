@@ -52,6 +52,30 @@ Check the terms of the service before using it, keep keys and private
 addresses in a `secret`, never in the configuration, and store only invented
 or shortened answers as test data.
 
+### When it fetches
+
+`schedule()` of the data source says how often and in which second of the
+minute (`offset_s`, moved by a random `0..spread_s` per start). Second 1
+redraws the minute; the widgets keep their own seconds:
+
+| Seconds | Widgets |
+|---|---|
+| 2–15 | calendar, weather |
+| 20–45 | departures |
+| 46–59 | route |
+
+- Rare or large fetches (every few minutes or less often) take 2–15.
+- Fetches every minute take a free range, not the one of the departures or
+  the route.
+- Always with `spread_s`, so that not all devices ask a service in the same
+  second (fair use).
+
+After a failure the core waits `retry_s`, doubling with every further
+failure up to the regular interval; after HTTP 429 (too many requests) it
+pauses 30 minutes. The widget does nothing for this if it fetches over
+`core/http.h` like the others. Overlapping seconds are no error: fetches run
+one after the other (the shortest interval first), the later one only waits.
+
 ## `testing.h`
 
 In the namespace `widgets::<id>::testing`:
@@ -64,6 +88,10 @@ In the namespace `widgets::<id>::testing`:
 - `std::string largeResponse(int64_t now_s)` (with an API): a valid answer
   that is far larger than usual, with long texts. It has to be read
   successfully.
+- `std::unique_ptr<DataSource> setUpSource()` (with a `secret` and no API):
+  a data source set up with an invented secret, so that the contract test
+  also draws the content and not only the message that the secret is
+  missing.
 
 ## What every widget has to keep
 
@@ -72,7 +100,10 @@ In the namespace `widgets::<id>::testing`:
 - without configuration and with empty, broken, cut off or very large
   answers nothing crashes or hangs, and an empty answer counts as a failure;
 - at every column width from `min_step` on, the view draws only inside its
-  column.
+  column;
+- its content is drawn at least once, not only the message that something
+  is missing: with the `config` of `mock.json`, a replayed answer or
+  `setUpSource()`.
 
 Tests of the widget's own logic (parsing, layout) go into `test/test_<id>/`,
 pictures of its states into `test_app_simulation`.

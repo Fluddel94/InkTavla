@@ -23,5 +23,7 @@ inline bool readSetting(JsonObjectConst section, const std::string& key, JsonVar
 // A widget with "api": true also has here, for test_widget_contract:
 //   class Replay : public Source  - answers with *body instead of the network
 //   std::string largeResponse(int64_t now_s)  - a valid, very large answer
+// One with a "secret" and no API, set up only with the secret:
+//   std::unique_ptr<DataSource> setUpSource()  - set up with an invented secret
 
 }  // namespace widgets::_template::testing

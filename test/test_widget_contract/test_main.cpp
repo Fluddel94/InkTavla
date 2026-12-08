@@ -51,13 +51,16 @@ class GuardCanvas : public ui::Canvas {
 struct Subject {
   widgets::WidgetType type;
   std::string (*large_response)(int64_t);
+  std::unique_ptr<widgets::DataSource> (*set_up_source)();
 };
 
 std::vector<Subject> subjects() {
   std::vector<Subject> out;
   for (const widgets::WidgetType& type : widgets::widgetTypes()) {
     for (const widgets::testing::Kit& kit : widgets::testing::kits()) {
-      if (std::string(kit.id) == type.id) out.push_back({type, kit.large_response});
+      if (std::string(kit.id) == type.id) {
+        out.push_back({type, kit.large_response, kit.set_up_source});
+      }
     }
   }
   const widgets::WidgetType note = {
@@ -71,7 +74,7 @@ std::vector<Subject> subjects() {
       widgets::_template::createView,
       nullptr,
       nullptr};
-  out.push_back({note, nullptr});
+  out.push_back({note, nullptr, nullptr});
   return out;
 }
 
@@ -93,8 +96,9 @@ std::vector<std::string> configs(const std::string& id) {
   return out;
 }
 
-// Everything the screen and the band ask of a source and its views.
-void checkDrawing(const widgets::WidgetType& type, const widgets::DataSource& source,
+// Everything the screen and the band ask of a source and its views. True if
+// the source is set up, so its content was drawn.
+bool checkDrawing(const widgets::WidgetType& type, const widgets::DataSource& source,
                   const std::string& what) {
   const int height = ui::contentOf(ui::screenLayout(), 0).h;
   for (ui::Language language : {ui::Language::kGerman, ui::Language::kEnglish}) {
@@ -135,6 +139,7 @@ void checkDrawing(const widgets::WidgetType& type, const widgets::DataSource& so
                                        (where + ": drawn outside at").c_str());
     }
   }
+  return source.isSetUp();
 }
 
 void test_every_widget_keeps_the_contract() {
@@ -150,6 +155,9 @@ void test_every_widget_keeps_the_contract() {
         "<!DOCTYPE html><html><body>502 Bad Gateway</body></html>",
         large.substr(0, large.size() / 2),
         large};
+    // Each widget has to be drawn with content at least once (mock.json, a
+    // replayed answer or set_up_source), not only with its setup message.
+    bool set_up = false;
 
     for (const std::string& config : configs(id)) {
       std::string body;
@@ -162,7 +170,7 @@ void test_every_widget_keeps_the_contract() {
       TEST_ASSERT_NOT_NULL_MESSAGE(source.get(), id.c_str());
       TEST_ASSERT_EQUAL_STRING(id.c_str(), source->id());
       TEST_ASSERT_EQUAL_MESSAGE(subject.large_response != nullptr, source->fetches(), id.c_str());
-      checkDrawing(subject.type, *source, id + " " + config + " without data");
+      set_up |= checkDrawing(subject.type, *source, id + " " + config + " without data");
       if (!source->fetches()) continue;
 
       for (size_t i = 0; i < answers.size(); i++) {
@@ -173,9 +181,17 @@ void test_every_widget_keeps_the_contract() {
         // reach the widget's parser and drawing.
         if (i == 0) TEST_ASSERT_FALSE_MESSAGE(ok, what.c_str());
         if (i == answers.size() - 1) TEST_ASSERT_TRUE_MESSAGE(ok, what.c_str());
-        checkDrawing(subject.type, *source, what);
+        set_up |= checkDrawing(subject.type, *source, what);
       }
     }
+    if (subject.set_up_source != nullptr) {
+      std::unique_ptr<widgets::DataSource> source = subject.set_up_source();
+      TEST_ASSERT_NOT_NULL_MESSAGE(source.get(), id.c_str());
+      TEST_ASSERT_TRUE_MESSAGE(checkDrawing(subject.type, *source, id + " with secret"),
+                               id.c_str());
+      set_up = true;
+    }
+    TEST_ASSERT_TRUE_MESSAGE(set_up, (id + " is never set up").c_str());
   }
 }
 

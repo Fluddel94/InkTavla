@@ -534,16 +534,21 @@ void test_settings_page_gets_the_layouts() {
   JsonDocument doc;
   deserializeJson(doc, "{" + widgets::settingsLayoutJson() + "}");
   TEST_ASSERT_EQUAL_size_t(widgets::widgetTypes().size(), doc["widgets"].size());
-  TEST_ASSERT_EQUAL_STRING("mvg", doc["widgets"][0]["id"]);
-  TEST_ASSERT_EQUAL_STRING("M", doc["widgets"][0]["min"]);
-  TEST_ASSERT_TRUE(doc["widgets"][0]["band"].as<bool>());
-  TEST_ASSERT_TRUE(doc["widgets"][0]["band_alone"].isNull());
-  TEST_ASSERT_TRUE(doc["widgets"][1]["band_alone"].as<bool>());  // the weather
-  TEST_ASSERT_EQUAL_STRING("S", doc["widgets"][2]["min"]);
-  TEST_ASSERT_TRUE(doc["widgets"][2]["band"].as<bool>());
-  TEST_ASSERT_EQUAL_STRING("route", doc["widgets"][3]["id"]);  // route widget, 2026-12-04
-  TEST_ASSERT_EQUAL_STRING("M", doc["widgets"][3]["min"]);
-  TEST_ASSERT_TRUE(doc["widgets"][3]["band"].as<bool>());  // traffic in the band, R4
+  // By ID: further widgets may stand anywhere in the list.
+  const auto widget = [&doc](const char* id) {
+    for (JsonVariant w : doc["widgets"].as<JsonArray>()) {
+      if (w["id"] == id) return w;
+    }
+    return JsonVariant();
+  };
+  TEST_ASSERT_EQUAL_STRING("M", widget("mvg")["min"]);
+  TEST_ASSERT_TRUE(widget("mvg")["band"].as<bool>());
+  TEST_ASSERT_TRUE(widget("mvg")["band_alone"].isNull());
+  TEST_ASSERT_TRUE(widget("weather")["band_alone"].as<bool>());
+  TEST_ASSERT_EQUAL_STRING("S", widget("calendar")["min"]);
+  TEST_ASSERT_TRUE(widget("calendar")["band"].as<bool>());
+  TEST_ASSERT_EQUAL_STRING("M", widget("route")["min"]);  // route widget, 2026-12-04
+  TEST_ASSERT_TRUE(widget("route")["band"].as<bool>());   // traffic in the band, R4
   TEST_ASSERT_EQUAL_size_t(2, doc["layouts"].size());
   TEST_ASSERT_EQUAL_size_t(3, doc["layouts"][0]["steps"].size());
   TEST_ASSERT_EQUAL_STRING("M", doc["layouts"][0]["steps"][0]);

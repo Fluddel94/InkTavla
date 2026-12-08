@@ -1,4 +1,8 @@
 {
+  "config": {
+    "from": {"name": "Zuhause", "latitude": 48.137, "longitude": 11.575},
+    "to": {"name": "Arbeit", "latitude": 48.218, "longitude": 11.898}
+  },
   "routes": [
     {
       "name": "A99",

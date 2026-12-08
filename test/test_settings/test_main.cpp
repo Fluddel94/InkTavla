@@ -361,22 +361,24 @@ void test_reset_and_stored_configuration() {
                            core::storedConfig(store, widgets::widgetSecrets()).c_str());
   store.files["/config.json"] = "{broken";
   TEST_ASSERT_EQUAL_STRING("{}", core::storedConfig(store, widgets::widgetSecrets()).c_str());
-  // Resetting also clears the calendar address and the TomTom key.
+  // Resetting also clears the secrets of all widgets (calendar address,
+  // TomTom key, ...).
   MemorySecrets secrets;
-  secrets.values["calendar_url"] = "https://calendar.example.org/private.ics";
-  secrets.values["tomtom_key"] = "abc123";
+  for (const core::SecretSpec& s : widgets::widgetSecrets()) secrets.values[s.name] = "abc123";
   const core::SettingsSaveResult r = core::resetSettings(store, widgets::widgetSecrets(), secrets);
   TEST_ASSERT_TRUE(r.restart);
   TEST_ASSERT_EQUAL_STRING("{}\n", store.files["/config.json"].c_str());
-  TEST_ASSERT_FALSE(secrets.has("calendar_url"));
-  TEST_ASSERT_FALSE(secrets.has("tomtom_key"));
+  TEST_ASSERT_EQUAL_size_t(0, secrets.values.size());
 }
 
 // What the device reports about the secrets ("INKTAVLA INFO", /api/state), byte
 // for byte; never a value.
 void test_secrets_of_the_widgets_are_reported_as_set_or_unset() {
   const core::SecretList& list = widgets::widgetSecrets();
-  TEST_ASSERT_EQUAL_size_t(2, list.size());
+  // Devices keep these names in their NVS: never rename them. Further
+  // widgets add their own; the checks below go over the whole list.
+  TEST_ASSERT_TRUE(core::isKnownSecret(list, "calendar_url"));
+  TEST_ASSERT_TRUE(core::isKnownSecret(list, "tomtom_key"));
   for (const core::SecretSpec& s : list) TEST_ASSERT_TRUE(std::string(s.name).size() <= 15);
   // A wrong section name would leave the secret in the file.
   for (const widgets::WidgetType& type : widgets::widgetTypes()) {
@@ -384,13 +386,21 @@ void test_secrets_of_the_widgets_are_reported_as_set_or_unset() {
   }
   MemorySecrets secrets;
   secrets.values["tomtom_key"] = "abc123";
-  TEST_ASSERT_EQUAL_STRING(" calendar_url=unset tomtom_key=set",
-                           core::secretStates(list, secrets).c_str());
+  std::string states;
+  JsonDocument expected;
+  for (const core::SecretSpec& s : list) {
+    const bool set = std::string(s.name) == "tomtom_key";
+    states += std::string(" ") + s.name + (set ? "=set" : "=unset");
+    expected["secrets"][s.name] = set;
+  }
+  TEST_ASSERT_EQUAL_STRING(states.c_str(), core::secretStates(list, secrets).c_str());
   JsonDocument state;
   core::addSecretStates(state["secrets"].to<JsonObject>(), list, secrets);
   std::string json;
+  std::string expected_json;
   serializeJson(state, json);
-  TEST_ASSERT_EQUAL_STRING(R"({"secrets":{"calendar_url":false,"tomtom_key":true}})", json.c_str());
+  serializeJson(expected, expected_json);
+  TEST_ASSERT_EQUAL_STRING(expected_json.c_str(), json.c_str());
   // Every key that could hold a secret leaves the file.
   JsonDocument doc;
   for (const core::SecretSpec& s : list) {
@@ -399,9 +409,9 @@ void test_secrets_of_the_widgets_are_reported_as_set_or_unset() {
     }
   }
   TEST_ASSERT_TRUE(core::stripSecrets(doc.as<JsonObject>(), list));
-  json.clear();
-  serializeJson(doc, json);
-  TEST_ASSERT_EQUAL_STRING(R"({"widgets":{"calendar":{},"route":{}}})", json.c_str());
+  for (const core::SecretSpec& s : list) {
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(0, doc["widgets"][s.widget].size(), s.name);
+  }
 }
 
 // --- Setup help of the widgets ----------------------------------------------------

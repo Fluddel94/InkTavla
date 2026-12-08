@@ -25,7 +25,13 @@ struct Config {
 Config parseConfig(JsonObjectConst section, core::ConfigIssues& issues);
 
 // Data source: here only the configuration. A widget with data of its own
-// fetches it in fetch() (see the other widgets).
+// fetches it in fetch() (see the other widgets) and says when in schedule():
+// each widget has its seconds of the minute (offset_s + random spread_s;
+// second 1 redraws the minute): calendar and weather 2-15, departures
+// 20-45, route 46-59. Rare or large fetches take 2-15, fetches every minute
+// a free range, never without spread_s (fair use). After a failure the core
+// doubles the wait from retry_s up to the interval and pauses 30 min after
+// HTTP 429 (core/http.h); overlaps only wait (one fetch after the other).
 class NoteSource : public DataSource {
  public:
   explicit NoteSource(Config config) : config_(std::move(config)) {}

@@ -334,9 +334,10 @@ def source(widgets):
 
 def testing(widgets):
     """What the tests need of every widget, from its testing.h: readSetting()
-    if it has settings, Replay and largeResponse() if it has an API."""
+    if it has settings, Replay and largeResponse() if it has an API,
+    setUpSource() if it has a secret and no API."""
     own = [w for w in widgets if w.get("api") or "settings" in w]
-    out = [HEADER, "#pragma once\n\n#include <string>\n#include <vector>\n\n"]
+    out = [HEADER, "#pragma once\n\n#include <memory>\n#include <string>\n#include <vector>\n\n"]
     includes = ["widgets/registry.h"] + ["widgets/%s/testing.h" % w["id"] for w in own]
     out += ["#include \"%s\"\n" % name for name in sorted(includes)]
     out.append(
@@ -347,6 +348,8 @@ def testing(widgets):
         "  bool (*read_setting)(JsonObjectConst, const std::string&, JsonVariant, core::ConfigIssues&);\n"
         "  // nullptr without an API.\n"
         "  std::string (*large_response)(int64_t);\n"
+        "  // Only with a secret and no API: a source set up with an invented secret.\n"
+        "  std::unique_ptr<DataSource> (*set_up_source)();\n"
         "};\n\n"
         "inline const std::vector<Kit>& kits() {\n"
         "  static const std::vector<Kit> list = {\n")
@@ -354,11 +357,19 @@ def testing(widgets):
         i = w["id"]
         read = "widgets::%s::testing::readSetting" % i if "settings" in w else "nullptr"
         large = "widgets::%s::testing::largeResponse" % i if w.get("api") else "nullptr"
-        line = "      {\"%s\", %s, %s}," % (i, read, large)
-        # Like clang-format: on one line if it fits into 100 columns.
-        if len(line) > 100:
-            line = "      {\"%s\", %s,\n       %s}," % (i, read, large)
-        out.append(line + "\n")
+        set_up = ("widgets::%s::testing::setUpSource" % i
+                  if "secret" in w and not w.get("api") else "nullptr")
+        # Like clang-format: as many entries per line as fit into 100 columns.
+        lines = ["      {"]
+        parts = ['"%s"' % i, read, large, set_up]
+        for n, part in enumerate(parts):
+            part += "}," if n == len(parts) - 1 else ","
+            if n > 0 and len(lines[-1]) + 1 + len(part) > 100:
+                lines.append("       ")
+            elif n > 0:
+                lines[-1] += " "
+            lines[-1] += part
+        out.append("\n".join(lines) + "\n")
     api = [w["id"] for w in widgets if w.get("api")]
     out.append("  };\n  return list;\n}\n\n"
                "// Services that answer with body instead of the network.\n"
