@@ -35,6 +35,13 @@ bool isKnownSecret(const SecretList& list, std::string_view name) {
   return false;
 }
 
+bool allowsSpaces(const SecretList& list, std::string_view name) {
+  for (const SecretSpec& s : list) {
+    if (name == s.name) return s.spaces;
+  }
+  return false;
+}
+
 std::string secretStates(const SecretList& list, SecretStore& store) {
   std::string text;
   for (const SecretSpec& s : list) {
@@ -43,14 +50,15 @@ std::string secretStates(const SecretList& list, SecretStore& store) {
   return text;
 }
 
-bool checkSecret(std::string_view name, std::string_view value, std::string& reason) {
+bool checkSecret(std::string_view name, std::string_view value, std::string& reason, bool spaces) {
   if (value.empty() || value.size() > kMaxSecretBytes) {
     reason = "must be 1 to " + std::to_string(kMaxSecretBytes) + " characters";
     return false;
   }
   for (char c : value) {
-    if (c <= ' ' || c > '~') {
-      reason = "contains spaces or characters other than printable ASCII";
+    if (c < ' ' || c > '~' || (c == ' ' && !spaces)) {
+      reason = spaces ? "contains characters other than printable ASCII"
+                      : "contains spaces or characters other than printable ASCII";
       return false;
     }
   }

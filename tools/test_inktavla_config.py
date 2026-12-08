@@ -139,6 +139,11 @@ class SecretTest(unittest.TestCase):
                 self.assertEqual(expected, inktavla_config.read_secret("calendar_url"))
             self.assertNotIn(value, out.getvalue())
 
+    def test_a_wifi_password_may_contain_spaces(self):
+        with mock.patch.object(inktavla_config.getpass, "getpass", return_value=" two words "), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(" two words ", inktavla_config.read_secret("wifi_qr_pass"))
+
     def test_each_secret_has_its_command(self):
         for name in inktavla_config.SECRETS:
             link = SecretLink()

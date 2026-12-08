@@ -1,0 +1,71 @@
+{
+  "id": "wifi_qr",
+  "order": 50,
+  "name": {"de": "WLAN-QR-Code", "en": "Wi-Fi QR code"},
+  "min_step": "S",
+  "band": false,
+  "secret": {
+    "name": "wifi_qr_pass",
+    "label": "Wi-Fi password",
+    "config_keys": ["password", "pass", "psk", "wifi_password"],
+    "noun": "password",
+    "spaces": true,
+    "help": [
+      "Password of the network the QR code is for (input is hidden).",
+      "Not needed for an open network; the display shows it unless switched off."
+    ]
+  },
+  "settings": {
+    "icon": "wifi",
+    "provider": "WLAN",
+    "groups": [
+      {
+        "title": {"de": "Netzwerk", "en": "Network"},
+        "fields": [
+          {
+            "type": "text",
+            "key": "ssid",
+            "label": {"de": "Netzwerkname", "en": "Network name"},
+            "max": 32,
+            "hint": {
+              "de": "Genau wie am Router, Groß- und Kleinschreibung zählt. Am besten das Gast-WLAN: Wer vor dem Display steht, kommt mit dem Code hinein.",
+              "en": "Exactly as on the router, upper and lower case matter. Best use the guest network: whoever stands in front of the display can join with the code."
+            }
+          },
+          {
+            "type": "secret",
+            "label": {"de": "Neues Passwort", "en": "New password"},
+            "states": {
+              "set": {"de": "Passwort gesetzt", "en": "password set"},
+              "unset": {"de": "kein Passwort", "en": "no password"},
+              "removing": {"de": "wird beim Speichern gelöscht", "en": "deleted when saving"},
+              "replacing": {"de": "wird beim Speichern ersetzt", "en": "replaced when saving"}
+            },
+            "check": {
+              "pattern": "^[ -~]{0,64}$",
+              "message": {
+                "de": "Höchstens 64 Zeichen, ohne Umlaute und Sonderzeichen wie € oder §.",
+                "en": "At most 64 characters, without umlauts and characters such as € or §."
+              }
+            },
+            "remove": {"de": "Passwort löschen", "en": "Delete password"},
+            "hint": {
+              "de": "Ohne Passwort gilt das Netz als offen. Diese Seite zeigt es nie an; auf dem Display steht es, solange der Schalter unten an ist.",
+              "en": "Without a password the network counts as open. This page never shows it; the display does while the switch below is on."
+            }
+          }
+        ]
+      },
+      {
+        "title": {"de": "Anzeige", "en": "Display"},
+        "fields": [
+          {"type": "switch", "key": "show_ssid", "label": {"de": "Netzwerkname zeigen", "en": "Show network name"}, "default": true},
+          {"type": "switch", "key": "show_password", "label": {"de": "Passwort zeigen", "en": "Show password"}, "default": true}
+        ]
+      }
+    ],
+    "texts": {
+      "noName": {"de": "Netzwerkname fehlt", "en": "network name missing"}
+    }
+  }
+}

@@ -23,6 +23,8 @@ struct SecretSpec {
   // Keys of the section that would hold the secret; stripSecrets() removes
   // them. Unused entries are nullptr.
   const char* config_keys[4];
+  // The value may contain spaces (a Wi-Fi password).
+  bool spaces = false;
 };
 
 using SecretList = std::vector<SecretSpec>;
@@ -32,10 +34,14 @@ inline constexpr size_t kMaxSecretBytes = 1024;
 // True if the list has a secret with this name.
 bool isKnownSecret(const SecretList& list, std::string_view name);
 
-// Checks a value before it is saved: printable ASCII without spaces; names
-// ending in "_url" need an https:// (or webcal://) address, since services
-// on the internet are only requested over HTTPS. False with a reason.
-bool checkSecret(std::string_view name, std::string_view value, std::string& reason);
+// True if the secret of this name may contain spaces.
+bool allowsSpaces(const SecretList& list, std::string_view name);
+
+// Checks a value before it is saved: printable ASCII, spaces only where
+// allowed (SecretSpec::spaces); names ending in "_url" need an https:// (or webcal://) address,
+// since services on the internet are only requested over HTTPS. False with a reason.
+bool checkSecret(std::string_view name, std::string_view value, std::string& reason,
+                 bool spaces = false);
 
 // An address as it is requested: webcal:// becomes https://.
 std::string secretUrl(std::string_view value);

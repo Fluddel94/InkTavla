@@ -81,6 +81,7 @@ More: [the settings page](docs/settings-page.md),
 | [Weather](docs/widgets/weather.md) | Today as a curve with symbols, the next days | Open-Meteo |
 | [Calendar](docs/widgets/calendar.md) | Today, the next day with events and the rest of the week | Your calendar's private iCal address (Google, Outlook, Nextcloud, iCloud, …) |
 | [Route](docs/widgets/route.md) | Travel time by car with the traffic of now, the route with its jams and up to two alternatives | TomTom Routing API (your own free key) |
+| [Wi-Fi QR code](docs/widgets/wifi_qr.md) | A code that lets a phone join your guest network, with name and password | Entered by you; nothing is fetched |
 
 The screen shows three of them below the band, or two in wide columns.
 

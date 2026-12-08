@@ -207,7 +207,8 @@ CommandReply handleCommand(const CommandParser::Event& event, ConfigStore& store
         } else {
           reply.text = std::string(kPrefix) + "ERR cannot clear " + event.name + "\n";
         }
-      } else if (!checkSecret(event.name, event.payload, reason)) {
+      } else if (!checkSecret(event.name, event.payload, reason,
+                              allowsSpaces(secrets, event.name))) {
         reply.text =
             std::string(kPrefix) + "ERR " + event.name + " " + reason + ", nothing saved\n";
       } else if (!secret_store->write(event.name.c_str(), event.payload)) {

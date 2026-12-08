@@ -10,6 +10,7 @@
 #include "widgets/registry.h"
 #include "widgets/route/testing.h"
 #include "widgets/weather/testing.h"
+#include "widgets/wifi_qr/testing.h"
 
 namespace widgets::testing {
 
@@ -32,6 +33,8 @@ inline const std::vector<Kit>& kits() {
        widgets::calendar::testing::largeResponse, nullptr},
       {"route", widgets::route::testing::readSetting, widgets::route::testing::largeResponse,
        nullptr},
+      {"wifi_qr", widgets::wifi_qr::testing::readSetting, nullptr,
+       widgets::wifi_qr::testing::setUpSource},
   };
   return list;
 }

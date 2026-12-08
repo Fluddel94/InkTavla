@@ -40,7 +40,8 @@ widget.json (all keys except the optional ones are required):
     secret       optional: {"name": NVS key (at most 15 characters),
                  "label": for error messages, "config_keys": keys removed
                  from configuration files (at most 4), "noun" and "help":
-                 for tools/inktavla_config.py}
+                 for tools/inktavla_config.py, "spaces" (optional): the value
+                 may contain spaces and is not trimmed}
     settings     optional: the widget's page of the settings page (below)
 
 "settings" (texts are {"de": ..., "en": ...}; foot and help steps may hold
@@ -67,9 +68,9 @@ not stored unless "keep" is true; "hint" is optional everywhere):
     list         key, label, max_items, max_length, too_many: words
                  separated by commas, stored as a list
     secret       the widget's secret: label, states {set, unset, removing,
-                 replacing}, check {pattern, message}, test, remove,
+                 replacing}, check {pattern, message}, remove, test,
                  placeholder/help (optional); the title of its group names it
-                 in messages; the test is settings.js test()
+                 in messages; "test" labels a button for settings.js test()
     place        place with search: key (optional, else latitude/longitude
                  of the section itself), label (optional), name_key
                  (optional: text field the name of a hit goes into, else
@@ -111,8 +112,8 @@ FIELDS = {  # type: (required keys, optional keys)
     "switch": ({"key", "label", "default"}, {"hint"}),
     "choice": ({"key", "label", "default", "choices"}, {"style", "unit", "sep", "keep", "hint"}),
     "list": ({"key", "label", "max_items", "max_length", "too_many"}, {"hint"}),
-    "secret": ({"label", "states", "check", "test", "remove"},
-               {"placeholder", "help", "hint", "required"}),
+    "secret": ({"label", "states", "check", "remove"},
+               {"test", "placeholder", "help", "hint", "required"}),
     "place": ({"placeholder", "empty"}, {"key", "label", "name_key", "search", "sep", "required"}),
     "advanced": ({"fields"}, set()),
     "coords": (set(), {"place", "label"}),
@@ -167,8 +168,10 @@ def check(path, widget):
         check_settings(path, widget)
     secret = widget.get("secret")
     if secret is not None:
-        if not isinstance(secret, dict) or set(secret) != SECRET_KEYS:
-            fail(path, "secret needs exactly " + ", ".join(sorted(SECRET_KEYS)))
+        if not isinstance(secret, dict) or set(secret) - {"spaces"} != SECRET_KEYS:
+            fail(path, "secret needs " + ", ".join(sorted(SECRET_KEYS)) + " and may have spaces")
+        if not isinstance(secret.get("spaces", False), bool):
+            fail(path, "secret spaces must be true or false")
         if not text(secret["name"]) or not re.fullmatch(r"[a-z][a-z0-9_]{0,14}", secret["name"]):
             fail(path, "secret name: lower case, at most 15 characters")
         keys = secret["config_keys"]
@@ -281,7 +284,8 @@ def header(widgets):
         secret = w.get("secret")
         if secret:
             keys = ", ".join('"%s"' % k for k in secret["config_keys"])
-            spec = '"%s", "%s", "%s", {%s}};' % (w["id"], secret["name"], secret["label"], keys)
+            spec = '"%s", "%s", "%s", {%s}%s};' % (w["id"], secret["name"], secret["label"], keys,
+                                                   ", true" if secret.get("spaces") else "")
             line = "inline constexpr core::SecretSpec kSecret = {"
             # Like clang-format: on one line if it fits into 100 columns.
             out.append("\n" + line + (spec if len(line + spec) <= 100 else "\n    " + spec) + "\n")
@@ -414,6 +418,8 @@ def web(widgets, project_dir):
         page.update(walk(s))
         if "secret" in w:
             page["secret"] = w["secret"]["name"]
+            if w["secret"].get("spaces"):
+                page["spaces"] = True
         pages[i] = page
     dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
     out = [HEADER, "const WIDGET_PAGES = %s;\n" % dump(pages),

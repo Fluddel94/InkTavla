@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- New widget **Wi-Fi QR code** (ID `wifi_qr`): a QR code that lets a phone
+  join a network, e.g. the guest network, with its name and password as
+  text (each can be switched off). Name and password are entered on the
+  settings page; the password stays in the device's protected storage, may
+  contain spaces and can also be set with
+  `tools/inktavla_config.py wifi-qr-pass`. See `docs/widgets/wifi_qr.md`.
 - New widget **Route** (ID `route`, data from TomTom): the travel time
   by car from a start to a goal with the traffic of now, TomTom's suggested
   route with its name, jam and arrival on a small map, and up to two

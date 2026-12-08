@@ -408,8 +408,8 @@ const FIELD_ELS = {
   secret: (w, f) => {
     const id = fieldId(w, "secret");
     const input = el("input", { id, type: "password", autocomplete: "off", spellcheck: "false", placeholder: f.placeholder,
-      oninput: () => { const v = input.value.trim(); w.secretChange = v ? v : undefined; secretChanged(w); } });
-    const test = el("button", { id: id + "-test", type: "button", "data-t": f.test, onclick: () => testSecret(w, test) });
+      oninput: () => { const v = w.page.spaces ? input.value : input.value.trim(); w.secretChange = v ? v : undefined; secretChanged(w); } });
+    const test = f.test && el("button", { id: id + "-test", type: "button", "data-t": f.test, onclick: () => testSecret(w, test) });
     const remove = el("button", { class: "danger", id: id + "-remove", type: "button", "data-t": f.remove,
       onclick: () => { w.secretChange = null; input.value = ""; secretChanged(w); } });
     return [el("div", { class: "labelrow" }, el("label", { for: id, "data-t": f.label }), el("span", { class: "pill", id: id + "-state" })),
@@ -521,7 +521,7 @@ function secretState(w) {
   pill.textContent = t(w.secret.states[state]);
   pill.className = "pill" + (state === "set" ? "" : " off");
   $(id + "-remove").hidden = !saved || w.secretChange === null;
-  $(id + "-test").hidden = !w.hasSecret();
+  if (w.secret.test) $(id + "-test").hidden = !w.hasSecret();
   // Without the secret the guide is open.
   const help = $(id + "-help");
   if (help && !w.hasSecret() && !help.dataset.seen) { help.open = true; help.dataset.seen = "1"; }

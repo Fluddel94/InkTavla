@@ -5,6 +5,7 @@
 #include "widgets/mvg/widget.h"
 #include "widgets/route/widget.h"
 #include "widgets/weather/widget.h"
+#include "widgets/wifi_qr/widget.h"
 
 #if defined(ARDUINO)
 #include "widgets/calendar/api.h"
@@ -45,6 +46,12 @@ const std::vector<WidgetType>& widgetTypes() {
          return route::createSource(section, services.route, issues);
        },
        route::createView, &route::kSecret, route::name},
+      {"wifi_qr", ui::SizeStep::kS, false, false,
+       [](JsonObjectConst root, const Services&, core::ConfigIssues& issues) {
+         const JsonObjectConst section = core::widgetSection(root, "wifi_qr");
+         return wifi_qr::createSource(section, issues);
+       },
+       wifi_qr::createView, &wifi_qr::kSecret, wifi_qr::name},
   };
   return types;
 }

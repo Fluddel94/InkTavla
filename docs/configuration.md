@@ -12,7 +12,8 @@ address of your calendar. They are entered at runtime (Wi-Fi via Improv over
 USB or on the settings page, the calendar address and the TomTom key on
 the settings page or with `tools/inktavla_config.py calendar-url` /
 `tomtom-key`, see [the calendar](widgets/calendar.md#the-calendar-address)
-and [route](widgets/route.md#setting-it-up)) and kept only in
+and [route](widgets/route.md#setting-it-up); the password of the
+[Wi-Fi QR code](widgets/wifi_qr.md#setting-it-up) likewise) and kept only in
 the device's protected storage; they cannot be read back. A calendar
 address in this file (`url`, `ical`, `ical_url` or `address` under
 `widgets.calendar`) is reported and removed when the file is saved, so a
@@ -116,6 +117,7 @@ Each widget reads its own section under `widgets`, named by its ID.
 | `widgets.weather` | Weather | [weather.md](widgets/weather.md#settings) |
 | `widgets.calendar` | Calendar | [calendar.md](widgets/calendar.md#settings) |
 | `widgets.route` | Route | [route.md](widgets/route.md#settings) |
+| `widgets.wifi_qr` | Wi-Fi QR code | [wifi_qr.md](widgets/wifi_qr.md#settings) |
 
 Every widget with something for the band has a setting `band` (`true` by default) that takes its part
 out of the sentence of the band ([the band](screen.md#the-band)).

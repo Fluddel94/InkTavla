@@ -48,6 +48,9 @@ Set `"api": true` and add:
 - `"settings_routes": true` with `setup.*` if the settings page needs help
   from the device (e.g. a place search).
 
+A `secret` has no test button unless its field has `test`; with
+`"spaces": true` its value may contain spaces.
+
 Check the terms of the service before using it, keep keys and private
 addresses in a `secret`, never in the configuration, and store only invented
 or shortened answers as test data.

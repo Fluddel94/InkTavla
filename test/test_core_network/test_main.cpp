@@ -562,6 +562,12 @@ void test_secret_values_are_checked() {
   TEST_ASSERT_FALSE(core::checkSecret("calendar_url", "", reason));
   TEST_ASSERT_FALSE(core::checkSecret("calendar_url", "https://\xC3\xA4", reason));
   TEST_ASSERT_FALSE(core::isKnownSecret(widgets::widgetSecrets(), "other"));
+  // Only the Wi-Fi password of the QR code may contain spaces.
+  TEST_ASSERT_TRUE(core::allowsSpaces(widgets::widgetSecrets(), "wifi_qr_pass"));
+  TEST_ASSERT_FALSE(core::allowsSpaces(widgets::widgetSecrets(), "tomtom_key"));
+  TEST_ASSERT_TRUE(core::checkSecret("wifi_qr_pass", "two words", reason, true));
+  TEST_ASSERT_FALSE(core::checkSecret("wifi_qr_pass", "two\twords", reason, true));
+  TEST_ASSERT_FALSE(core::checkSecret("tomtom_key", "two words", reason));
   TEST_ASSERT_EQUAL_STRING("https://example.invalid/a.ics",
                            core::secretUrl("webcal://example.invalid/a.ics").c_str());
   TEST_ASSERT_EQUAL_STRING(kAddress, core::secretUrl(kAddress).c_str());

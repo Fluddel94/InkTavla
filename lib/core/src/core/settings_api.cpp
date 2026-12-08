@@ -69,7 +69,8 @@ SettingsSaveResult saveSettings(const std::string& body, ConfigStore& store,
     } else {
       change.value = p.value().as<std::string>();
       std::string reason;
-      if (!p.value().is<const char*>() || !checkSecret(name, change.value, reason)) {
+      if (!p.value().is<const char*>() ||
+          !checkSecret(name, change.value, reason, allowsSpaces(secrets, name))) {
         secret_issues.push_back({path, reason.empty() ? "must be text" : reason});
         continue;
       }

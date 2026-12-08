@@ -48,9 +48,10 @@ TIMEOUT_S = 10.0
 
 # The secrets of the widgets, from their widget.json (as in
 # widgets::widgetSecrets() of the firmware): name on the device -> what is
-# asked for and the help shown before. The command is the name with "-".
+# asked for, the help shown before and whether spaces are allowed. The command is the name with "-".
 # Also used by mock_device.py.
-SECRETS = {w["secret"]["name"]: (w["secret"]["noun"], tuple(w["secret"]["help"]))
+SECRETS = {w["secret"]["name"]: (w["secret"]["noun"], tuple(w["secret"]["help"]),
+                                 w["secret"].get("spaces", False))
            for w in load_widgets(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
            if "secret" in w}
 if not SECRETS:
@@ -196,15 +197,18 @@ def wait_ok(link):
 
 def read_secret(name):
     """Asks for a secret without showing it; None if invalid."""
-    noun, help_lines = SECRETS[name]
+    noun, help_lines, spaces = SECRETS[name]
     for line in help_lines:
         print(line)
-    value = getpass.getpass(noun.capitalize() + ": ").strip()
+    value = getpass.getpass(noun.capitalize() + ": ")
+    if not spaces:
+        value = value.strip()
     if name.endswith("_url") and not value.lower().startswith(("https://", "webcal://")):
         print(f"The {noun} must start with https:// or webcal://")
         return None
-    if not value or any(c <= " " or c > "~" for c in value) or len(value) > MAX_SECRET_BYTES:
-        print(f"The {noun} must be printable ASCII without spaces, "
+    lowest = " " if spaces else "!"
+    if not value or any(c < lowest or c > "~" for c in value) or len(value) > MAX_SECRET_BYTES:
+        print(f"The {noun} must be printable ASCII{'' if spaces else ' without spaces'}, "
               f"at most {MAX_SECRET_BYTES} characters")
         return None
     return value
