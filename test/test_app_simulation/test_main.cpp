@@ -60,11 +60,12 @@ class FixtureSource : public widgets::mvg::Source {
   }
   bool fetchStationName(const std::string& station, std::string& name) override {
     name_requests++;
-    if (fail || station != "de:09162:10") return false;
+    if (fail || name_fail || station != "de:09162:10") return false;
     name = "München-Pasing";
     return true;
   }
   bool fail = false;
+  bool name_fail = false;  // only the name request fails
   int requests = 0;
   int name_requests = 0;
   std::string last_types;
@@ -119,7 +120,7 @@ class CalendarFixtureSource : public widgets::calendar::Source {
   int requests = 0;
 };
 
-// Drive time with an invented answer (R4): one route over the "A99" with a
+// Route widget with an invented answer (R4): one route over the "A99" with a
 // jam of 9 minutes on it (TomTom terms 11.4: no real answer is stored).
 class RouteFixtureSource : public widgets::route::Source {
  public:
@@ -444,6 +445,22 @@ void test_station_name_from_the_api() {
   checkPanel(rig.display, "sim_station_name");
 }
 
+void test_station_name_after_a_failure() {
+  // A failed name request is repeated after 1, 2, 4 ... minutes (G12), not
+  // with every update and not only an hour later.
+  Rig rig(R"({"widgets": {"mvg": {"station": "de:09162:10"}}})", "name_retry");
+  rig.source.name_fail = true;
+  rig.app.controller().setNetworkConnected(true);
+  rig.runUntil(250000);
+  const int failed = rig.source.name_requests;
+  TEST_ASSERT_EQUAL_INT(3, failed);  // at the start, about 1 and 3 minutes later
+  rig.source.name_fail = false;
+  rig.runUntil(500000);
+  TEST_ASSERT_EQUAL_INT(failed + 1, rig.source.name_requests);  // then it works
+  rig.runUntil(900000);
+  TEST_ASSERT_EQUAL_INT(failed + 1, rig.source.name_requests);  // and is not asked again
+}
+
 void test_missing_settings_and_unknown_widget() {
   Rig rig(R"({"layout": {"slots": ["mvg", "clock", "calendar"]}, "language": "en"})", "setup",
           false);  // no iCal address in NVS
@@ -524,7 +541,7 @@ void test_settings_page_gets_the_layouts() {
   TEST_ASSERT_TRUE(doc["widgets"][1]["band_alone"].as<bool>());  // the weather
   TEST_ASSERT_EQUAL_STRING("S", doc["widgets"][2]["min"]);
   TEST_ASSERT_TRUE(doc["widgets"][2]["band"].as<bool>());
-  TEST_ASSERT_EQUAL_STRING("route", doc["widgets"][3]["id"]);  // drive time, 2026-12-04
+  TEST_ASSERT_EQUAL_STRING("route", doc["widgets"][3]["id"]);  // route widget, 2026-12-04
   TEST_ASSERT_EQUAL_STRING("M", doc["widgets"][3]["min"]);
   TEST_ASSERT_TRUE(doc["widgets"][3]["band"].as<bool>());  // traffic in the band, R4
   TEST_ASSERT_EQUAL_size_t(2, doc["layouts"].size());
@@ -775,7 +792,7 @@ void test_band_switch_of_the_weather() {
   TEST_ASSERT_EQUAL_INT(1, fetched.weather.requests);
 }
 
-// R4: a jam of the drive time in the band, only in its time window and with
+// R4: a jam of the route widget in the band, only in its time window and with
 // the band switch on.
 std::string routeConfig(const char* route_extra) {
   return std::string(R"({"language": "de", "layout": {"slots": ["route", "calendar", "weather"]},
@@ -881,6 +898,7 @@ int main() {
   RUN_TEST(test_no_connection_from_the_start);
   RUN_TEST(test_start_screen);
   RUN_TEST(test_station_name_from_the_api);
+  RUN_TEST(test_station_name_after_a_failure);
   RUN_TEST(test_missing_settings_and_unknown_widget);
   RUN_TEST(test_widget_in_a_column_it_does_not_fit);
   RUN_TEST(test_layout_follows_the_widgets);

@@ -420,7 +420,7 @@ def station(size):
 
 
 def car(size):
-    """Car from the side (the title of the drive time column, 2026-12-04)."""
+    """Car from the side (the title of the route column, 2026-12-04)."""
     def painter(d, n):
         d.rounded_rectangle((n * 0.02, n * 0.42, n * 0.98, n * 0.76), radius=n * 0.1, fill=255)
         d.polygon([(n * 0.2, n * 0.44), (n * 0.32, n * 0.18), (n * 0.68, n * 0.18),

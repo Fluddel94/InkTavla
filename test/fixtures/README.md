@@ -88,6 +88,6 @@ their metadata before committing:
 
 Recorded answers of the TomTom Routing API stay local: TomTom's terms (11.4)
 do not allow storing or passing on results, so the folder is in
-`.gitignore`. The English README picture with drive time and weather
+`.gitignore`. The English README picture with route and weather
 (`ui/sim_route_weather_en.png`, framed by `tools/frame_screen.py`) was drawn
 once, locally, from such an answer; no test draws or checks it.

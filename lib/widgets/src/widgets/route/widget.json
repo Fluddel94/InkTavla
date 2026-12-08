@@ -1,7 +1,7 @@
 {
   "id": "route",
   "order": 40,
-  "name": {"de": "Fahrzeit", "en": "Drive time"},
+  "name": {"de": "Route", "en": "Route"},
   "min_step": "M",
   "band": true,
   "api": true,
@@ -233,7 +233,7 @@
       },
       "routeRequests": {
         "de": "Abfrage alle {n} min im Fenster, ≈ {count} Abfragen pro Monat (frei: 20.000). Außerhalb zeigt die Spalte die Fahrzeit ohne Verkehr.",
-        "en": "Updated every {n} min in the window, ≈ {count} requests a month (free: 20,000). Outside, the column shows the drive time without traffic."
+        "en": "Updated every {n} min in the window, ≈ {count} requests a month (free: 20,000). Outside, the column shows the travel time without traffic."
       },
       "routeRequestsAlways": {
         "de": "Abfrage alle 3 min, ≈ {count} Abfragen pro Monat (frei: 20.000).",

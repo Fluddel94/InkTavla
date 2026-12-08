@@ -65,7 +65,7 @@ class MvgSource : public DataSource {
   // Once a minute at a second between 20 and 45, chosen at random per
   // start (principle 13: not all devices ask the MVG in the same second;
   // ends before the redraw at second 1 even with the 10-s timeout of
-  // core/http.h); retries every 10 s. The data is drawn with the redraw at
+  // core/http.h); retries after 10 s, doubling up to a minute. The data is drawn with the redraw at
   // second 1, not at once (no second panel refresh within a minute).
   core::Schedule schedule() const override { return {60, kFetchSecond, 10, kFetchSpread}; }
   bool drawsAtOnce() const override { return false; }
@@ -86,7 +86,9 @@ class MvgSource : public DataSource {
   Config config_;
   Source& api_;
   std::vector<Section> sections_;
-  std::string station_name_;  // from the API if the configuration has no name
+  std::string station_name_;     // from the API if the configuration has no name
+  int64_t next_name_try_s_ = 0;  // after a failed name request: not before
+  int64_t name_retry_s_ = 60;    // doubles up to an hour
 };
 
 // For the list of widgets (generated_widgets.cpp, from widget.json): reads

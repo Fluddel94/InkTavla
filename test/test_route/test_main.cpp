@@ -1,4 +1,4 @@
-// Tests of the drive time widget (widgets/route, R1/R2, 2026-12-04; setup
+// Tests of the route widget (widgets/route, R1/R2, 2026-12-04; setup
 // help of the settings page R3, 2026-12-05):
 // configuration, URL, building the trip from a TomTom answer (order, jams,
 // names, duplicates, stable names), errors and the column view with
@@ -248,11 +248,11 @@ void drawColumns(route::RouteSource& source, int64_t now, ui::Language language,
   context.note_alert = alert;
   {
     ui::BitmapCanvas canvas(bitmap, 0, 0, m, 260);
-    route::DriveTimeColumnView(source, ui::SizeStep::kM).draw(canvas, context);
+    route::RouteColumnView(source, ui::SizeStep::kM).draw(canvas, context);
   }
   {
     ui::BitmapCanvas canvas(bitmap, m + 26, 0, l, 260);
-    route::DriveTimeColumnView(source, ui::SizeStep::kL).draw(canvas, context);
+    route::RouteColumnView(source, ui::SizeStep::kL).draw(canvas, context);
   }
   check(bitmap, name);
 }
@@ -581,14 +581,14 @@ void test_view_title() {
   FakeApi api;
   route::Config c = placesSet();
   route::RouteSource source(c, api);
-  route::DriveTimeColumnView view(source, ui::SizeStep::kM);
+  route::RouteColumnView view(source, ui::SizeStep::kM);
   TEST_ASSERT_EQUAL_STRING("Arbeit", view.title(ui::Language::kGerman).c_str());
   TEST_ASSERT_EQUAL_STRING("Work", view.title(ui::Language::kEnglish).c_str());
   c.title = "Büro Nord";
   route::RouteSource own(c, api);
   TEST_ASSERT_EQUAL_STRING(
       "Büro Nord",
-      route::DriveTimeColumnView(own, ui::SizeStep::kM).title(ui::Language::kEnglish).c_str());
+      route::RouteColumnView(own, ui::SizeStep::kM).title(ui::Language::kEnglish).c_str());
 }
 
 // "North up": the map is not turned (the default routes lead north-east),

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- New widget **Fahrzeit** (drive time, ID `route`, data from TomTom): the travel time
+- New widget **Route** (ID `route`, data from TomTom): the travel time
   by car from a start to a goal with the traffic of now, TomTom's suggested
   route with its name, jam and arrival on a small map, and up to two
   alternatives. Needs an own free TomTom key (never in the configuration
@@ -41,6 +41,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   four sources two by two.
 - On the overview of the settings page the group of widgets is called
   **Aktive Widgets** / **Active widgets**.
+- A data source that keeps failing is asked less and less often: the retry
+  time doubles with every failed attempt (departures 10, 20, 40 seconds,
+  then every minute; calendar and weather from one minute up to their
+  regular interval), and a service that answers "too many requests" (HTTP
+  429) is not asked for 30 minutes. KEY1 retries at once.
+- Calendar and weather are updated at a second between 2 and 15 (random
+  per start) instead of second 0, so a large calendar no longer holds the
+  clock back, and departures that arrive late are shown at once. A request
+  for departures or weather stops after 20 seconds in all (before: 30
+  seconds for the answer alone).
+- The system log shows hourly the longest time of each part of an update
+  (name lookup, connection, reading, rest) and of the refreshes of the
+  panel.
 
 ### Removed
 
@@ -50,6 +63,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An answer that is cut off (the connection ends before the announced
+  length) counts as a failed update instead of a success.
+- If the name of the station cannot be fetched, it is asked again after 1,
+  2, 4 … minutes (at most every hour) instead of with every update of the
+  departures.
 - The band no longer says "Guten Morgen" right after midnight: from 00:00
   to 03:59 it greets with "Ruhige Nacht." ("Have a good night."), without
   the weekday; "Guten Morgen" starts at 04:00.

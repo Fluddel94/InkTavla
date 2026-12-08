@@ -9,7 +9,7 @@ embedding) and answers the routes of lib/core/src/core/settings_server.cpp
 with made-up data (Marienplatz, Munich, "Heimnetz"). The widgets come from
 their widget.json files; a widget's mock.json may hold an example section of
 the configuration ("config"), answers to GET requests of the settings page
-("answers", path below /api/ -> answer) and its own data (the drive time:
+("answers", path below /api/ -> answer) and its own data (the route widget:
 "routes"). Nothing is written anywhere; a saved configuration only lives
 until the server stops.
 
@@ -28,7 +28,7 @@ in: one containing "reject", "html", "offline" or "slow" gives that error,
 any other one works (12 events); without an address the saved one is
 tested (3 events).
 
-TomTom drive time (POST /api/route/places, /api/route/keytest,
+TomTom route widget (POST /api/route/places, /api/route/keytest,
 /api/route/test) answers with invented routes and places, never TomTom's.
 A key typed in containing "reject", "norouting", "nosearch", "quota" or
 "offline" gives that error, any other one works; without a typed key the
@@ -308,7 +308,7 @@ def mock_shape(corners, step=600):
 
 
 def route_answer(what, body):
-    """Answers of the drive time routes (made up, see the top)."""
+    """Answers of the route widget (made up, see the top)."""
     key = body.get("key") or ""
     if not key and not state["secrets"]["tomtom_key"]:
         return {"ok": False, "error": "no_key"}

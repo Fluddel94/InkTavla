@@ -1,6 +1,6 @@
 #pragma once
 
-// View of the drive time widget in a column (R2, 2026-12-04, design
+// View of the route widget in a column (R2, 2026-12-04, design
 // "route_vorschau_stau" chosen by Tobias): steps M and L.
 //
 //   [car] FAHRZEIT                    © TomTom
@@ -60,9 +60,9 @@ std::vector<MapPoint> smoothLine(const std::vector<MapPoint>& line, int passes =
 // interpolated; empty if the line does not reach it.
 std::vector<ui::PointF> linePart(const std::vector<MapPoint>& line, float from_m, float to_m);
 
-class DriveTimeColumnView : public View {
+class RouteColumnView : public View {
  public:
-  DriveTimeColumnView(const RouteSource& source, ui::SizeStep step);
+  RouteColumnView(const RouteSource& source, ui::SizeStep step);
 
   std::vector<const DataSource*> sources() const override { return {&source_}; }
   std::string title(ui::Language language) const override;

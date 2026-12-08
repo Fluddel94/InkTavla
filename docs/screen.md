@@ -9,10 +9,14 @@ columns of the widgets are described on their own pages:
 
 ## Updates and old data
 
-- The clock is redrawn every minute. Departures are fetched once a minute,
-  the weather every 30 minutes and the calendar every 15 minutes (or as
-  set); new departures appear with the next minute, new weather or calendar
-  data at once.
+- The clock is redrawn every minute. Departures are fetched once a minute
+  (at a second between 20 and 45), the weather every 30 minutes and the
+  calendar every 15 minutes or as set (both at a second between 2 and 15),
+  the route in its time window (seconds 46–59); new departures and routes
+  appear with the next minute (at once if they arrive late), new weather or
+  calendar data at once. A widget whose update fails is tried again after a
+  short time that doubles with every attempt, up to its regular interval;
+  after "too many requests" (HTTP 429) it waits 30 minutes.
 - Only the changed areas of the panel are refreshed. Every
   `display.full_refresh_minutes` (6 hours by default) the whole panel is
   refreshed against ghosting (the panel flickers briefly).
@@ -88,7 +92,7 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
 2. a cancelled departure among the next two departures of each direction
    (or station), within the next hour, at most one (the earliest): "Die S2
    um 07:54 nach Dachau fällt aus.";
-   - a jam on the route of the drive time (if it is on the screen, only in
+   - a jam on the route of the Route widget (if it is on the screen, only in
      its time window): from a delay of 5 minutes on TomTom's route (all its
      jams together) "9 Minuten Stau auf der A99." with the road of the
      largest jam, on several roads "9 Minuten Stau, vor allem auf der

@@ -21,9 +21,9 @@ Firefox 151 or later, on a computer)
 profiles; also in [`case/`](case/))
 
 <p align="center">
-  <img alt="The screen of InkTavla in German: departures, calendar and weather below the band with date, time and a sentence" src="docs/images/screen-de.png" width="50%"><img alt="The same morning in English with another layout: drive time and weather below the band" src="docs/images/screen-en.png" width="50%">
+  <img alt="The screen of InkTavla in German: departures, calendar and weather below the band with date, time and a sentence" src="docs/images/screen-de.png" width="50%"><img alt="The same morning in English with another layout: route and weather below the band" src="docs/images/screen-en.png" width="50%">
 </p>
-<p align="center"><sub>The same morning in German and in English (setting <code>language</code>), with two of the layouts: three columns, or two wider ones with the drive time.</sub></p>
+<p align="center"><sub>The same morning in German and in English (setting <code>language</code>), with two of the layouts: three columns, or two wider ones with the route.</sub></p>
 
 ## What you need
 
@@ -80,7 +80,7 @@ More: [the settings page](docs/settings-page.md),
 | [Departures](docs/widgets/departures.md) | Departures of one or two stations, in one list or in two directions, with delays, cancellations and disruptions | MVG (made for Munich; much of Bavaria works too) |
 | [Weather](docs/widgets/weather.md) | Today as a curve with symbols, the next days | Open-Meteo |
 | [Calendar](docs/widgets/calendar.md) | Today, the next day with events and the rest of the week | Your calendar's private iCal address (Google, Outlook, Nextcloud, iCloud, …) |
-| [Fahrzeit](docs/widgets/route.md) | Drive time by car with the traffic of now, the route with its jams and up to two alternatives | TomTom Routing API (your own free key) |
+| [Route](docs/widgets/route.md) | Travel time by car with the traffic of now, the route with its jams and up to two alternatives | TomTom Routing API (your own free key) |
 
 The screen shows three of them below the band, or two in wide columns.
 

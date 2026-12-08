@@ -127,6 +127,24 @@ void noteFetchProblem(const char* format, ...) __attribute__((format(printf, 1, 
 // The noted problem (empty if none); clears it.
 std::string takeFetchProblem();
 
+// Durations of the phases of the requests of a fetch, for the hourly line
+// "max dns ..." (AP1). The HTTP functions add them up per task: name
+// lookup (DNS), connection with TLS up to the status of the answer
+// (connect), and the body. take...() returns and clears them.
+struct FetchTimes {
+  uint32_t dns_ms = 0;
+  uint32_t connect_ms = 0;
+  uint32_t read_ms = 0;
+};
+void noteFetchTimes(uint32_t dns_ms, uint32_t connect_ms, uint32_t read_ms);
+FetchTimes takeFetchTimes();
+
+// A service asked to wait (HTTP 429, too many requests): the display
+// controller pauses the source for this many seconds instead of retrying.
+// Per task; take...() returns and clears it (0: none).
+void noteFetchPause(uint32_t seconds);
+uint32_t takeFetchPause();
+
 // "INFO", "WARN", "ERROR".
 const char* logLevelName(LogLevel level);
 

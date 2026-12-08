@@ -40,11 +40,16 @@ class FakeContent : public core::Content {
   explicit FakeContent(bool fetches = true, bool set_up = true)
       : fetches_(fetches), set_up_(set_up) {}
   bool fetches() const override { return fetches_; }
-  core::Schedule schedule() const override { return {60, 1, 10}; }
+  core::Schedule schedule() const override { return sched; }
   bool isSetUp() const override { return set_up_; }
+  bool drawsAtOnce() const override { return at_once; }
   bool fetch(int64_t wall_s) override {
     calls.push_back(wall_s);
     if (!succeed && !problem.empty()) core::noteFetchProblem("%s", problem.c_str());
+    if (times.dns_ms + times.connect_ms + times.read_ms > 0) {
+      core::noteFetchTimes(times.dns_ms, times.connect_ms, times.read_ms);
+    }
+    if (pause_s > 0) core::noteFetchPause(pause_s);
     return succeed;
   }
   const char* logName() const override { return "test"; }
@@ -52,6 +57,10 @@ class FakeContent : public core::Content {
   bool succeed = true;
   std::string problem;
   std::vector<int64_t> calls;
+  core::Schedule sched{60, 1, 10};
+  bool at_once = true;
+  core::FetchTimes times;  // noted as if the HTTP functions had (AP1)
+  uint32_t pause_s = 0;    // noted as after HTTP 429
 
  private:
   bool fetches_;
@@ -116,6 +125,16 @@ std::vector<std::string> logged(uint32_t seq, core::LogLevel level = core::LogLe
   while (core::systemLog().next(seq, e)) {
     seq = e.seq;
     if (std::string(e.area) == "test" && e.level == level) result.push_back(e.text);
+  }
+  return result;
+}
+
+std::vector<std::string> loggedIn(uint32_t seq, const char* area) {
+  std::vector<std::string> result;
+  core::LogEntry e;
+  while (core::systemLog().next(seq, e)) {
+    seq = e.seq;
+    if (std::string(e.area) == area) result.push_back(e.text);
   }
   return result;
 }
@@ -262,7 +281,8 @@ void test_controller_bridges_failures_then_shows_age() {
   c.step();  // success at 20:00:00
   a.succeed = false;
 
-  // Failures every 10 s; the data counts as fresh for 60 s.
+  // Failures after 10, 20, 40 s (up to the next regular slot); the data
+  // counts as fresh for 60 s.
   while (clock.ms < 200000) {
     const int64_t wait = c.step();
     if (c.state().contents[0].state != DataState::kFresh) break;
@@ -270,10 +290,10 @@ void test_controller_bridges_failures_then_shows_age() {
   }
   TEST_ASSERT_TRUE(c.state().contents[0].state == DataState::kStale);
   TEST_ASSERT_EQUAL_INT64(kWall, c.state().contents[0].last_success_wall_s);
-  // First failure at 20:00:01 (second 1), retries every 10 s, stale from
-  // the retry 60 s after the first failure.
+  // First failure at 20:00:01 (second 1), retries after 10 and 20 s, then
+  // the regular slot; stale from the attempt 60 s after the first failure.
   TEST_ASSERT_EQUAL_INT64(61000, clock.ms);
-  TEST_ASSERT_EQUAL_size_t(8, a.calls.size());
+  TEST_ASSERT_EQUAL_size_t(5, a.calls.size());
   // The change to stale was shown as a partial refresh.
   TEST_ASSERT_TRUE(display.updates().back().mode == hal::Refresh::kPartial);
 
@@ -490,7 +510,8 @@ void test_controller_logs_failures_once_and_the_recovery() {
   c.step();
   a.succeed = false;
   a.problem = "HTTP 503";
-  // Retries every 10 s for 10 minutes: one warning only.
+  // Retries for 10 minutes (10, 20, 40 s, then every minute): one warning
+  // only.
   while (clock.ms < 600000) clock.advance(std::max<int64_t>(c.step(), 1));
   std::vector<std::string> w = logged(seq, core::LogLevel::kWarning);
   TEST_ASSERT_EQUAL_size_t(1, w.size());
@@ -503,11 +524,11 @@ void test_controller_logs_failures_once_and_the_recovery() {
   while (clock.ms < 2000000) clock.advance(std::max<int64_t>(c.step(), 1));
   const std::vector<std::string> e = logged(seq, core::LogLevel::kError);
   TEST_ASSERT_EQUAL_size_t(1, e.size());
-  TEST_ASSERT_EQUAL_STRING("failing for 30 min (181 attempts): timed out after 0 bytes",
+  TEST_ASSERT_EQUAL_STRING("failing for 30 min (33 attempts): timed out after 0 bytes",
                            e[0].c_str());
   const core::SourceReport r = c.sourceReports()[0];
   TEST_ASSERT_EQUAL_STRING("test", r.name.c_str());
-  TEST_ASSERT_TRUE(r.failures_in_row > 180);
+  TEST_ASSERT_TRUE(r.failures_in_row > 30);
   TEST_ASSERT_EQUAL_STRING("timed out after 0 bytes", r.problem.c_str());
   TEST_ASSERT_TRUE(r.state == DataState::kStale);
   TEST_ASSERT_EQUAL_STRING("timed out after 0 bytes",
@@ -521,8 +542,8 @@ void test_controller_logs_failures_once_and_the_recovery() {
   const std::vector<std::string> i = logged(seq);
   TEST_ASSERT_FALSE(i.empty());
   char expected[96];
-  std::snprintf(expected, sizeof(expected),
-                "works again after %u failed attempts (0:33:", failures);
+  std::snprintf(expected, sizeof(expected), "works again after %u failed attempts (0:3",
+                failures);  // 33-34 min
   TEST_ASSERT_EQUAL_STRING_LEN(expected, i.back().c_str(), std::strlen(expected));
   TEST_ASSERT_EQUAL(0, c.sourceReports()[0].failures_in_row);
   // The published copy for the settings page is the same (copied again
@@ -674,7 +695,7 @@ void test_controller_logs_a_slow_fetch() {
   TEST_ASSERT_EQUAL_STRING("slow fetch: 5.2 s", info[0].c_str());
 }
 
-// A source with its own threshold (the drive time: 15 s) is logged only
+// A source with its own threshold (the route widget: 15 s) is logged only
 // above it.
 void test_controller_slow_fetch_threshold_per_source() {
   FakeClock clock;
@@ -758,8 +779,8 @@ void test_controller_counts_drops_and_failures_after_the_first_connection() {
   const std::vector<std::string> w = logged(seq, core::LogLevel::kWarning);
   TEST_ASSERT_EQUAL_size_t(1, w.size());
   TEST_ASSERT_EQUAL_STRING("fetch failed: no network (0.0 s)", w[0].c_str());
-  TEST_ASSERT_FALSE(c.state().network_connected);         // after the grace period
-  TEST_ASSERT_TRUE(c.sourceReports()[0].failures >= 10);  // attempts
+  TEST_ASSERT_FALSE(c.state().network_connected);        // after the grace period
+  TEST_ASSERT_TRUE(c.sourceReports()[0].failures >= 4);  // attempts (10, 20, 40, 60 s ...)
   TEST_ASSERT_EQUAL_UINT32(1, core::faultCounts().sinceStart(core::kWifiFaults));
   TEST_ASSERT_EQUAL_UINT32(1, core::faultCounts().sinceStart("test"));
 
@@ -778,6 +799,79 @@ void test_controller_counts_drops_and_failures_after_the_first_connection() {
   TEST_ASSERT_EQUAL_UINT32(1, report.wifi_drops_24h);
   TEST_ASSERT_EQUAL_UINT32(2, report.sources[0].fails);
   TEST_ASSERT_EQUAL_UINT32(2, report.sources[0].fails_24h);
+}
+
+// --- AP1 (2026-12-08): phases, refreshes, pause, late data -------------------
+
+void test_controller_logs_phases_and_refreshes_every_hour() {
+  FakeClock clock;
+  core::setLogClock([&] { return clock.ms; }, [&] { return clock.wallTime(); });
+  hal::PngDisplay display(16, 8);
+  FakeRenderer renderer;
+  core::DisplayController c(clock, display, renderer, 60);
+  FakeContent a;
+  a.times.dns_ms = 120;
+  a.times.connect_ms = 1250;
+  a.times.read_ms = 300;
+  c.addContent(a);
+  c.setNetworkConnected(true);
+  const uint32_t seq = lastSeq();
+  while (clock.ms < core::DisplayController::kLogSummaryMs + 1000) {
+    clock.advance(std::max<int64_t>(c.step(), 1));
+  }
+  const std::vector<std::string> i = logged(seq);
+  TEST_ASSERT_EQUAL_size_t(2, i.size());
+  TEST_ASSERT_EQUAL_STRING("max dns 0.1, conn 1.2, read 0.3, rest 0.0 s", i[1].c_str());
+  const std::vector<std::string> d = loggedIn(seq, "display");
+  TEST_ASSERT_EQUAL_size_t(1, d.size());
+  TEST_ASSERT_EQUAL_STRING_LEN("last hour: ", d[0].c_str(), 11);
+  core::setLogClock(nullptr, nullptr);
+}
+
+void test_controller_pauses_a_source_after_too_many_requests() {
+  FakeClock clock;
+  hal::PngDisplay display(16, 8);
+  FakeRenderer renderer;
+  core::DisplayController c(clock, display, renderer, 60);
+  FakeContent a;
+  c.addContent(a);
+  c.setNetworkConnected(true);
+  c.step();
+  a.succeed = false;
+  a.pause_s = 1800;
+  while (clock.ms < 25 * 60 * 1000) clock.advance(std::max<int64_t>(c.step(), 1));
+  TEST_ASSERT_EQUAL_size_t(2, a.calls.size());  // the success, the 429, then quiet
+  while (clock.ms < 32 * 60 * 1000) clock.advance(std::max<int64_t>(c.step(), 1));
+  TEST_ASSERT_TRUE(a.calls.size() > 2);
+}
+
+void test_controller_draws_late_data_at_once() {
+  FakeClock clock;
+  hal::PngDisplay display(16, 8);
+  FakeRenderer renderer;
+  core::DisplayController c(clock, display, renderer, 60);
+  FakeContent a;
+  a.sched = core::Schedule{60, 40, 10};  // like the departures: at second 40
+  a.at_once = false;
+  c.addContent(a);
+  c.setNetworkConnected(true);
+  c.step();  // first data at 20:00:00: drawn
+  clock.ms = 2000;
+  c.step();  // the redraw of the minute at second 1
+  clock.ms = 10000;
+  // 20:00:10: KEY1 (or a fetch held up behind another): the minute of its
+  // slot is over, so the data is drawn now, not 51 s later.
+  c.requestUpdate();
+  const size_t states = renderer.states.size();
+  c.step();
+  TEST_ASSERT_EQUAL_size_t(2, a.calls.size());
+  TEST_ASSERT_TRUE(renderer.states.size() > states);
+  // At its own second the new data waits for the minute.
+  clock.ms = 40000;
+  const size_t before = renderer.states.size();
+  c.step();
+  TEST_ASSERT_EQUAL_size_t(3, a.calls.size());
+  TEST_ASSERT_EQUAL_size_t(before, renderer.states.size());
 }
 
 int main() {
@@ -799,6 +893,9 @@ int main() {
   RUN_TEST(test_controller_without_wall_clock_uses_plain_intervals);
   RUN_TEST(test_controller_logs_failures_once_and_the_recovery);
   RUN_TEST(test_controller_logs_a_summary_every_hour);
+  RUN_TEST(test_controller_logs_phases_and_refreshes_every_hour);
+  RUN_TEST(test_controller_pauses_a_source_after_too_many_requests);
+  RUN_TEST(test_controller_draws_late_data_at_once);
   RUN_TEST(test_controller_system_page_closes_after_two_minutes);
   RUN_TEST(test_controller_stops_a_slow_fetch_for_a_button);
   RUN_TEST(test_controller_starts_no_fetch_while_a_press_waits);

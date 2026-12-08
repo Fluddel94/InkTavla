@@ -53,7 +53,8 @@ the start, e.g. `+0:00:04`), a level, an area and a short English text:
 | `system` | start with the firmware version and the reason of the last restart (`start 0.3.0, reason: power on`); planned restarts with their reason |
 | `wifi` | connected again (time without connection, signal, channel), lost and a change of the reason while reconnecting (`attempt failed, -41 dBm, reason 202 (AUTH_FAIL)`: the signal of the access point that lost or refused the device, then the reason of the Wi-Fi driver), restart of the Wi-Fi module, new network set up; hourly the signal (`signal -63 dBm (good)`) |
 | `time` | the clock was set by NTP |
-| `mvg`, `weather`, `calendar`, `route` | at the start the second of the minute the MVG is asked at (`updates at second 33 of every 60 s`, random per start); the first failed update with its reason (e.g. `HTTP 404`, `timed out`, `took too long` (departures and weather: more than 30 s), a TLS error) and the duration, a change of the reason, working again after n attempts, failing for 30 minutes; an update that took 5 s or more (`slow fetch: 6.2 s`; drive time: 15 s or more, its answer takes 5–10 s); an update stopped for a button (see below); hourly the number of updates and their average and longest duration in seconds |
+| `mvg`, `weather`, `calendar`, `route` | at the start the second of the minute each source is asked at (`updates at second 33 of every 60 s`, random per start); the first failed update with its reason (e.g. `HTTP 404`, `HTTP 429` (too many requests: the source pauses for 30 minutes), `DNS failed`, `timed out`, `incomplete answer`, `took too long` (departures, weather and route: more than 20 s from the start of the request), a TLS error) and the duration, a change of the reason, working again after n attempts, failing for 30 minutes; an update that took 5 s or more (`slow fetch: 6.2 s`; route: 15 s or more, its answer takes 5–10 s); an update stopped for a button (see below); hourly the number of updates and their average and longest duration in seconds, and the longest time of each part of an update (`max dns 0.1, conn 1.2, read 0.3, rest 0.1 s`: name lookup, connection with TLS up to the answer, reading the answer, and the rest, e.g. computing the routes) |
+| `display` | hourly: the refreshes of the panel and the longest of each kind (`last hour: 60 partial, max 1.3 s; 1 full, 2.9 s`) |
 | `memory` | hourly: free internal memory, its lowest value since the start (`min`), the largest free block (`block`), free PSRAM |
 | `settings` | settings page opened, closed (button, page, time up), logged in, wrong code, saved, reset |
 | `update` | update check, download, firmware written, rejected or failed, new firmware confirmed |
@@ -64,8 +65,12 @@ The texts are short enough for one line of the system page; only reasons
 from the Wi-Fi driver or the network library may be cut off there (`…`),
 the download has them in full.
 
-A data source that keeps failing is retried every few seconds; it is logged
-when it starts failing, when the reason changes and when it works again, not
+A data source that keeps failing is retried after a short time that doubles
+with every attempt (the departures after 10, 20, 40 seconds, then every
+minute; calendar, weather and route from one minute up to their regular
+interval); KEY1 and a new Wi-Fi connection start from the short time again.
+A source that answers `HTTP 429` (too many requests) is not asked for 30
+minutes. It is logged when it starts failing, when the reason changes and when it works again, not
 at every attempt. In normal operation the log grows by about 100 lines a
 day.
 
@@ -83,7 +88,7 @@ Drops 1 · Last 24h 1       (Wi-Fi)
 - **Drops:** how often the Wi-Fi connection was lost.
 - **Fails:** how often a data source stopped working. A fail is a series of
   failed attempts until the source works again; it counts once, however
-  often it is retried every few seconds (the attempts are on the page
+  often it is retried (the attempts are on the page
   "System" and in the download: `830 ok, 3 failed`). A Wi-Fi drop makes
   every source fail once too.
 - Nothing is counted before the first Wi-Fi connection after a start: the
@@ -98,8 +103,10 @@ same numbers.
 
 ## Buttons during an update
 
-The data sources are updated one after the other in the main loop; a large
-calendar takes a few seconds. A button pressed meanwhile stops the running
+The data sources are updated one after the other in the main loop, each at
+its own seconds of the minute (calendar and weather 2–15, departures 20–45,
+route 46–59), so the minute is normally drawn on time; a large calendar
+takes a few seconds. A button pressed meanwhile stops the running
 download at once (logged as `fetch stopped for a button after 1.8 s`, not
 as a failure), the button is handled, and the update is repeated right
 after. Only the start of a secure connection (TLS handshake, normally well

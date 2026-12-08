@@ -242,7 +242,7 @@ bool tomtomKey(const std::map<std::string, std::string>& args, std::string& key)
 }  // namespace
 
 void addSettingsRoutes(std::vector<core::SettingsRoute>& routes) {
-  // TomTom (drive time, R3): POST, since the key may be in the request.
+  // TomTom (route widget, R3): POST, since the key may be in the request.
   routes.push_back({"route/places",
                     [](const auto& args, std::string& json) {
                       const std::string query = core::settingsArgument(args, "q");

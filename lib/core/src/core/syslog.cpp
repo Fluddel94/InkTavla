@@ -64,6 +64,8 @@ std::function<int64_t()> clock_wall;
 // storage takes room on every task's stack, and no destructor runs when a
 // task ends.
 thread_local char fetch_problem[kLogTextSize] = "";
+thread_local FetchTimes fetch_times;
+thread_local uint32_t fetch_pause_s = 0;
 
 }  // namespace
 
@@ -256,6 +258,26 @@ std::string takeFetchProblem() {
   std::string problem = fetch_problem;
   fetch_problem[0] = '\0';
   return problem;
+}
+
+void noteFetchTimes(uint32_t dns_ms, uint32_t connect_ms, uint32_t read_ms) {
+  fetch_times.dns_ms += dns_ms;
+  fetch_times.connect_ms += connect_ms;
+  fetch_times.read_ms += read_ms;
+}
+
+FetchTimes takeFetchTimes() {
+  const FetchTimes times = fetch_times;
+  fetch_times = FetchTimes{};
+  return times;
+}
+
+void noteFetchPause(uint32_t seconds) { fetch_pause_s = seconds; }
+
+uint32_t takeFetchPause() {
+  const uint32_t seconds = fetch_pause_s;
+  fetch_pause_s = 0;
+  return seconds;
 }
 
 const char* logLevelName(LogLevel level) {

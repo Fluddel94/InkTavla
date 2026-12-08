@@ -20,6 +20,7 @@
 #include "core/freshness.h"
 #include "core/refresh.h"
 #include "core/scheduler.h"
+#include "core/syslog.h"
 #include "core/system_report.h"
 #include "hal/display.h"
 
@@ -210,11 +211,16 @@ class DisplayController {
     uint32_t period_failures = 0;
     uint64_t period_ms = 0;  // sum of the durations
     uint32_t period_max_ms = 0;
+    FetchTimes period_phases_max;  // longest of each phase this hour
+    uint32_t period_rest_max_ms = 0;
   };
 
   // Runs one fetch; false if it was stopped for a button press (then it
   // counts neither as success nor as failure and is due again at once).
   bool fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s);
+  // Whether data of a task that waits for the regular redraw arrived after
+  // the minute of its slot (it is then drawn at once).
+  bool arrivedLate(Scheduler::TaskId id, int64_t wall_s) const;
   void logSummary();
   // publishSourceReports() (core/system_report.h), only after a change.
   void publishReportsIfChanged();
@@ -254,6 +260,11 @@ class DisplayController {
   bool system_page_ = false;
   int64_t system_page_ms_ = 0;  // when it was opened
   int64_t next_summary_ms_ = kLogSummaryMs;
+  // Refreshes of the panel this hour, for the "display" line of the summary.
+  uint32_t period_partial_ = 0;
+  uint32_t period_full_ = 0;
+  uint32_t period_partial_max_ms_ = 0;
+  uint32_t period_full_max_ms_ = 0;
   std::function<void()> summary_hook_;
 };
 

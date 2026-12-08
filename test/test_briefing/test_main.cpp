@@ -1662,6 +1662,9 @@ void test_system_page_longest_texts_fit() {
       core::fetchSummaryText(360, 360, 99900, 99900),
       "fetch stopped for a button after " + core::secondsText(99900),
       "slow fetch: " + core::secondsText(99900),
+      // Hourly lines of AP1: longest phases, refreshes of the panel.
+      core::fetchPhasesText(99900, 99900, 99900, 99900),
+      core::refreshSummaryText(999, 99900, 99, 99900),
       "KEY2: system page (waited 99.9 s)",
   };
   for (const std::string& line : log_lines) {
@@ -2483,7 +2486,7 @@ void test_preview_band_lengths() {
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.", sentences[3].c_str());
 }
 
-// --- R4: jams of the drive time in the band (2026-12-05) --------------------------
+// --- R4: jams of the route widget in the band (2026-12-05) --------------------------
 
 namespace rt = widgets::route;
 

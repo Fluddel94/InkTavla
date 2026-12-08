@@ -243,6 +243,107 @@ void test_plain_interval_respects_window() {
   TEST_ASSERT_EQUAL_INT64(120000, s.msUntilNextDue(0));
 }
 
+// --- Growing retry delay, pause, order (AP1, 2026-12-08) --------------------
+
+void test_retry_delay_doubles_up_to_the_next_slot() {
+  Scheduler s;
+  Schedule calendar;
+  calendar.interval_s = 900;
+  calendar.offset_s = 2;
+  calendar.retry_s = 60;
+  const auto id = s.add(calendar);
+  // 20:00:05: 60, 120, 240 s, then 480 s would pass the regular slot
+  // 20:15:02, so that comes first; after it 960 s pass 20:30:02.
+  int64_t now = 0;
+  int64_t wall = kWall + 5;
+  for (int64_t expected : {60000, 120000, 240000, 477000, 900000}) {
+    s.markFailure(id, now, wall);
+    TEST_ASSERT_EQUAL_INT64(expected, s.msUntilNextDue(now));
+    now += expected;
+    wall += expected / 1000;
+  }
+  // A success starts the delay from retry_s again.
+  s.markSuccess(id, now, wall);
+  s.markFailure(id, now, wall);
+  TEST_ASSERT_EQUAL_INT64(60000, s.msUntilNextDue(now));
+}
+
+void test_request_now_resets_the_retry_delay() {
+  Scheduler s;
+  const auto id = s.add(everyMinuteAtSecond1());
+  s.markFailure(id, 0, kWall + 5);  // 10 s
+  s.markFailure(id, 0, kWall + 5);  // 20 s
+  TEST_ASSERT_EQUAL_INT64(20000, s.msUntilNextDue(0));
+  s.requestNow(id);  // e.g. KEY1 or a new connection
+  s.markFailure(id, 0, kWall + 5);
+  TEST_ASSERT_EQUAL_INT64(10000, s.msUntilNextDue(0));
+}
+
+void test_pause_after_too_many_requests() {
+  Scheduler s;
+  const auto id = s.add(everyMinuteAtSecond1());
+  s.markFailure(id, 1000, kWall + 5, 1800);
+  TEST_ASSERT_EQUAL_INT64(1800000, s.msUntilNextDue(1000));
+  TEST_ASSERT_TRUE(s.due(1000 + 1799999).empty());
+}
+
+void test_due_tasks_shortest_interval_first() {
+  Scheduler s;
+  Schedule calendar;
+  calendar.interval_s = 900;
+  Schedule weather;
+  weather.interval_s = 1800;
+  s.add(weather);
+  s.add(calendar);
+  s.add(everyMinuteAtSecond1());
+  s.add(everyMinuteAtSecond1());
+  TEST_ASSERT_TRUE((std::vector<int>{2, 3, 1, 0}) == ids(s.due(0)));
+}
+
+// --- Daylight saving time in the window (G6/T5, AP1) -------------------------
+namespace {
+
+core::TimeWindow weekendWindow(int from_min, int to_min) {
+  core::TimeWindow w;
+  w.days = 0x41;  // Saturday and Sunday
+  w.from_min = static_cast<int16_t>(from_min);
+  w.to_min = static_cast<int16_t>(to_min);
+  return w;
+}
+
+constexpr int64_t kSat20270327_1000 = 1806138000;  // CET; clocks go forward on Sunday
+constexpr int64_t kSun20270328_0600 = 1806206400;  // CEST
+constexpr int64_t kSun20270328_0330 = 1806197400;  // CEST, first minute after 2:30 CET
+constexpr int64_t kSat20270327_2359 = 1806188340;
+constexpr int64_t kSun20270328_2000 = 1806256800;
+constexpr int64_t kSat20261024_1000 = 1792828800;  // CEST; clocks go back on Sunday
+constexpr int64_t kSun20261025_0200 = 1792886400;  // CEST, the first 2:00
+
+}  // namespace
+
+void test_window_start_on_the_day_clocks_go_forward() {
+  TEST_ASSERT_EQUAL_INT64(kSun20270328_0600, core::nextInWindow(weekendWindow(360, 570),
+                                                                kSat20270327_1000 + 4 * kHour));
+}
+
+void test_window_start_in_the_skipped_hour() {
+  // 2:30 does not exist on that Sunday: the window opens at 3:30 CEST.
+  TEST_ASSERT_EQUAL_INT64(kSun20270328_0330, core::nextInWindow(weekendWindow(150, 240),
+                                                                kSat20270327_1000 + 7 * kHour));
+}
+
+void test_window_up_to_midnight() {
+  const core::TimeWindow w = weekendWindow(20 * 60, 1440);
+  TEST_ASSERT_TRUE(core::inWindow(w, kSat20270327_2359));
+  TEST_ASSERT_EQUAL_INT64(kSat20270327_2359, core::nextInWindow(w, kSat20270327_2359));
+  TEST_ASSERT_EQUAL_INT64(kSun20270328_2000, core::nextInWindow(w, kSat20270327_2359 + 60));
+}
+
+void test_window_start_on_the_day_clocks_go_back() {
+  TEST_ASSERT_EQUAL_INT64(kSun20261025_0200,
+                          core::nextInWindow(weekendWindow(120, 180), kSat20261024_1000));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_new_tasks_are_due_immediately_in_order);
@@ -263,5 +364,13 @@ int main() {
   RUN_TEST(test_last_slot_of_window_then_next_day);
   RUN_TEST(test_failure_outside_window_waits_for_opening);
   RUN_TEST(test_plain_interval_respects_window);
+  RUN_TEST(test_retry_delay_doubles_up_to_the_next_slot);
+  RUN_TEST(test_request_now_resets_the_retry_delay);
+  RUN_TEST(test_pause_after_too_many_requests);
+  RUN_TEST(test_due_tasks_shortest_interval_first);
+  RUN_TEST(test_window_start_on_the_day_clocks_go_forward);
+  RUN_TEST(test_window_start_in_the_skipped_hour);
+  RUN_TEST(test_window_up_to_midnight);
+  RUN_TEST(test_window_start_on_the_day_clocks_go_back);
   return UNITY_END();
 }

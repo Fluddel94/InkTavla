@@ -1,6 +1,6 @@
 #pragma once
 
-// Configuration of the drive time widget ("Fahrzeit"): section "widgets" ->
+// Configuration of the route widget ("Route"): section "widgets" ->
 // "route" of the configuration file (see docs/configuration.md). The TomTom
 // key is a secret (core/secrets.h, NVS "tomtom_key"), never part of the file.
 

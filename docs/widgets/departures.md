@@ -185,7 +185,8 @@ warning signs and the cancellations stay.
   others a frame with their name.
 - Each station is requested once a minute, at a second between 20 and 45
   chosen at random at every start, so that not all displays ask at once;
-  new departures appear with the next minute.
+  new departures appear with the next minute (at once if they arrive late,
+  e.g. after a slow update of another widget).
 - At most 8 departures fit in one list, 6 with two sections; at most 16
   lines can be chosen per station (no limit when all lines are shown).
 - Platforms are not shown.

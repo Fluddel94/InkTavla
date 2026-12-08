@@ -1,6 +1,6 @@
 #pragma once
 
-// Texts (labels) of the drive time widget on the display, German and English.
+// Texts (labels) of the route widget on the display, German and English.
 
 #include "ui/i18n.h"
 

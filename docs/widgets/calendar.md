@@ -154,9 +154,10 @@ of history are fine); only events of the coming days are kept, at most
   are shown across the days of the column; beyond that the latest days lose
   their entries first. If a limit is reached, the system log notes it once
   (`calendar: limit reached: …`, only numbers, no titles).
-- Every request loads the whole calendar file (up to 8 MB) and blocks the
-  display for a few seconds; changes in the calendar appear with the next
-  fetch (every 15 minutes by default). A request is stopped after 90
+- Every request loads the whole calendar file (up to 8 MB); meanwhile the
+  buttons answer a little later. It runs at a second between 2 and 15, so
+  the clock is normally drawn on time. Changes in the calendar appear with
+  the next fetch (every 15 minutes by default). A request is stopped after 90
   seconds (system log: `took longer than 90 s`), which is enough for about
   7 MB.
 - Series with rules not listed above show their first occurrence only.

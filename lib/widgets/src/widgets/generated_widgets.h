@@ -59,7 +59,7 @@ inline constexpr core::SecretSpec kSecret = {
 namespace widgets::route {
 
 inline const char* name(ui::Language language) {
-  return language == ui::Language::kEnglish ? "Drive time" : "Fahrzeit";
+  return language == ui::Language::kEnglish ? "Route" : "Route";
 }
 
 inline constexpr core::SecretSpec kSecret = {

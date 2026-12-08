@@ -37,9 +37,10 @@ class WeatherSource : public DataSource {
   SetupMessage setupMessage(ui::Language language) const override;
 
   bool fetches() const override { return true; }
-  // Every 30 minutes (the models are updated hourly at most), retries every
-  // minute.
-  core::Schedule schedule() const override { return {1800, 0, 60}; }
+  // Every 30 minutes (the models are updated hourly at most) at a second
+  // between 2 and 15 (see calendar/widget.h); retries from 1 minute on,
+  // doubling.
+  core::Schedule schedule() const override { return {1800, 2, 60, 13}; }
   bool isSetUp() const override { return config_.has_location; }
   bool fetch(int64_t wall_s) override;
   // The weather sentence (briefing::weatherPart()); the band's picture reads

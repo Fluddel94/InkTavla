@@ -75,9 +75,11 @@ class CalendarSource : public DataSource {
   SetupMessage setupMessage(ui::Language language) const override;
 
   bool fetches() const override { return true; }
-  // Every refresh_minutes (default 15), retries every minute.
+  // Every refresh_minutes (default 15) at a second between 2 and 15 (chosen
+  // at random at each start): after the minute is drawn and before the
+  // departures (seconds 20-45). Retries from 1 minute on, doubling.
   core::Schedule schedule() const override {
-    return {static_cast<uint32_t>(config_.calendar.refresh_minutes) * 60, 0, 60};
+    return {static_cast<uint32_t>(config_.calendar.refresh_minutes) * 60, 2, 60, 13};
   }
   bool isSetUp() const override { return api_.configured(); }
   // Needs the time (the window starts today); false before NTP has answered.

@@ -67,6 +67,18 @@ std::string fetchSummaryText(uint32_t successes, uint32_t failures, uint64_t avg
   return buffer;
 }
 
+std::string fetchPhasesText(uint64_t dns_ms, uint64_t connect_ms, uint64_t read_ms,
+                            uint64_t rest_ms) {
+  return "max dns " + tenths(dns_ms) + ", conn " + tenths(connect_ms) + ", read " +
+         tenths(read_ms) + ", rest " + tenths(rest_ms) + " s";
+}
+
+std::string refreshSummaryText(uint32_t partial, uint64_t partial_max_ms, uint32_t full,
+                               uint64_t full_max_ms) {
+  return "last hour: " + std::to_string(partial) + " partial, max " + tenths(partial_max_ms) +
+         " s; " + std::to_string(full) + " full, " + tenths(full_max_ms) + " s";
+}
+
 std::string secondsText(uint64_t ms) { return tenths(ms) + " s"; }
 
 }  // namespace core

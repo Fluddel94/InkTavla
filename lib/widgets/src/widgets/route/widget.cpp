@@ -192,7 +192,7 @@ std::unique_ptr<DataSource> createSource(JsonObjectConst section, Source* api,
 }
 
 std::unique_ptr<View> createView(const DataSource& source, ui::SizeStep step) {
-  return std::make_unique<DriveTimeColumnView>(static_cast<const RouteSource&>(source), step);
+  return std::make_unique<RouteColumnView>(static_cast<const RouteSource&>(source), step);
 }
 
 }  // namespace widgets::route

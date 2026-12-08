@@ -154,8 +154,8 @@
             "unit": "minutes",
             "choices": [5, 10, 15, 30, 60, 120, 180, 360],
             "hint": {
-              "de": "Änderungen im Kalender erscheinen beim nächsten Abruf. Jeder Abruf lädt die ganze Kalenderdatei und hält die Anzeige einige Sekunden an.",
-              "en": "Changes in the calendar appear with the next fetch. Every fetch loads the whole calendar file and holds the display for a few seconds."
+              "de": "Änderungen im Kalender erscheinen beim nächsten Abruf. Jeder Abruf lädt die ganze Kalenderdatei; während des Abrufs reagieren die Tasten etwas langsamer.",
+              "en": "Changes in the calendar appear with the next fetch. Every fetch loads the whole calendar file; while it loads, the buttons answer a little later."
             }
           }
         ]

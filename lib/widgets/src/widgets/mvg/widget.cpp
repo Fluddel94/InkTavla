@@ -104,7 +104,6 @@ const std::string& MvgSource::stationName() const {
 }
 
 bool MvgSource::fetch(int64_t wall_s) {
-  (void)wall_s;
   // One request per station: the list or the sections of the widget's
   // station, then a section with a station of its own (two requests a minute
   // for two stations). If one fails, the old data stays.
@@ -145,9 +144,14 @@ bool MvgSource::fetch(int64_t wall_s) {
   }
   sections_ = std::move(sections);
   // The station name once, after the departures (a failure here is not a
-  // failure of the update; it is tried again next time).
-  if (config_.name.empty() && station_name_.empty() && !config_.station.empty()) {
-    api_.fetchStationName(config_.station, station_name_);
+  // failure of the update). After a failure it is tried again after 1, 2,
+  // 4 ... minutes, at most every hour (G12), not with every update.
+  if (config_.name.empty() && station_name_.empty() && !config_.station.empty() &&
+      wall_s >= next_name_try_s_) {
+    if (!api_.fetchStationName(config_.station, station_name_)) {
+      next_name_try_s_ = wall_s + name_retry_s_;
+      name_retry_s_ = std::min<int64_t>(name_retry_s_ * 2, 3600);
+    }
   }
   return true;
 }

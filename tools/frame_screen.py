@@ -5,7 +5,7 @@ and docs/images/screen-en.png.
 Takes the reference images test/fixtures/ui/sim_briefing_morning.png
 (German: departures, calendar and weather; the whole screen in the
 simulation, see test/test_app_simulation) and sim_route_weather_en.png
-(English, the same morning with another layout: drive time and weather; drawn
+(English, the same morning with another layout: route and weather; drawn
 once, locally, from a recorded TomTom answer, see test/fixtures/README.md) and puts a
 light frame with rounded corners and a soft shadow around each, so that it
 looks like a display. The frame touches the outer edge of the picture (left

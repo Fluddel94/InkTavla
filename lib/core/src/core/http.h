@@ -27,12 +27,17 @@ namespace core {
 // now and then (HTTP -11 in the MVG departure display).
 inline constexpr uint32_t kHttpTimeoutMs = 10000;
 
-// fetchJsonStream() stops reading after this time or this many bytes, so a
+// fetchJsonStream() stops after this time since the start of the request
+// (name lookup, connection and body together) or this many bytes, so a
 // server that sends slowly but steadily (kHttpTimeoutMs only counts time
-// without data) cannot hold the main loop for minutes, and an endless
-// answer cannot fill the memory. Answers are a few KB.
-inline constexpr uint32_t kJsonLimitMs = 30000;
+// without data) cannot hold the main loop for long, and an endless answer
+// cannot fill the memory. Answers take 0.5-5 s (AP1, 2026-12-08: 20 s).
+inline constexpr uint32_t kJsonLimitMs = 20000;
 inline constexpr size_t kMaxJsonBytes = 256 * 1024;
+
+// A service that answers 429 (too many requests) is not asked again for
+// this long (core::noteFetchPause(), AP1).
+inline constexpr uint32_t kTooManyRequestsPauseS = 30 * 60;
 
 struct HttpResult {
   int status = 0;          // HTTP status, negative: error of the HTTP client

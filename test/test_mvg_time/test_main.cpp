@@ -122,8 +122,29 @@ void test_warning_before_time() {
   TEST_ASSERT_FALSE(clock(departure(0)).warning_before_time);
 }
 
+// After midnight and over the change to winter time the minutes count real
+// time, the clock shows local time (T5, AP1).
+void test_minutes_and_clock_after_midnight_and_over_the_time_change() {
+  Departure d = departure(0);
+  d.planned = 1792447380;                  // 2026-10-20 00:03 CEST
+  TimeDisplay t = minutes(d, 1792447080);  // 2026-10-19 23:58 CEST
+  TEST_ASSERT_TRUE(t.kind == TimeDisplay::Kind::kMinutes);
+  TEST_ASSERT_EQUAL_INT(5, t.minutes);
+  t = widgets::mvg::timeDisplay(d, TimeFormat::kClock, 1792447080);
+  TEST_ASSERT_EQUAL_INT(0, t.hour);
+  TEST_ASSERT_EQUAL_INT(3, t.minute);
+  d.planned = 1792893000;      // 2026-10-25 02:50 CET (after the change)
+  t = minutes(d, 1792889700);  // 02:55 CEST, before the change
+  TEST_ASSERT_TRUE(t.kind == TimeDisplay::Kind::kMinutes);
+  TEST_ASSERT_EQUAL_INT(55, t.minutes);
+  t = widgets::mvg::timeDisplay(d, TimeFormat::kClock, 1792889700);
+  TEST_ASSERT_EQUAL_INT(2, t.hour);
+  TEST_ASSERT_EQUAL_INT(50, t.minute);
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_minutes_and_clock_after_midnight_and_over_the_time_change);
   RUN_TEST(test_early_departure_rule);
   RUN_TEST(test_clock_shows_planned_local_time);
   RUN_TEST(test_clock_delay_text);

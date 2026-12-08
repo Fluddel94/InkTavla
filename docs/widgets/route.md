@@ -1,9 +1,9 @@
-# Fahrzeit (drive time)
+# Route
 
 The travel time by car from a start to a goal with the traffic of now:
 TomTom's suggested route with its name, travel time, jam and arrival, the
 route on a small map with its jams and up to two alternatives. Widget ID
-`route`; on the settings page it is called **Fahrzeit** / **Drive time**.
+`route`; on the settings page it is called **Route** in both languages.
 The column title on the display is the name of the goal, like the stop of
 the departures or the place of the weather: **ARBEIT** / **WORK** unless
 an own name is set. The data comes from TomTom. It needs a column of step
@@ -15,8 +15,7 @@ the configuration file, a backup or the log.
 
 ## Setting it up
 
-On the [settings page](../settings-page.md), page **Fahrzeit** /
-**Drive time**:
+On the [settings page](../settings-page.md), page **Route**:
 
 The page has four parts: **Schlüssel** / **Key**, **Strecke** / **Route**,
 **Karte und Test** / **Map and test** and **Zeitfenster** / **Time
@@ -54,7 +53,7 @@ window** (above them the band switch, like on every widget page).
    Saturday, every day, the weekend or an own range) and the hours. "Bis
    00:00" / "to 00:00" means midnight. Below, the page tells how often the
    display asks and about how many requests that makes in a month.
-5. Put **Fahrzeit** into a column (page **Layout und Darstellung**)
+5. Put **Route** into a column (page **Layout und Darstellung**)
    and save.
 
 Without the settings page: store the key over USB (the input is hidden)
@@ -152,7 +151,7 @@ now. A detour that TomTom takes around a jam is seen on the map only.
 | `title` | text, ≤ 32 bytes | `"Arbeit"` / `"Work"` | Column title next to the car, the name of the goal. Empty or missing: "Arbeit" / "Work" in the display language. On the settings page: **Name für die Anzeige** / **Name on the display**; the default is not saved. |
 | `alternatives` | 0 to 2 | `2` | How many alternatives besides TomTom's suggestion. |
 | `north_up` | `true`, `false` | `false` | Map with north at the top instead of turned so that the start is on the left and the goal on the right. On the settings page: **Norden oben** / **North up**. Only `true` is saved. |
-| `band` | `true`, `false` | `true` | Mention a jam in the sentence of the band (see [above](#in-the-band)). On the settings page: the switch at the top of the page *Fahrzeit* ("Stau im Satz des Bands nennen"). Only `false` is saved. |
+| `band` | `true`, `false` | `true` | Mention a jam in the sentence of the band (see [above](#in-the-band)). On the settings page: the switch at the top of the page *Route* ("Stau im Satz des Bands nennen"). Only `false` is saved. |
 | `window` | object or `"always"` | Mon–Fri 06:00–09:30 | When the routes are updated: `days` (`"daily"`, a day like `"sat"` or a range like `"mon-fri"`, also `"sat-sun"`), `from` and `to` (`"HH:MM"`, `to` up to `"24:00"`, `from` before `to`). `"always"`: the whole week. |
 
 The routes are updated **every 2 minutes** in the window, **every 3

@@ -66,7 +66,7 @@ extern const Icon kCalendarIcon;
 extern const Icon kPinIcon;
 // Round stop sign with an H for stations (departure column), 16 px.
 extern const Icon kStationIcon;
-// Car from the side, title of the drive time column.
+// Car from the side, title of the route column.
 extern const Icon kCarIcon;
 
 // Generated table (icons_data.cpp).

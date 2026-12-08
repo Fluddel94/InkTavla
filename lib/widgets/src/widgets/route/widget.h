@@ -1,6 +1,6 @@
 #pragma once
 
-// The drive time widget ("Fahrzeit", R1/R2, 2026-12-04): the travel time by
+// The route widget ("Route", R1/R2, 2026-12-04): the travel time by
 // car from a start to a goal with the traffic of now, TomTom's suggested
 // route with its jams on a small map and up to two alternatives. Data from
 // the TomTom Routing API (each user with an own key, core/secrets.h).

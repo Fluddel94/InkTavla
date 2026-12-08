@@ -42,6 +42,17 @@ std::string memoryText(uint32_t heap_free, uint32_t heap_min_free, uint32_t heap
 std::string fetchSummaryText(uint32_t successes, uint32_t failures, uint64_t avg_ms,
                              uint64_t max_ms);
 
+// "max dns 0.1, conn 1.2, read 0.3, rest 0.1 s" (area of the
+// source, hourly): the longest name lookup, connection with TLS up to the
+// answer, body and the rest of a fetch (e.g. computing after the download).
+std::string fetchPhasesText(uint64_t dns_ms, uint64_t connect_ms, uint64_t read_ms,
+                            uint64_t rest_ms);
+
+// "last hour: 60 partial, max 1.3 s; 1 full, 2.9 s" (area "display",
+// hourly): refreshes of the panel and the longest of each kind.
+std::string refreshSummaryText(uint32_t partial, uint64_t partial_max_ms, uint32_t full,
+                               uint64_t full_max_ms);
+
 // "0.9 s", "12.3 s"
 std::string secondsText(uint64_t ms);
 

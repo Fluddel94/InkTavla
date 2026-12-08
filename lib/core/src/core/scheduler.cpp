@@ -31,6 +31,17 @@ int64_t nextInWindow(const TimeWindow& window, int64_t wall_s) {
     if (!toLocalTime(t_s, t)) return wall_s;
     const int minute = t.hour * 60 + t.minute;
     if (dayIn(window, t.weekday) && minute >= window.from_min && minute < window.to_min) {
+      // A jump of whole days lands an hour late on the day clocks go
+      // forward (23 hours): go back to the start of the window if that time
+      // exists on the same day.
+      if (step > 0 && minute > window.from_min) {
+        const int64_t earlier = t_s - static_cast<int64_t>(minute - window.from_min) * 60;
+        LocalTime e;
+        if (toLocalTime(earlier, e) && e.weekday == t.weekday &&
+            e.hour * 60 + e.minute == window.from_min) {
+          return earlier;
+        }
+      }
       return t_s;
     }
     int64_t ahead_min = (dayIn(window, t.weekday) && minute < window.from_min)
@@ -58,6 +69,10 @@ std::vector<Scheduler::TaskId> Scheduler::due(int64_t now_ms) const {
     const Task& t = tasks_[id];
     if (t.due_now || now_ms >= t.next_due_ms) result.push_back(id);
   }
+  // The shortest interval first (e.g. the departures before a calendar).
+  std::stable_sort(result.begin(), result.end(), [this](TaskId a, TaskId b) {
+    return tasks_[a].schedule.interval_s < tasks_[b].schedule.interval_s;
+  });
   return result;
 }
 
@@ -88,15 +103,20 @@ void Scheduler::markSuccess(TaskId id, int64_t now_ms, int64_t wall_s) {
   t.succeeded = true;
   t.last_success_ms = now_ms;
   t.failures = 0;
+  t.retry_level = 0;
   t.due_now = false;
   t.next_due_ms = nextSlotMs(t, now_ms, wall_s);
 }
 
-void Scheduler::markFailure(TaskId id, int64_t now_ms, int64_t wall_s) {
+void Scheduler::markFailure(TaskId id, int64_t now_ms, int64_t wall_s, uint32_t pause_s) {
   if (!valid(id)) return;
   Task& t = tasks_[id];
   t.failures++;
   t.due_now = false;
+  if (pause_s > 0) {
+    t.next_due_ms = now_ms + static_cast<int64_t>(pause_s) * 1000;
+    return;
+  }
   const int64_t next_slot = nextSlotMs(t, now_ms, wall_s);
   // Outside the window (a fetch at the start or on KEY1) no retries: the
   // next try is the opening of the window.
@@ -104,12 +124,17 @@ void Scheduler::markFailure(TaskId id, int64_t now_ms, int64_t wall_s) {
     t.next_due_ms = next_slot;
     return;
   }
-  const int64_t retry = now_ms + static_cast<int64_t>(t.schedule.retry_s) * 1000;
-  t.next_due_ms = std::min(retry, next_slot);
+  // The delay doubles with every failure in a row; the next regular slot
+  // caps it.
+  const int64_t retry_ms = (static_cast<int64_t>(t.schedule.retry_s) * 1000) << t.retry_level;
+  if (t.retry_level < kMaxRetryLevel) t.retry_level++;
+  t.next_due_ms = std::min(now_ms + retry_ms, next_slot);
 }
 
 void Scheduler::requestNow(TaskId id) {
-  if (valid(id)) tasks_[id].due_now = true;
+  if (!valid(id)) return;
+  tasks_[id].due_now = true;
+  tasks_[id].retry_level = 0;  // e.g. KEY1 or a new connection: short retries again
 }
 
 int64_t Scheduler::msUntilNextDue(int64_t now_ms) const {

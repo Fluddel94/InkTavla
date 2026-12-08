@@ -368,20 +368,20 @@ std::string jamText(int delay_s, ui::Language language) {
          std::to_string(std::min(kMaxMinutes, minutes(delay_s))) + "min";
 }
 
-DriveTimeColumnView::DriveTimeColumnView(const RouteSource& source, ui::SizeStep step)
+RouteColumnView::RouteColumnView(const RouteSource& source, ui::SizeStep step)
     : source_(source), step_(step) {}
 
-std::string DriveTimeColumnView::title(ui::Language language) const {
+std::string RouteColumnView::title(ui::Language language) const {
   const std::string& own = source_.config().title;
   return own.empty() ? label(language, Label::kTitleDefault) : own;
 }
 
-void DriveTimeColumnView::drawTitle(ui::Canvas& canvas, ui::Language language) {
+void RouteColumnView::drawTitle(ui::Canvas& canvas, ui::Language language) {
   ui::drawColumnTitle(canvas, 0, canvas.width(), ui::kColumnTitleBaseline, title(language), "",
                       &ui::kCarIcon);
 }
 
-void DriveTimeColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
+void RouteColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
   const ui::Language language = context.language;
   const int width = canvas.width();
   // The age badge replaces the credit while the data is old.

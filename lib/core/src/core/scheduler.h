@@ -38,8 +38,9 @@ struct Schedule {
   // (before NTP) aligned tasks fall back to plain intervals.
   int32_t offset_s = -1;
 
-  // Delay before another attempt after a failure, in seconds. A retry never
-  // comes later than the next regular slot.
+  // Delay before another attempt after a failure, in seconds. It doubles
+  // with every further failure in a row (10, 20, 40 ... s), and a retry
+  // never comes later than the next regular slot.
   uint32_t retry_s = 10;
   // Spread of the alignment (principle 13, fair use of free APIs): the
   // display controller moves offset_s by a random 0..spread_s seconds,
@@ -71,16 +72,23 @@ class Scheduler {
 
   int size() const { return static_cast<int>(tasks_.size()); }
 
-  // Tasks due at this time, in the order they were added. A due time that
-  // has passed counts as due (>=), so a missed slot is caught up once.
+  // Tasks due at this time, the shortest interval first (equal intervals in
+  // the order they were added). A due time that has passed counts as due
+  // (>=), so a missed slot is caught up once.
   std::vector<TaskId> due(int64_t now_ms) const;
 
   // Reports the result of a run and schedules the next one.
   void markSuccess(TaskId id, int64_t now_ms, int64_t wall_s);
-  void markFailure(TaskId id, int64_t now_ms, int64_t wall_s);
+  // pause_s > 0: no attempt for that long (e.g. HTTP 429, too many
+  // requests), instead of the growing retry delay.
+  void markFailure(TaskId id, int64_t now_ms, int64_t wall_s, uint32_t pause_s = 0);
 
-  // Makes a task due immediately (e.g. manual refresh with a button).
+  // Makes a task due immediately (e.g. manual refresh with a button) and
+  // starts the retry delay from retry_s again.
   void requestNow(TaskId id);
+
+  // The schedule as added (offset_s with the spread already applied).
+  const Schedule& schedule(TaskId id) const { return tasks_[id].schedule; }
 
   // Milliseconds until the next task is due, 0 if one is due already,
   // -1 if there are no tasks.
@@ -101,7 +109,9 @@ class Scheduler {
     bool succeeded = false;
     bool due_now = true;  // added or requested: due regardless of time
     uint32_t failures = 0;
+    uint8_t retry_level = 0;  // retry delay = retry_s << retry_level
   };
+  static constexpr uint8_t kMaxRetryLevel = 16;
 
   bool valid(TaskId id) const { return id >= 0 && id < size(); }
   // Monotonic time of the next regular slot after now.

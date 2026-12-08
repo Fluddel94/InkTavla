@@ -21,4 +21,11 @@ std::string urlEncode(std::string_view text) {
   return out;
 }
 
+std::string urlHost(std::string_view url) {
+  const size_t scheme = url.find("://");
+  if (scheme == std::string_view::npos) return "";
+  const std::string_view rest = url.substr(scheme + 3);
+  return std::string(rest.substr(0, rest.find_first_of(":/?#")));
+}
+
 }  // namespace core

@@ -1,17 +1,20 @@
 // Unit tests for the network parts that work without hardware: URL encoding
-// and building, removing chunk lengths, the Wi-Fi reconnection rules, the
+// and building, removing chunk lengths, the body reader (AP1), the Wi-Fi reconnection rules, the
 // Improv protocol, the configuration commands on the serial line and the
 // secrets set over it.
 
 #include <unity.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <map>
 #include <string>
 #include <vector>
 
+#include "core/body_reader.h"
 #include "core/chunked.h"
 #include "core/config_command.h"
+#include "core/fetch_cancel.h"
 #include "core/improv.h"
 #include "core/secrets.h"
 #include "core/url.h"
@@ -33,6 +36,51 @@ std::string decodeChunked(const std::string& raw, core::ChunkedDecoder& d) {
     if (b != core::ChunkedDecoder::kNoByte) body += static_cast<char>(b);
   }
   return body;
+}
+
+// A made-up connection for core::BodyReader: hands out the parts one per
+// read (an empty part = nothing arrived yet), then is closed (or stays
+// open and silent). Every pause is 1 ms.
+class FakeSource : public core::ByteSource {
+ public:
+  FakeSource(std::vector<std::string> parts, bool closes)
+      : parts_(std::move(parts)), closes_(closes) {}
+  int read(uint8_t* data, size_t size) override {
+    if (next_ >= parts_.size()) return closes_ ? -1 : 0;
+    std::string& part = parts_[next_];
+    if (part.empty()) {
+      next_++;
+      return 0;
+    }
+    const size_t n = std::min(size, part.size());
+    std::copy(part.begin(), part.begin() + static_cast<std::ptrdiff_t>(n), data);
+    part.erase(0, n);
+    if (part.empty()) next_++;
+    reads++;
+    return static_cast<int>(n);
+  }
+  uint32_t nowMs() override { return ms; }
+  void pause() override { ms++; }
+  uint32_t ms = 0;
+  int reads = 0;
+
+ private:
+  std::vector<std::string> parts_;
+  size_t next_ = 0;
+  bool closes_;
+};
+
+std::string readAll(core::BodyReader& r) {
+  std::string body;
+  int c;
+  while ((c = r.next()) >= 0) body += static_cast<char>(c);
+  return body;
+}
+
+core::BodyLimits withLength(int64_t length) {
+  core::BodyLimits l;
+  l.length = length;
+  return l;
 }
 
 std::vector<CommandParser::Event> feedAll(CommandParser& p, const std::string& bytes,
@@ -566,6 +614,94 @@ void test_crc32_matches_zlib() {
                           core::crc32(reinterpret_cast<const uint8_t*>(text.data()), text.size()));
 }
 
+// --- Body reader (AP1, 2026-12-08) ------------------------------------------
+
+void test_url_host() {
+  TEST_ASSERT_EQUAL_STRING("api.mvg.de", core::urlHost("https://api.mvg.de/.rest/x?y=1").c_str());
+  TEST_ASSERT_EQUAL_STRING("a.b", core::urlHost("https://a.b:8443/x").c_str());
+  TEST_ASSERT_EQUAL_STRING("a.b", core::urlHost("https://a.b?x").c_str());
+  TEST_ASSERT_EQUAL_STRING("", core::urlHost("no address").c_str());
+}
+
+void test_body_ends_at_content_length_in_blocks() {
+  std::string big(1300, 'x');
+  FakeSource source({big + "garbage after the length"}, false);
+  core::BodyReader r(source, withLength(1300));
+  TEST_ASSERT_EQUAL_size_t(1300, readAll(r).size());
+  TEST_ASSERT_FALSE(r.incomplete());
+  TEST_ASSERT_FALSE(r.timedOut());
+  TEST_ASSERT_EQUAL_INT(3, source.reads);  // 512 + 512 + 276, never past the length
+}
+
+void test_body_cut_off_before_content_length_is_incomplete() {
+  FakeSource source({"0123456789"}, true);
+  core::BodyReader r(source, withLength(20));
+  TEST_ASSERT_EQUAL_STRING("0123456789", readAll(r).c_str());
+  TEST_ASSERT_TRUE(r.incomplete());
+}
+
+void test_body_without_length_ends_with_the_connection() {
+  FakeSource source({"{\"a\":", "", "1}"}, true);
+  core::BodyReader r(source, core::BodyLimits{});
+  TEST_ASSERT_EQUAL_STRING("{\"a\":1}", readAll(r).c_str());
+  TEST_ASSERT_FALSE(r.incomplete());
+}
+
+void test_chunked_body_needs_the_last_chunk() {
+  core::BodyLimits chunked;
+  chunked.chunked = true;
+  FakeSource complete({"3\r\nabc\r\n0\r\n\r\n"}, true);
+  core::BodyReader a(complete, chunked);
+  TEST_ASSERT_EQUAL_STRING("abc", readAll(a).c_str());
+  TEST_ASSERT_FALSE(a.incomplete());
+  FakeSource cut({"3\r\nabc\r\n"}, true);  // no last chunk
+  core::BodyReader b(cut, chunked);
+  TEST_ASSERT_EQUAL_STRING("abc", readAll(b).c_str());
+  TEST_ASSERT_TRUE(b.incomplete());
+  FakeSource bad({"zz\r\nabc"}, true);
+  core::BodyReader c(bad, chunked);
+  readAll(c);
+  TEST_ASSERT_TRUE(c.incomplete());
+}
+
+void test_body_times_out_and_stops_at_limits() {
+  FakeSource silent({"ab"}, false);
+  core::BodyLimits idle = withLength(10);
+  idle.idle_ms = 100;
+  core::BodyReader a(silent, idle);
+  TEST_ASSERT_EQUAL_STRING("ab", readAll(a).c_str());
+  TEST_ASSERT_TRUE(a.timedOut());
+  TEST_ASSERT_TRUE(silent.ms >= 100);
+
+  // The time limit counts from the start of the request.
+  FakeSource slow({"ab"}, false);
+  slow.ms = 5000;
+  core::BodyLimits limit = withLength(10);
+  limit.limit_ms = 4000;
+  limit.start_ms = 0;
+  core::BodyReader b(slow, limit);
+  readAll(b);
+  TEST_ASSERT_TRUE(b.tooLong());
+  TEST_ASSERT_FALSE(b.timedOut());
+
+  FakeSource large({std::string(600, 'x')}, true);
+  core::BodyLimits size;
+  size.max_bytes = 512;
+  core::BodyReader c(large, size);
+  TEST_ASSERT_EQUAL_size_t(512, readAll(c).size());
+  TEST_ASSERT_TRUE(c.tooLarge());
+}
+
+void test_body_stops_for_a_button() {
+  core::setFetchCancelCheck([] { return true; });
+  FakeSource source({"abc"}, true);
+  core::BodyReader r(source, withLength(3));
+  TEST_ASSERT_EQUAL_STRING("", readAll(r).c_str());
+  TEST_ASSERT_TRUE(r.cancelled());
+  core::setFetchCancelCheck(nullptr);
+  core::takeFetchCancelled();
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_url_encode);
@@ -573,6 +709,13 @@ int main() {
   RUN_TEST(test_chunk_lengths_are_removed);
   RUN_TEST(test_chunk_split_like_the_network);
   RUN_TEST(test_malformed_chunks_fail);
+  RUN_TEST(test_url_host);
+  RUN_TEST(test_body_ends_at_content_length_in_blocks);
+  RUN_TEST(test_body_cut_off_before_content_length_is_incomplete);
+  RUN_TEST(test_body_without_length_ends_with_the_connection);
+  RUN_TEST(test_chunked_body_needs_the_last_chunk);
+  RUN_TEST(test_body_times_out_and_stops_at_limits);
+  RUN_TEST(test_body_stops_for_a_button);
   RUN_TEST(test_wifi_attempt_ends_with_timeout_then_pauses_grow);
   RUN_TEST(test_wifi_restart_after_six_failures_and_reset_when_connected);
   RUN_TEST(test_wifi_lost_connection_and_missing_credentials);

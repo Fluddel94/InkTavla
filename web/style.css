@@ -336,7 +336,7 @@ body.wide .bar > div { max-width: none; }
 .dot.warn { background: var(--warn); }
 .dot.bad { background: var(--bad); }
 
-/* TomTom drive time (R3): guide, places, and the preview of "Route testen"
+/* TomTom route widget (R3): guide, places, and the preview of "Route testen"
    in black and white like the e-paper (also in dark mode). */
 ol.steps { margin: 2px 0 6px; padding-left: 22px; font-size: 14px; line-height: 1.45; }
 ol.steps li + li { margin-top: 4px; }

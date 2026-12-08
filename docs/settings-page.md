@@ -53,7 +53,7 @@ column stay in the file. The second line of a row tells the current
 entries of its page (for example "MVG · Marienplatz · Zwei Richtungen");
 a row shows at most one mark: **n Fehler** / **n errors**, **Einrichten** /
 **Set up** (departures without a station, weather without a place,
-calendar without an address, drive time without a key, start or goal) or **geändert** / **changed** (differs from
+calendar without an address, route without a key, start or goal) or **geändert** / **changed** (differs from
 the settings as loaded, not saved yet). In a window at least 860 px wide
 the overview stays on the left and the chosen page is shown on the right
 (without a page chosen, "Layout und Darstellung"). The bar with **Speichern und neu starten** / **Save
@@ -86,7 +86,7 @@ turns its part of the band sentence off.
   [the calendar](widgets/calendar.md#the-calendar-address)), and the settings
   of the column under **Anzeige** / **Display**, **Filter** and **Abruf** /
   **Updates**.
-- **Fahrzeit / Drive time:** four parts. **Schlüssel** /
+- **Route:** four parts. **Schlüssel** /
   **Key**: the own TomTom key (enter, test, replace or delete; a short
   guide for MyTomTom opens while none is set). **Strecke** / **Route**:
   start and goal over TomTom's search (coordinates by hand under
@@ -95,7 +95,7 @@ turns its part of the band sentence off.
   und Test** / **Map and test**: **Norden oben** / **North up** and
   **Route testen** / **Test route** with a preview like the column.
   **Zeitfenster** / **Time window** with the requests it needs a month;
-  see [drive time](widgets/route.md#setting-it-up).
+  see [route](widgets/route.md#setting-it-up).
 - **WLAN / Wi-Fi:** the current network (name, signal, address) and **WLAN
   wechseln** / **Change Wi-Fi**, which tests a new network and saves it only
   if the display can connect (otherwise it goes back to the old one).

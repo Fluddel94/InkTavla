@@ -143,12 +143,25 @@ void DisplayController::publishReportsIfChanged() {
   publishSourceReports(published_);
 }
 
+bool DisplayController::arrivedLate(Scheduler::TaskId id, int64_t wall_s) const {
+  // Data waiting for the next regular redraw came after the minute of its
+  // slot had passed (e.g. behind a long fetch, or at the start): the redraw
+  // that should have shown it is over, so draw it now.
+  const Schedule& s = scheduler_.schedule(id);
+  if (s.offset_s < 0 || !isValidUnixTime(wall_s)) return false;
+  return wall_s % 60 < s.offset_s % 60;
+}
+
 bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
   const int64_t before_ms = clock_.monotonicMs();
   takeFetchProblem();    // left over from a request outside the loop
   takeFetchCancelled();  // likewise
+  takeFetchTimes();
+  takeFetchPause();
   const bool ok = e.content->fetch(wall_s);
   const int64_t after_ms = clock_.monotonicMs();
+  const FetchTimes times = takeFetchTimes();
+  const uint32_t pause_s = takeFetchPause();
   wall_s = clock_.wallTime();
   const char* name = e.content->logName();
   if (takeFetchCancelled()) {
@@ -161,6 +174,15 @@ bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
   }
   SourceReport& r = e.report;
   r.last_duration_ms = clampMs(after_ms - before_ms);
+  FetchTimes& m = e.period_phases_max;
+  m.dns_ms = std::max(m.dns_ms, times.dns_ms);
+  m.connect_ms = std::max(m.connect_ms, times.connect_ms);
+  m.read_ms = std::max(m.read_ms, times.read_ms);
+  const uint64_t http_ms = uint64_t{times.dns_ms} + times.connect_ms + times.read_ms;
+  if (http_ms > 0 && r.last_duration_ms > http_ms) {
+    e.period_rest_max_ms =
+        std::max(e.period_rest_max_ms, static_cast<uint32_t>(r.last_duration_ms - http_ms));
+  }
   // Without a network a failure is no result yet (start screen).
   if (ok || network_connected_) e.has_result = true;
   if (ok) {
@@ -216,7 +238,7 @@ bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
     e.long_failure_logged = true;
   }
   e.freshness.failure(after_ms);
-  scheduler_.markFailure(id, after_ms, wall_s);
+  scheduler_.markFailure(id, after_ms, wall_s, pause_s);
   return true;
 }
 
@@ -229,11 +251,26 @@ void DisplayController::logSummary() {
                              e.period_successes == 0 ? 0 : e.period_ms / e.period_successes,
                              e.period_max_ms)
                 .c_str());
+    const FetchTimes& m = e.period_phases_max;
+    if (m.dns_ms + m.connect_ms + m.read_ms > 0) {
+      logInfo(e.content->logName(), "%s",
+              fetchPhasesText(m.dns_ms, m.connect_ms, m.read_ms, e.period_rest_max_ms).c_str());
+    }
     e.period_successes = 0;
     e.period_failures = 0;
     e.period_ms = 0;
     e.period_max_ms = 0;
+    e.period_phases_max = FetchTimes{};
+    e.period_rest_max_ms = 0;
   }
+  if (period_partial_ + period_full_ > 0) {
+    logInfo("display", "%s",
+            refreshSummaryText(period_partial_, period_partial_max_ms_, period_full_,
+                               period_full_max_ms_)
+                .c_str());
+  }
+  period_partial_ = period_full_ = 0;
+  period_partial_max_ms_ = period_full_max_ms_ = 0;
   if (summary_hook_) summary_hook_();
 }
 
@@ -310,7 +347,9 @@ int64_t DisplayController::step() {
       // unless it is the first or comes after a failure.
       const bool quiet = !e.content->drawsAtOnce() && e.has_result && e.report.failures_in_row == 0;
       if (fetch(e, id, wall_s)) {
-        if (!quiet || e.report.failures_in_row > 0) redraw_needed = true;
+        if (!quiet || e.report.failures_in_row > 0 || arrivedLate(id, wall_s)) {
+          redraw_needed = true;
+        }
       } else {
         stopped = true;
       }
@@ -386,7 +425,16 @@ void DisplayController::redraw(int64_t now_ms) {
   const FrameView frame = renderer_.render(state_);
   const RefreshPlan plan = planner_.plan(shown_view_, frame, renderer_.areas(), now_ms);
   if (!plan.needed()) return;
+  const int64_t before_ms = clock_.monotonicMs();
   display_.show(frame.data, frame.stride, plan.mode, plan.regions.data(), plan.regions.size());
+  const uint32_t took_ms = clampMs(clock_.monotonicMs() - before_ms);
+  if (plan.mode == hal::Refresh::kFull) {
+    period_full_++;
+    period_full_max_ms_ = std::max(period_full_max_ms_, took_ms);
+  } else {
+    period_partial_++;
+    period_partial_max_ms_ = std::max(period_partial_max_ms_, took_ms);
+  }
   planner_.done(plan, now_ms);
   shown_.assign(frame.data, frame.data + frame.stride * frame.height);
   shown_view_ = {shown_.data(), frame.width, frame.height, frame.stride};
