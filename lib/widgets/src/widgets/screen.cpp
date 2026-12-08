@@ -130,7 +130,8 @@ void Screen::drawArea(View& view, const ui::Rect& area, const core::ScreenState&
         if (!p.message.empty()) {
           view.drawMessage(canvas, language_, p.message, p.detail);
         } else {
-          view.drawMessage(canvas, language_, ui::text(language_, ui::Text::kNoData), "");
+          view.drawMessage(canvas, language_, ui::text(language_, ui::Text::kUpdateFailed),
+                           ui::text(language_, ui::Text::kRetrying));
         }
       } else {
         view.drawMessage(canvas, language_, ui::text(language_, ui::Text::kNoConnection),

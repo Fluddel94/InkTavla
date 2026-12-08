@@ -401,6 +401,18 @@ void test_no_connection_from_the_start() {
   checkPanel(rig.display, "sim_no_connection");
 }
 
+void test_update_failed() {
+  // Connected, but the departures keep failing from the start (e.g. HTTP 509)
+  // and the source knows no better reason: after the grace period the column
+  // says so and that the device keeps trying (BF1).
+  Rig rig(kConfig, "update_failed");
+  rig.source.fail = true;
+  rig.app.controller().setNetworkConnected(true);
+  rig.runUntil(95000);
+  TEST_ASSERT_TRUE(rig.app.controller().state().contents[0].state == core::DataState::kNoData);
+  checkPanel(rig.display, "sim_update_failed");
+}
+
 void test_start_screen() {
   // Data at the first connection: the start screen is not even drawn, the
   // first frame is the briefing (in the simulation fetches take no time).
@@ -699,7 +711,7 @@ void test_access_notices() {
 
 // A wrong calendar address (the server sends a sign-in page instead of the
 // iCal file): shown at once in the column and in the sentence, without the
-// minute of "Wird geladen …" and "Keine Daten".
+// minute of "Wird geladen …" and "Abruf fehlgeschlagen".
 void test_calendar_address_wrong() {
   Rig rig(kBriefingConfig, "calendar_address", true, kBriefingMorning);
   rig.weather.fixture = "muenchen_20261022.json";
@@ -901,6 +913,7 @@ int main() {
   RUN_TEST(test_short_outage_is_bridged_then_age_is_shown);
   RUN_TEST(test_mvg_fetch_is_spread_over_the_minute);
   RUN_TEST(test_no_connection_from_the_start);
+  RUN_TEST(test_update_failed);
   RUN_TEST(test_start_screen);
   RUN_TEST(test_station_name_from_the_api);
   RUN_TEST(test_station_name_after_a_failure);

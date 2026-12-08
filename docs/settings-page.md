@@ -47,7 +47,8 @@ row opens a page of its own (the address ends in `#/mvg`, `#/wifi` …, so the
 back button of the browser leads to the overview and reloading stays on
 the page); **‹ Übersicht** / **‹ Overview** leads back. The widgets listed
 are those in a column (in the order of the columns) and the weather, which
-keeps its row without a column because the band shows it. A widget without
+keeps its row without a column while its band switch is on, because the
+band shows it. A widget without
 a symbol of its own gets a plain square. The settings of a widget without a
 column stay in the file. The second line of a row tells the current
 entries of its page (for example "MVG · Marienplatz · Zwei Richtungen");
@@ -75,7 +76,10 @@ turns its part of the band sentence off.
   widget's settings); below that the language, the full refresh and the
   dotted lines between the columns. Every widget is offered once; choosing
   one that is in another column already swaps the two. With three widgets
-  the wide column moves to where the departures are.
+  the wide column moves to where the departures are. Switching between
+  band + 2 and band + 3 keeps the widgets shown so far where they fit; of
+  two widgets that both need the wide column (departures and route) band + 3
+  keeps the first.
 - **Abfahrten / Departures** (MVG): station search, one list, two
   directions or two stations, and the lines to show; see
   [departures](widgets/departures.md#setting-it-up).

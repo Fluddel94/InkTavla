@@ -16,7 +16,8 @@ enum class Text {
   kAsOf,          // age hint: "Stand 14:32"
   kNoConnection,  // a widget has never received data
   kNoConnectionDetail,
-  kNoData,        // a widget's data could not be read
+  kUpdateFailed,  // a widget's data could not be fetched
+  kRetrying,      // below it: tried again by itself
   kLoading,       // a widget waiting for its first data
   kNotSetUp,      // a column or widget without the settings it needs
   kNotAvailable,  // a widget that does not exist (yet)

@@ -11,7 +11,8 @@
 //  - stale (updates failing for 60 s or more): the view draws the last data
 //    with the badge "Stand 14:32" in its title
 //  - waiting for the first data: only the column title
-//  - no data for 60 s or more: "Keine Verbindung" (no Wi-Fi) or "Keine Daten"
+//  - no data for 60 s or more: "Keine Verbindung" (no Wi-Fi), the source's
+//    problem or "Abruf fehlgeschlagen" / "Neuer Versuch läuft automatisch"
 //  - not set up: the source's setup message
 // Views without sources are always drawn.
 //

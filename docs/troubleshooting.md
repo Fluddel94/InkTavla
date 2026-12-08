@@ -24,7 +24,8 @@ Texts in a column or on the whole screen (German; in English with
 | "Kalender nicht erreichbar" | The calendar service has not answered for a minute. | Nothing; the display keeps trying. If it stays, look at the [system log](system-log.md). |
 | "Passt hier nicht" | The widget needs a wider column (the departures need step M). | Choose another arrangement on the page *Layout und Darstellung* ([columns](screen.md#layouts-and-columns)). |
 | "Stand 14:32" next to a title | The data could not be updated for more than a minute; it is from 14:32. | Usually nothing; it goes away with the next update. |
-| "Keine Verbindung" / "Keine Daten" | No data since the start. | Check the Wi-Fi; see the [system log](system-log.md). |
+| "Keine Verbindung" / "No connection" | No data since the start, no Wi-Fi. | Check the Wi-Fi; see the [system log](system-log.md). |
+| "Abruf fehlgeschlagen" / "Update failed" | No data since the start; the Wi-Fi works, but the service does not answer or refuses (the device keeps trying). | See the reason in the [system log](system-log.md) (`fetch failed: …`) or on the system page (KEY2). |
 | Struck-through Wi-Fi symbol after the time | No Wi-Fi for more than a minute. | The display reconnects by itself; see [below](#the-display-connects-to-a-far-access-point). |
 | "Noch kein WLAN eingerichtet." | No Wi-Fi saved (new or erased device). | Set it up over USB as the screen says, or with the [web installer](updating.md#web-installer). |
 | "Das WLAN ist nicht erreichbar." | The saved Wi-Fi has not been reached for 10 minutes since the start (e.g. a new router). | Check the router, or set up the new Wi-Fi over USB. |

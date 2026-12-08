@@ -1016,17 +1016,21 @@ function renderLayout() {
   const needWide = layout && layout.wide ? S.widgets.filter((w) => w.min === layout.wide).map((w) => widgetName(w.id)) : [];
   $("assignmentHint").textContent = t("assignmentHint") + (needWide.length ? " " + t("wideHint", { names: needWide.join(", ") }) : "");
 }
-// Another layout: fewer columns keep the first widgets, more columns get the
-// first widgets that are not shown yet.
+// Another layout: the first combination of n widgets that fits, the widgets
+// shown so far first and in their order (band + 2 with two wide widgets
+// keeps only the first of them in band + 3).
 function chooseLayout(n) {
   if (n === slotIds.length) return;
-  const ids = slotIds.slice(0, n);
-  while (ids.length < n) {
-    const free = S.widgets.filter((w) => !ids.includes(w.id));
-    const next = free.find((w) => allFit([...ids, w.id])) || free[0] || S.widgets[0];
-    ids.push(next.id);
-  }
-  slotIds = ids;
+  const order = [...slotIds, ...S.widgets.map((w) => w.id).filter((id) => !slotIds.includes(id))];
+  const pick = (from, ids) => {
+    if (ids.length === n) return allFit(ids) ? ids : null;
+    for (let k = from; k < order.length; k++) {
+      const found = pick(k + 1, [...ids, order[k]]);
+      if (found) return found;
+    }
+    return null;
+  };
+  slotIds = pick(0, []) || order.slice(0, n);
   layoutChanged();
 }
 $("language").addEventListener("change", renderLayout);
@@ -1531,8 +1535,8 @@ function back(e) {
 }
 
 // Rows of the overview. The widgets come from S.widgets: those of the places
-// in their order, then one the band shows anyway (the weather) and one with
-// an entry to correct.
+// in their order, then one the band shows without a column (the weather,
+// while its band switch is on) and one with an entry to correct.
 const HOME = [["g_display", ["layout"]], ["g_widgets", null],
   ["g_device", ["wifi", "firmware", "backup", "time", "restart"]], ["g_diag", ["system"]]];
 const PAGE_ICONS = { layout: "layout", wifi: "wifi",
@@ -1541,7 +1545,8 @@ const pageIcon = (name) => (PAGES[name] ? PAGES[name].page.icon : PAGE_ICONS[nam
 function homeWidgets() {
   const shown = [];
   for (const id of slotIds) if (!shown.includes(id)) shown.push(id);
-  for (const w of S.widgets) if ((w.band_alone || pageErrors[w.id]) && !shown.includes(w.id)) shown.push(w.id);
+  const inBand = (w) => w.band_alone && $("band-" + w.id) && $("band-" + w.id).checked;
+  for (const w of S.widgets) if ((inBand(w) || pageErrors[w.id]) && !shown.includes(w.id)) shown.push(w.id);
   return shown;
 }
 // Second line of a row, from the forms as they are now (not as saved).

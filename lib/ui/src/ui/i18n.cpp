@@ -40,8 +40,10 @@ const char* text(Language language, Text id) {
       return de ? "Keine Verbindung" : "No connection";
     case Text::kNoConnectionDetail:
       return de ? "Wartet auf WLAN" : "Waiting for Wi-Fi";
-    case Text::kNoData:
-      return de ? "Keine Daten" : "No data";
+    case Text::kUpdateFailed:
+      return de ? "Abruf fehlgeschlagen" : "Update failed";
+    case Text::kRetrying:
+      return de ? "Neuer Versuch läuft automatisch" : "Retrying automatically";
     case Text::kLoading:
       return de ? "Wird geladen …" : "Loading …";
     case Text::kNotSetUp:
