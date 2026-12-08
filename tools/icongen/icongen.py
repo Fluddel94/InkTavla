@@ -111,7 +111,7 @@ def strokes(d, n, xs, st):
 
 
 def sun(d, cx, cy, r, st, ray_len):
-    # Filled disc (Tobias, 2026-10-21: the sun is filled in every symbol).
+    # Filled disc (design decision 2026-10-21: the sun is filled in every symbol).
     d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
     g = r * 0.4
     for i in range(8):

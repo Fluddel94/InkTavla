@@ -69,6 +69,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Saving, resetting or restarting right after a firmware update (settings
+  page or USB) no longer brings back the previous firmware.
+- A long weather location name no longer pushes the credit "Open-Meteo" out
+  of the column title; the name is shortened instead.
 - An answer that is cut off (the connection ends before the announced
   length) counts as a failed update instead of a success.
 - If the name of the station cannot be fetched, it is asked again after 1,

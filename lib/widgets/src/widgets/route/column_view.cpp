@@ -387,11 +387,14 @@ void RouteColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
   // The age badge replaces the credit while the data is old.
   ui::drawColumnTitle(canvas, 0, width, ui::kColumnTitleBaseline, title(language),
                       context.note.empty() ? kAttribution : context.note, &ui::kCarIcon,
-                      context.note_alert);
+                      context.note_alert, context.note.empty());
   const Trip& trip = source_.trip();
   if (trip.routes.empty()) return;
   const Route& main = trip.routes[0];
-  const bool live = core::inWindow(source_.config().window, context.now_s);
+  const core::TimeWindow& window = source_.config().window;
+  const bool live = tripIsCurrent(trip, window, context.now_s);
+  // The window is open, its first update is not there yet.
+  const bool waiting = !live && core::inWindow(window, context.now_s);
   const int left = step_ >= ui::SizeStep::kL ? kLeftL : kLeftM;
 
   // The map begins kTextGap right of the widest text actually drawn: the
@@ -421,7 +424,7 @@ void RouteColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
                                  label(language, Label::kNoTraffic)));
   }
 
-  const bool bottom = !live || trip.routes.size() > 1;
+  const bool bottom = live ? trip.routes.size() > 1 : !waiting;
   const int map_bottom = bottom ? kMapBottom : canvas.height();
   const int map_left = std::min(left, text_right + kTextGap + kStartRadius - kMapPadding);
   drawMap(canvas, trip, live, source_.config().north_up, map_left, kMapTop, width - map_left,
@@ -430,7 +433,7 @@ void RouteColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
   if (live && trip.routes.size() > 1) {
     heading(canvas, width, Label::kAlternatives, language);
     alternativeRows(canvas, trip, width, language);
-  } else if (!live) {
+  } else if (!live && !waiting) {
     heading(canvas, width, Label::kWindow, language);
     ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, kRowBaseline,
                  nextUpdate(source_.config().window, context.now_s, language));

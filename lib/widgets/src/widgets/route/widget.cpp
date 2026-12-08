@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "core/psram.h"
+#include "core/time.h"
 #include "widgets/route/column_view.h"
 #include "widgets/route/texts.h"
 
@@ -115,13 +116,16 @@ Part bandPart(const Trip& trip, const BandContext& context) {
   return part;
 }
 
+bool tripIsCurrent(const Trip& trip, const core::TimeWindow& window, int64_t now_s) {
+  if (!core::inWindow(window, now_s) || !core::inWindow(window, trip.fetched_s)) return false;
+  if (now_s - trip.fetched_s <= 2 * static_cast<int64_t>(intervalSeconds(window))) return true;
+  core::LocalTime now, fetched;
+  return core::toLocalTime(now_s, now) && core::toLocalTime(trip.fetched_s, fetched) &&
+         now.year == fetched.year && now.month == fetched.month && now.day == fetched.day;
+}
+
 Part RouteSource::bandPart(const BandContext& context) const {
-  // Only in the time window, and only from an update made in it (R4): the
-  // update at start outside the window does not count.
-  if (!core::inWindow(config_.window, context.now_s) ||
-      !core::inWindow(config_.window, trip_.fetched_s)) {
-    return {};
-  }
+  if (!tripIsCurrent(trip_, config_.window, context.now_s)) return {};
   return route::bandPart(trip_, context);
 }
 

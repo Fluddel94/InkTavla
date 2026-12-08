@@ -392,7 +392,7 @@ void drawWeatherColumn(ui::Canvas& canvas, const Forecast& forecast, const Colum
   ui::drawColumnTitle(canvas, 0, canvas.width(), ui::kColumnTitleBaseline,
                       place ? options.place : name(options.language),
                       options.note.empty() ? kAttribution : options.note,
-                      place ? &ui::kPinIcon : nullptr, options.note_alert);
+                      place ? &ui::kPinIcon : nullptr, options.note_alert, options.note.empty());
   drawChart(canvas, columnChart(forecast, options.now_s, canvas.width(), options.points));
   if (options.day_parts) {
     drawDayParts(canvas, forecast, options.now_s, options.language);

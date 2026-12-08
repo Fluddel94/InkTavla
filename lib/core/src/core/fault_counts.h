@@ -5,7 +5,7 @@
 // connection was lost ("drops") and how often each data source failed
 // ("fails"), since the start and in the last 24 hours. A fail is a series
 // of failed attempts until the source works again: it counts once, however
-// often it is retried (Tobias 2026-11-07).
+// often it is retried (design decision 2026-11-07).
 //
 // "Since the start" is kept in RAM. The last 24 hours are kept in 24 hourly
 // buckets (keyed by the wall-clock hour) in RTC memory on the device, so

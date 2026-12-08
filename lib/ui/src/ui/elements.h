@@ -52,11 +52,13 @@ int drawTitleArrow(Canvas& canvas, int x, int baseline);
 // (16 x 16 px, e.g. kStationIcon; a widget may bring its own), the title
 // in spaced capitals (Bold 15, +2 px) from x0 and an optional note on the
 // right ending at x1 (Medium 15, e.g. "KW 43", "4 min zu Fuß"). A note that
-// would touch the title is left out. With alert the note is shown in a
+// would touch the title is left out, unless keep_note (a credit the terms of
+// a data source require): then the title is shortened instead. With alert the note is shown in a
 // small black badge with a warning sign instead (age hint "Stand 14:32");
 // then the title is shortened if needed. Returns the x after the title.
 int drawColumnTitle(Canvas& canvas, int x0, int x1, int baseline, std::string_view title,
-                    std::string_view note = {}, const Icon* icon = nullptr, bool alert = false);
+                    std::string_view note = {}, const Icon* icon = nullptr, bool alert = false,
+                    bool keep_note = false);
 
 // Baseline of the first column title (y 234 on the screen, columns start at
 // y 205).

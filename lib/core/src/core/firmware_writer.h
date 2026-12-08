@@ -6,7 +6,8 @@
 // app image with the InkTavla marker, core/firmware_check.h) before it is
 // written; at the end the image is verified by the Update library and set
 // as the next boot partition. After the restart it is confirmed once it
-// runs (main.cpp); otherwise the bootloader goes back to the old firmware.
+// runs (main.cpp) or before a planned restart (confirmPendingFirmware());
+// otherwise the bootloader goes back to the old firmware.
 //
 // On the first problem the update is aborted and the old firmware stays
 // the boot partition; error() says why (English, the page translates it).
@@ -20,6 +21,13 @@
 #include "core/firmware_check.h"
 
 namespace core {
+
+// Marks the running firmware as good if it still waits for that
+// (PENDING_VERIFY); else nothing. The bootloader takes any restart before
+// as a failed start and goes back to the old firmware, so every planned
+// restart calls this first (any task). Does nothing while another firmware
+// is already set to boot: the ESP-IDF would mark that untested one.
+void confirmPendingFirmware();
 
 class FirmwareWriter {
  public:

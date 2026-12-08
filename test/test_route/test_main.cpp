@@ -620,6 +620,42 @@ void test_view_outside_window() {
   drawColumns(source, kEvening, ui::Language::kGerman, "route_columns_evening");
 }
 
+// Window opens at 6:00 with the data of an earlier day (last update 9:28):
+// neither column nor band may show it as the traffic of now.
+void test_old_trip_is_not_current() {
+  constexpr int64_t kToday6 = 1796101200;        // Tuesday 2026-12-01 06:00 CET
+  constexpr int64_t kYesterday928 = 1796027280;  // Monday 09:28
+  constexpr int64_t kFriday928 = 1795768080;     // Friday 2026-11-27 09:28
+  FakeApi api;
+  route::RouteSource source(placesSet(), api);
+  const core::TimeWindow& window = source.config().window;
+  widgets::BandContext context;
+  context.language = ui::Language::kGerman;
+  for (int64_t fetched : {kYesterday928, kFriday928}) {
+    source.fetch(fetched);
+    context.now_s = fetched;
+    TEST_ASSERT_TRUE(route::tripIsCurrent(source.trip(), window, context.now_s));
+    TEST_ASSERT_FALSE(source.bandPart(context).text.empty());
+    context.now_s = kToday6;
+    TEST_ASSERT_FALSE(route::tripIsCurrent(source.trip(), window, context.now_s));
+    TEST_ASSERT_TRUE(source.bandPart(context).text.empty());
+  }
+  // Today's data stays current during an outage (the title shows its age).
+  source.fetch(kToday6 + 50);
+  TEST_ASSERT_TRUE(route::tripIsCurrent(source.trip(), window, kToday6 + 3600));
+  // "always": still current right after midnight.
+  source.fetch(kToday6 - 6 * 3600 - 60);
+  TEST_ASSERT_TRUE(
+      route::tripIsCurrent(source.trip(), core::TimeWindow{}, kToday6 - 6 * 3600 + 60));
+}
+
+void test_view_window_open_before_first_update() {
+  FakeApi api;
+  route::RouteSource source(placesSet(), api);
+  source.fetch(1796027280);  // yesterday 09:28
+  drawColumns(source, 1796101200, ui::Language::kGerman, "route_columns_opening");
+}
+
 // --- Setup help (settings page, R3) --------------------------------------------------
 
 JsonDocument json(const std::string& text) {
@@ -745,6 +781,8 @@ int main() {
   RUN_TEST(test_view_north_up);
   RUN_TEST(test_view_without_alternatives_and_stale);
   RUN_TEST(test_view_outside_window);
+  RUN_TEST(test_old_trip_is_not_current);
+  RUN_TEST(test_view_window_open_before_first_update);
   RUN_TEST(test_place_search);
   RUN_TEST(test_key_test);
   RUN_TEST(test_route_test_places_and_reply);

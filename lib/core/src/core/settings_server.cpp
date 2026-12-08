@@ -717,6 +717,7 @@ void task(void*) {
         const SettingsSession::Snapshot snapshot = session.snapshot(monotonicMs());
         memcpy(kept, &snapshot, sizeof(snapshot));
       }
+      confirmPendingFirmware();
       logInfo("system", "restarting (%s)", reason);
       Serial.flush();
       ESP.restart();

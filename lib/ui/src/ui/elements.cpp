@@ -133,7 +133,7 @@ int drawTitleArrow(Canvas& canvas, int x, int baseline) {
 }
 
 int drawColumnTitle(Canvas& canvas, int x0, int x1, int baseline, std::string_view title,
-                    std::string_view note, const Icon* icon, bool alert) {
+                    std::string_view note, const Icon* icon, bool alert, bool keep_note) {
   int x = x0;
   if (icon != nullptr) {
     drawIcon(canvas, x, baseline - 15, *icon);
@@ -156,7 +156,9 @@ int drawColumnTitle(Canvas& canvas, int x0, int x1, int baseline, std::string_vi
     return drawTrackedText(canvas, font, x, baseline, text, kColumnTitleSpacing);
   }
 
-  text = fitTracked(font, text, kColumnTitleSpacing, x1 - x);
+  const int reserved =
+      keep_note && !note.empty() ? textWidth(columnNoteFont(), note) + kColumnNoteGap : 0;
+  text = fitTracked(font, text, kColumnTitleSpacing, x1 - reserved - x);
   const int end = drawTrackedText(canvas, font, x, baseline, text, kColumnTitleSpacing);
   if (!note.empty() && end + kColumnNoteGap <= x1 - textWidth(columnNoteFont(), note)) {
     drawText(canvas, columnNoteFont(), x1, baseline, note, Color::kBlack, Align::kRight);

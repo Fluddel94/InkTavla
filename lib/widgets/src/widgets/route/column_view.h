@@ -1,7 +1,7 @@
 #pragma once
 
 // View of the route widget in a column (R2, 2026-12-04, design
-// "route_vorschau_stau" chosen by Tobias): steps M and L.
+// "route_vorschau_stau"): steps M and L.
 //
 //   [car] FAHRZEIT                    © TomTom
 //   A99            .--------------.
@@ -19,7 +19,9 @@
 // and hooks fit with the same scale for x and y. Alternatives are dotted
 // with a numbered mark at the point farthest from the main route.
 // Outside the time window: the travel time with free roads ("ohne
-// Verkehr"), the main route without jams and the next update.
+// Verkehr"), the main route without jams and the next update. The same
+// without the next update while the open window has no data of its own yet
+// (tripIsCurrent()).
 // The lines are rounded on the screen (Chaikin, 3 passes; "Fix zu R –
 // MyTomTom, Karte glätten", 2026-12-05, variant B): jams, ends and the
 // numbered marks sit on the rounded line.

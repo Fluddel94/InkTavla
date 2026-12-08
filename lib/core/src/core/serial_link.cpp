@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/firmware_writer.h"
 #include "core/improv.h"
 #include "core/littlefs_store.h"
 #include "core/syslog.h"
@@ -185,6 +186,7 @@ void handleCommand(const CommandParser::Event& event) {
                                                  options.info ? options.info() : "", &secrets);
   send(reply.text);
   if (reply.restart) {
+    confirmPendingFirmware();
     logInfo("system", "restarting (settings over USB)");
     Serial.flush();
     vTaskDelay(pdMS_TO_TICKS(500));

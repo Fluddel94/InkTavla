@@ -20,6 +20,7 @@
 #include "core/fault_counts.h"
 #include "core/fetch_cancel.h"
 #include "core/firmware_check.h"
+#include "core/firmware_writer.h"
 #include "core/keys.h"
 #include "core/log_texts.h"
 #include "core/secrets.h"
@@ -197,14 +198,13 @@ void updateNotice(bool connected) {
   app->controller().setAccessNotice(notice);
 }
 
-// A firmware from the settings page is confirmed once it runs properly;
-// if it crashes or restarts before, the bootloader goes back to the
-// previous one.
+// A firmware from the settings page is confirmed once it runs properly (or
+// before a planned restart); if it crashes before, the bootloader goes back
+// to the previous one.
 void confirmFirmware(bool connected) {
   if (!firmware_pending || !core::firmwareConfirmed(core::monotonicMs(), connected)) return;
-  esp_ota_mark_app_valid_cancel_rollback();
+  core::confirmPendingFirmware();
   firmware_pending = false;
-  core::logInfo("update", "new firmware confirmed");
 }
 
 }  // namespace

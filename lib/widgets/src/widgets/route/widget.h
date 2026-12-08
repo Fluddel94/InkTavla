@@ -59,6 +59,12 @@ inline constexpr int kTrafficMinDelayS = 300;
 // closed on the A99." ... "Road closed.".
 Part bandPart(const Trip& trip, const BandContext& context);
 
+// True if column and band may show the trip as the traffic of now: now and
+// its update lie in the time window, and the update is of today (or younger
+// than two intervals, for a window that runs through midnight, "always").
+// Else yesterday's jams would show when the window opens.
+bool tripIsCurrent(const Trip& trip, const core::TimeWindow& window, int64_t now_s);
+
 class RouteSource : public DataSource {
  public:
   // api must outlive the source.

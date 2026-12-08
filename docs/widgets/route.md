@@ -106,6 +106,9 @@ removes it) and send a configuration file with the settings below
 - **Outside the time window** the column shows the travel time with free
   roads ("ohne Verkehr"), the route without jams and when the next update
   comes ("Nächste Abfrage Mi 6:00").
+- When the window opens, the column and the band do not show the traffic of
+  an earlier day: until the first update the column shows the travel time
+  with free roads.
 - While the data is old, the age badge ("Stand 7:45") takes the place of
   "© TomTom" in the title, like in the other columns.
 

@@ -585,6 +585,13 @@ void test_column_title_note_and_badge() {
   ui::drawColumnTitle(c3, 0, 214, 20, "Abfahrten Pasing", "Stand 07:41", &ui::kPinIcon, true);
   TEST_ASSERT_TRUE(b3.get(212, 12) == Color::kBlack);
   TEST_ASSERT_TRUE(b3.get(3, 10) == Color::kBlack);  // pin
+  // A kept note (credit of a data source) stays: the title is shortened.
+  Bitmap b6(214, 30);
+  BitmapCanvas c6(b6);
+  const int end6 = ui::drawColumnTitle(c6, 0, 214, 20, "Arbeitsplatz Nordwest", "Open-Meteo",
+                                       nullptr, false, true);
+  TEST_ASSERT_TRUE(blackBox(b6).x1 >= 211);  // the note ends at the right edge
+  TEST_ASSERT_TRUE(end6 < 214 - 60);
   // Stop sign: ring on the left edge, hollow between ring and H.
   Bitmap b5(214, 30);
   BitmapCanvas c5(b5);

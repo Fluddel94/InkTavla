@@ -67,5 +67,7 @@ it is an InkTavla firmware for the ESP32-S3 and refuses anything else; the
 running firmware stays until the new one is complete. Then the display
 restarts and the page opens again. The new firmware is only kept once it
 runs properly (30 seconds with Wi-Fi, or 10 minutes without); if it crashes
-or restarts before, the display goes back to the previous firmware by
-itself. Settings, Wi-Fi, calendar address and TomTom key stay.
+or loses power before, the display goes back to the previous firmware by
+itself. A restart you cause on the settings page or over USB (saving,
+resetting, restarting, changing the Wi-Fi network) keeps the new firmware.
+Settings, Wi-Fi, calendar address and TomTom key stay.

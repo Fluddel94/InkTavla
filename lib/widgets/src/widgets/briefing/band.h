@@ -53,7 +53,7 @@ const ui::Font& headerFont();
 inline constexpr int kSentenceLines = 3;
 // How full the sentence should be (2026-11-24, 1a): the width of the whole
 // sentence in Fraunces 38 against the width of its three lines. At least
-// half; about two thirds is nice, but only a wish (Tobias): within the range
+// half; about two thirds is nice, but only a wish: within the range
 // up to kSentenceFillMaxPercent the rank decides, so the parts keep their
 // longer forms as long as the band does not look crammed.
 inline constexpr int kSentenceFillMinPercent = 50;

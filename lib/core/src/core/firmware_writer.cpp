@@ -4,10 +4,27 @@
 
 #include <Arduino.h>
 #include <Update.h>
+#include <esp_ota_ops.h>
+
+#include <mutex>
 
 #include "core/syslog.h"
 
 namespace core {
+
+void confirmPendingFirmware() {
+  static std::mutex mutex;
+  std::lock_guard<std::mutex> lock(mutex);
+  const esp_partition_t* running = esp_ota_get_running_partition();
+  esp_ota_img_states_t state;
+  if (esp_ota_get_state_partition(running, &state) != ESP_OK ||
+      state != ESP_OTA_IMG_PENDING_VERIFY || esp_ota_get_boot_partition() != running) {
+    return;
+  }
+  if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
+    logInfo("update", "new firmware confirmed");
+  }
+}
 
 bool FirmwareWriter::fail(const char* error) {
   if (!failed_) Serial.printf("Firmware update: %s\n", error);
@@ -23,6 +40,8 @@ bool FirmwareWriter::begin(size_t expected_size) {
   failed_ = false;
   error_.clear();
   bytes_ = 0;
+  // The other slot is overwritten now: only the running firmware is left.
+  confirmPendingFirmware();
   if (!Update.begin(expected_size > 0 ? expected_size : UPDATE_SIZE_UNKNOWN, U_FLASH)) {
     return fail(expected_size > 0 ? "the file is too large" : "cannot start the update");
   }

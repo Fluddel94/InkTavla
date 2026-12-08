@@ -23,7 +23,7 @@ namespace fonts = ui::fonts;
 
 // The page is always English, whatever the language of the display: the log
 // is English (fixed texts of the firmware), and so is everything around it,
-// so a photo or a download can be shared to get help (Tobias 2026-11-07).
+// so a photo or a download can be shared to get help (design decision 2026-11-07).
 
 std::string decimal(uint64_t tenths) {
   return std::to_string(tenths / 10) + "." + std::to_string(tenths % 10);

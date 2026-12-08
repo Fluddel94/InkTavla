@@ -58,7 +58,7 @@ inline constexpr int kRainPercent = 70;
 // ("Stürmisch, Sturmböen möglich.", "– Kapuze statt Schirm." instead of
 // "– Schirm mit.") and from kHurricaneGustKmh ("Achtung, orkanartige
 // Böen."); gusts of the hours ahead today, in the evening of tomorrow from
-// kWindFirstHour to kWindLastHour. No speeds (Tobias).
+// kWindFirstHour to kWindLastHour. No speeds (design decision).
 inline constexpr int kWindFirstHour = 6;
 inline constexpr int kWindLastHour = 22;
 inline constexpr int kHotDegrees = 30;
