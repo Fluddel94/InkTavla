@@ -126,9 +126,12 @@ std::string nowText(const WeatherSummary& summary, ui::Language language);
 // *longer (if given) gets a longer form with a look at the next time of day
 // (2026-11-24): in the morning "Am Abend noch 9°.", in the afternoon the
 // sentence of tomorrow, in the evening "Heute Nacht bis 2°."; "" if there
-// is nothing to add.
+// is nothing to add. *shortest (if given) gets a form that is shorter
+// still, only where the shorter form is long ("Morgen früh Regen, ab 19 Uhr
+// Schnee – es kann glatt werden."); else "".
 std::string weatherSentence(const weather::Forecast& forecast, int64_t now_s, ui::Language language,
-                            std::string* shorter = nullptr, std::string* longer = nullptr);
+                            std::string* shorter = nullptr, std::string* longer = nullptr,
+                            std::string* shortest = nullptr);
 
 // The weather sentence as the weather widget's part (rank 10: first and
 // left out last; BT1).

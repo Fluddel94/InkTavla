@@ -633,7 +633,7 @@ void afternoon(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui:
 // From eveningStartHour(): tomorrow. The weather word is the daily code (the
 // symbol of the weather column); the hours give the times.
 void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& full,
-              std::string& shorter) {
+              std::string& shorter, std::string& shortest) {
   const bool de = lang == ui::Language::kGerman;
   const weather::Day* today = dayAt(f, now_s, 0);
   const weather::Day* next = dayAt(f, now_s, 1);
@@ -674,6 +674,15 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
       std::string snow = fill(de ? "Ab {until} Schnee." : "Snow from {until}.", s);
       if (slippery) snow = withSlippery(snow, de);
       join(full, shorter, fill(rain, v) + " " + snow, hi_text);
+      // Two sentences take most of the band; one is enough when it is full.
+      const std::string compact = r.from < 0 || r.from <= 7
+                                      ? (de ? "Morgen früh Regen, ab {until} Schnee."
+                                            : "Rain early tomorrow, snow from {until}.")
+                                      : (de ? "Morgen ab {from} Regen, ab {until} Schnee."
+                                            : "Rain tomorrow from {from}, snow from {until}.");
+      s.from = v.from;
+      shortest = fill(compact, s);
+      if (slippery) shortest = withSlippery(shortest, de);
       return;
     }
     if (r.kind == Kind::kSnow) {
@@ -925,8 +934,8 @@ std::string lookAhead(const Forecast& f, int64_t now_s, Greeting period, ui::Lan
       if (!temperatureAt(f, now_s, kEveningHour, v.eve)) return "";
       return fill(de ? "Am Abend noch\u00a0{eve}°." : "Still {eve}° in the evening.", v);
     case Greeting::kDay: {
-      std::string full, shorter;
-      tomorrow(f, now_s, lang, full, shorter);
+      std::string full, shorter, shortest;
+      tomorrow(f, now_s, lang, full, shorter, shortest);
       return full;
     }
     case Greeting::kEvening: {
@@ -958,9 +967,9 @@ void hoodInsteadOfUmbrella(std::string& text) {
 }  // namespace
 
 std::string weatherSentence(const Forecast& forecast, int64_t now_s, ui::Language language,
-                            std::string* shorter, std::string* longer) {
+                            std::string* shorter, std::string* longer, std::string* shortest) {
   core::LocalTime now;
-  std::string full, short_form, long_form;
+  std::string full, short_form, long_form, shortest_form;
   if (core::isValidUnixTime(now_s) && core::toLocalTime(now_s, now)) {
     const Greeting period = weatherPeriod(forecast, now_s);
     switch (period) {
@@ -972,7 +981,7 @@ std::string weatherSentence(const Forecast& forecast, int64_t now_s, ui::Languag
         afternoon(forecast, now_s, now, language, full, short_form);
         break;
       case Greeting::kEvening:
-        tomorrow(forecast, now_s, language, full, short_form);
+        tomorrow(forecast, now_s, language, full, short_form, shortest_form);
         break;
     }
     // Wind (W1): the gusts of the hours ahead today, in the evening those of
@@ -998,7 +1007,10 @@ std::string weatherSentence(const Forecast& forecast, int64_t now_s, ui::Languag
         } else {
           full += " " + wind;
         }
-        if (gust >= weather::kStormGustKmh) short_form += " " + wind;
+        if (gust >= weather::kStormGustKmh) {
+          short_form += " " + wind;
+          if (!shortest_form.empty()) shortest_form += " " + wind;
+        }
       }
     }
     if (!full.empty() && longer != nullptr) {
@@ -1008,6 +1020,7 @@ std::string weatherSentence(const Forecast& forecast, int64_t now_s, ui::Languag
   }
   if (shorter != nullptr) *shorter = short_form == full ? "" : short_form;
   if (longer != nullptr) *longer = long_form;
+  if (shortest != nullptr) *shortest = shortest_form;
   return full;
 }
 
@@ -1040,8 +1053,8 @@ std::string failureText(const std::vector<FailedSource>& failed, ui::Language la
 Part weatherPart(const Forecast& forecast, const BandContext& context) {
   Part part;
   part.rank = 10;
-  part.text =
-      weatherSentence(forecast, context.now_s, context.language, &part.shorter, &part.longer);
+  part.text = weatherSentence(forecast, context.now_s, context.language, &part.shorter,
+                              &part.longer, &part.shortest);
   return part;
 }
 

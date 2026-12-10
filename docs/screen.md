@@ -134,7 +134,9 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
 
    If tomorrow's daily code is snow but the hours bring rain first, the
    sentence names both with the time the snow begins: "Morgen früh Regen –
-   Schirm einpacken. Ab 19 Uhr Schnee – es kann glatt werden."
+   Schirm einpacken. Ab 19 Uhr Schnee – es kann glatt werden.", and when
+   the band is full "Morgen früh Regen, ab 19 Uhr Schnee – es kann glatt
+   werden."
 
    The band picture: the umbrella with two, four or six drops by the
    intensity of the likely rain (snow as one flake or three, a

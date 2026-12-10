@@ -477,6 +477,13 @@ void test_slippery_only_when_cold() {
   TEST_ASSERT_EQUAL_STRING(
       "Rain early tomorrow – pack an umbrella. Snow from 19:00 – it may be slippery. Up to 13°.",
       text(change, evening, en).c_str());
+  // Two sentences take most of the band: a compact form after the shorter
+  // one, so a cancellation or a notice still fits.
+  const widgets::Part part = br::weatherPart(change, {evening, ui::Language::kGerman, true});
+  TEST_ASSERT_EQUAL_STRING(
+      ("Morgen früh Regen, ab 19" + nb + "Uhr Schnee – es kann glatt werden.").c_str(),
+      part.shortest.c_str());
+  TEST_ASSERT_FALSE(part.cut);
   // Snow from the first wet hour: as before.
   TEST_ASSERT_EQUAL_STRING(("Morgen ab 9" + nb + "Uhr Schnee. Höchstens" + nb + "13°.").c_str(),
                            text(tomorrowAt(Condition::kSnow, 3), evening).c_str());
