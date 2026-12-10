@@ -40,6 +40,10 @@ std::string wifiFailedText(bool lost, int rssi_dbm, int reason, const char* reas
   return text;
 }
 
+std::string wifiSilentLossText(int status) {
+  return "disconnected, no reason reported (status " + std::to_string(status) + ")";
+}
+
 std::string wifiSignalText(int rssi_dbm) {
   char buffer[48];
   std::snprintf(buffer, sizeof(buffer), "signal %d dBm (%s)", rssi_dbm, signalQuality(rssi_dbm));

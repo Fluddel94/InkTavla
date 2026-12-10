@@ -1454,7 +1454,7 @@ async function loadSystem() {
   busy($("sysRefresh"), true);
   $("sysProblem").hidden = true;
   try {
-    renderSystem(await api("api/system", { passive: true }));
+    renderSystem(await fetchSystem());
     const text = await api("api/log", { passive: true });
     sysLines = parseLog(typeof text === "string" ? text : "");
     renderLog();
@@ -1621,14 +1621,19 @@ function refreshHome() {
 // anything else, see loadState()) and on every change of page (route()),
 // never in a rhythm and not after an entry; looking is no action (the time
 // limit stays).
-let status = null, statusLoading = false;
+let status = null, systemRequest = null;
+// One request at a time: the card and the tab "System" are often loaded
+// together and share it.
+function fetchSystem() {
+  systemRequest = systemRequest || api("api/system", { passive: true })
+    .then((r) => (status = r))
+    .finally(() => { systemRequest = null; });
+  return systemRequest;
+}
 async function loadStatus() {
-  if (statusLoading) return;
-  statusLoading = true;
   try {
-    status = await api("api/system", { passive: true });
+    await fetchSystem();
   } catch (e) { /* the card keeps what it has */ }
-  statusLoading = false;
   if (!$("main").hidden) renderStatus();
 }
 function ago(unix) {

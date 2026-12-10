@@ -75,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Every Wi-Fi drop that is counted now has a line in the system log; a
+  connection that the access point ended with "leaving" was left out.
 - Switching the layout from band + 2 to band + 3 on the settings page no
   longer puts a widget that needs the wide column (departures, route) into
   a narrow one, which the display refused to save. Of two such widgets the

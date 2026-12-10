@@ -1634,6 +1634,8 @@ void test_wifi_failed_text() {
                            core::wifiFailedText(false, 0, 201, "NO_AP_FOUND").c_str());
   TEST_ASSERT_EQUAL_STRING("disconnected, reason 201 (NO_AP_FOUND)",
                            core::wifiFailedText(true, -127, 201, "NO_AP_FOUND").c_str());
+  TEST_ASSERT_EQUAL_STRING("disconnected, no reason reported (status 0)",
+                           core::wifiSilentLossText(0).c_str());
 }
 
 // The longest form of every log text with numbers fits a line of the log on
@@ -1652,6 +1654,7 @@ void test_system_page_longest_texts_fit() {
       core::wifiSignalText(-100),
       core::wifiSignalText(-30),
       core::wifiRestartText(99),
+      core::wifiSilentLossText(255),
       // The usual rejection with a signal.
       core::wifiFailedText(false, -100, 202, "AUTH_FAIL"),
       // Longer names are cut at the end; signal and reason stay.

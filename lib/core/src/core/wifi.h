@@ -63,6 +63,7 @@ class Wifi {
   int64_t lost_ms_ = 0;
   int logged_reason_ = -1;
   bool restart_logged_ = false;
+  bool was_up_ = false;  // connected at the last pass of loop()
 };
 
 }  // namespace core

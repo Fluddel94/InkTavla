@@ -26,6 +26,11 @@ std::string wifiConnectedText(int64_t lost_s, int rssi_dbm, int channel);
 // out.
 std::string wifiFailedText(bool lost, int rssi_dbm, int reason, const char* reason_name);
 
+// "disconnected, no reason reported (status 0)" (area "wifi"): the
+// connection ended without a disconnect event with a reason, e.g. a lost
+// address or a new association. status: WiFi.status() at that moment.
+std::string wifiSilentLossText(int status);
+
 // "signal -63 dBm (good)" (area "wifi", hourly)
 std::string wifiSignalText(int rssi_dbm);
 

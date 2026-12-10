@@ -85,7 +85,9 @@ Drops 1 · Last 24h 1       (Wi-Fi)
 2 · 1                      (a data source)
 ```
 
-- **Drops:** how often the Wi-Fi connection was lost.
+- **Drops:** how often the Wi-Fi connection was lost. Every drop has a line
+  of the area `wifi` in the log; `no reason reported` means the Wi-Fi module
+  gave none.
 - **Fails:** how often a data source stopped working. A fail is a series of
   failed attempts until the source works again; it counts once, however
   often it is retried (the attempts are on the page
