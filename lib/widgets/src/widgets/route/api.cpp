@@ -21,15 +21,16 @@ std::string coordinates(const Place& p) {
 
 }  // namespace
 
-std::string routeUrl(const Config& config, const std::string& key) {
+std::string routeUrl(const Config& config, const std::string& key, bool traffic) {
   std::string url = "https://api.tomtom.com/routing/1/calculateRoute/";
   url += coordinates(config.from) + ":" + coordinates(config.to) + "/json?key=";
   url += core::urlEncode(key);
+  url += traffic ? "&traffic=true" : "&traffic=false";
   url +=
-      "&traffic=true&travelMode=car&routeType=fastest&departAt=now"
+      "&travelMode=car&routeType=fastest&departAt=now"
       "&routeRepresentation=polyline&computeTravelTimeFor=all"
       "&sectionType=traffic&sectionType=importantRoadStretch&maxAlternatives=";
-  url += std::to_string(config.alternatives);
+  url += std::to_string(traffic ? config.alternatives : 0);
   return url;
 }
 
@@ -40,7 +41,7 @@ void ApiSource::begin() {
   configured_ = secrets.has(kSecret.name);
 }
 
-bool ApiSource::fetchRoutes(const Config& config, JsonDocument& doc) {
+bool ApiSource::fetchRoutes(const Config& config, bool traffic, JsonDocument& doc) {
   core::NvsSecretStore secrets;
   std::string key;
   if (!secrets.read(kSecret.name, key) || key.empty()) {
@@ -48,7 +49,8 @@ bool ApiSource::fetchRoutes(const Config& config, JsonDocument& doc) {
     return false;
   }
   core::HttpResult result;
-  const bool ok = core::fetchJsonStream(routeUrl(config, key), doc, responseFilter(), &result);
+  const bool ok =
+      core::fetchJsonStream(routeUrl(config, key, traffic), doc, responseFilter(), &result);
   error_ = ok ? FetchError::kNone : errorForStatus(result.status);
   return ok;
 }

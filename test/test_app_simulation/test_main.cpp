@@ -125,8 +125,9 @@ class CalendarFixtureSource : public widgets::calendar::Source {
 class RouteFixtureSource : public widgets::route::Source {
  public:
   bool configured() const override { return true; }
-  bool fetchRoutes(const widgets::route::Config& config, JsonDocument& doc) override {
+  bool fetchRoutes(const widgets::route::Config& config, bool traffic, JsonDocument& doc) override {
     (void)config;
+    (void)traffic;
     requests++;
     JsonObject r = doc["routes"].to<JsonArray>().add<JsonObject>();
     r["summary"]["lengthInMeters"] = 22000;

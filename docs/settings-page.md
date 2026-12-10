@@ -73,7 +73,9 @@ turns its part of the band sentence off.
   with two the event shorter, as on the display –, and the weather picture becomes the
   placeholder where the display would show it): tap a place to
   choose it, then pick its widget below the sketch (with a link to that
-  widget's settings); below that the language, the full refresh and the
+  widget's settings). Each place shows the widget's name, the service its
+  data come from (MVG, Open-Meteo, TomTom, iCal) and its width; the list
+  names the service after the name ("Abfahrten · MVG"); below that the language, the full refresh and the
   dotted lines between the columns. Every widget is offered once; choosing
   one that is in another column already swaps the two. With three widgets
   the wide column moves to where the departures are. Switching between

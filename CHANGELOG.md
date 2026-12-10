@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Settings page, page "Layout and display": the sketch shows below the name
+  of each widget the service its data come from (MVG, Open-Meteo, TomTom,
+  iCal), and the list to pick a widget names it after the name, e.g.
+  "Abfahrten · MVG", so the departures are not taken for any city. The
+  calendar now gives "iCal" instead of "Google" as its service (also on the
+  overview), since any private iCal address works.
 - System page (KEY2): the data sources are a compact list, one line each with
   state, last update and fails ("fails · 24h"), and a second line only while
   a source is failing, so four sources fit. The duration of the last update

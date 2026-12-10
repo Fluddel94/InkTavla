@@ -19,7 +19,7 @@
   },
   "settings": {
     "icon": "cal",
-    "provider": "Google",
+    "provider": "iCal",
     "band": {
       "label": {
         "de": "Nächsten Termin im Satz des Bands nennen",

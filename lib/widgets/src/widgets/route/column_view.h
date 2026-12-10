@@ -18,9 +18,10 @@
 // goal on the right: a nearly straight route uses the whole width, curves
 // and hooks fit with the same scale for x and y. Alternatives are dotted
 // with a numbered mark at the point farthest from the main route.
-// Outside the time window: the travel time with free roads ("ohne
-// Verkehr"), the main route without jams and the next update. The same
-// without the next update while the open window has no data of its own yet
+// Outside the time window: the fastest route on free roads (its own request,
+// R5) with its travel time ("ohne Verkehr") and below the map, centred
+// without a rule, "Nächste Abfrage um:" and "Mi 6:00". The same without the
+// next update while the open window has no data of its own yet
 // (tripIsCurrent()).
 // The lines are rounded on the screen (Chaikin, 3 passes; "Fix zu R –
 // MyTomTom, Karte glätten", 2026-12-05, variant B): jams, ends and the

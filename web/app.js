@@ -992,12 +992,15 @@ function renderLayout() {
   $("sketch").replaceChildren(bandSketch(), sketchColumns(steps, (step, i) =>
     el("button", { type: "button", class: "slot", "aria-pressed": String(i === slotChosen),
       "aria-label": slotLabel(i) + ": " + widgetName(slotIds[i]), onclick: () => { slotChosen = i; renderLayout(); } },
-    icon(pageIcon(slotIds[i])), el("b", {}, widgetName(slotIds[i])), el("small", {}, S.steps[step] + " px"))));
+    icon(pageIcon(slotIds[i])), el("b", {}, widgetName(slotIds[i])),
+    widgetProvider(slotIds[i]) && el("small", { class: "provider" }, widgetProvider(slotIds[i])),
+    el("small", {}, S.steps[step] + " px"))));
   // One select per place (slot0, slot1 ...); only the chosen one is shown.
   $("slotPick").replaceChildren(...slotIds.map((current, i) => {
     const options = S.widgets.filter((w) => allFit(withWidget(i, w.id))).map((w) => {
       const j = slotIds.indexOf(w.id);
-      const name = j >= 0 && j !== i ? t("swapWith", { name: widgetName(w.id), n: j + 1 }) : widgetName(w.id);
+      const name = j >= 0 && j !== i ? t("swapWith", { name: widgetNameWithProvider(w.id), n: j + 1 })
+        : widgetNameWithProvider(w.id);
       return el("option", { value: w.id, selected: w.id === current }, name);
     });
     // From a file written by hand: an unknown widget or one that does not fit.
@@ -1040,6 +1043,17 @@ function layoutChanged() {
 }
 function widgetName(id) {
   return PAGES[id] ? t(PAGES[id].page.name) : id;
+}
+// The service a widget's data comes from ("MVG", "Open-Meteo"), shown small
+// on the layout page so that "Departures" is not taken for any city. Left
+// out where the name says it already ("WLAN" in "WLAN-QR-Code").
+function widgetProvider(id) {
+  const provider = PAGES[id] ? PAGES[id].page.provider : "";
+  return provider && !widgetName(id).toLowerCase().includes(provider.toLowerCase()) ? provider : "";
+}
+function widgetNameWithProvider(id) {
+  const provider = widgetProvider(id);
+  return provider ? widgetName(id) + " · " + provider : widgetName(id);
 }
 
 // --- Wi-Fi ----------------------------------------------------------------------------

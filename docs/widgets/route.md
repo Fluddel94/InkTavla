@@ -2,7 +2,8 @@
 
 The travel time by car from a start to a goal with the traffic of now:
 TomTom's suggested route with its name, travel time, jam and arrival, the
-route on a small map with its jams and up to two alternatives. Widget ID
+route on a small map with its jams and up to two alternatives; outside its
+time window the fastest route on free roads. Widget ID
 `route`; on the settings page it is called **Route** in both languages.
 The column title on the display is the name of the goal, like the stop of
 the departures or the place of the weather: **ARBEIT** / **WORK** unless
@@ -103,9 +104,11 @@ removes it) and send a configuration file with the settings below
   "Leopoldstraße"); otherwise the side of the straight line from start to
   goal ("Nord", "Süd", "Ost", "West"). Equal names get the side added. A
   route keeps its name from one update to the next while it stays the same.
-- **Outside the time window** the column shows the travel time with free
-  roads ("ohne Verkehr"), the route without jams and when the next update
-  comes ("Nächste Abfrage Mi 6:00").
+- **Outside the time window** the column shows the fastest route on free
+  roads, from a request without traffic, with its travel time ("ohne
+  Verkehr") and, centred below the map, when the next update comes
+  ("Nächste Abfrage um:" / "Mi 6:00"). If that request fails, the last
+  route of the window stays, with its travel time on free roads.
 - When the window opens, the column and the band do not show the traffic of
   an earlier day: until the first update the column shows the travel time
   with free roads.
@@ -160,8 +163,11 @@ now. A detour that TomTom takes around a jam is seen on the map only.
 The routes are updated **every 2 minutes** in the window, **every 3
 minutes** if the window is always or longer than 20 hours a day, at a
 second between 46 and 59 (chosen at random at each start), so the update
-(up to about 10 s) never meets the departures (seconds 20–45). After a
-start and with button 1 they are fetched at once, also outside the window.
+(up to about 10 s) never meets the departures (seconds 20–45). Right
+after the window closes the route is requested once more **without
+traffic** (`traffic=false`, no alternatives): the fastest way on free
+roads. After a start, with button 1 and when the Wi-Fi comes back the
+routes are fetched at once; outside the window also without traffic.
 
 ## Data source and limits
 
@@ -176,7 +182,8 @@ title of the column. Product attributions of TomTom's map data:
   evaluation; read the terms before using it every day.
 - The free monthly allowance is per account (all keys share it): 20,000
   routes and 2,500 searches. One update is one request for all routes.
-  Monday to Friday 6:00–9:30 every 2 minutes needs about 2,300 a month,
+  Monday to Friday 6:00–9:30 every 2 minutes, with the request without
+  traffic after each window, needs about 2,300 a month,
   always every 3 minutes at most 14,880. Without prepaid credit, requests
   above the allowance are blocked, not charged.
 - Results are not stored: the device keeps the last routes in its memory

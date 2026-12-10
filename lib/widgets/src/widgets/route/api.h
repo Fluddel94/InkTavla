@@ -17,8 +17,10 @@ namespace widgets::route {
 //   &traffic=true&travelMode=car&routeType=fastest&departAt=now
 //   &routeRepresentation=polyline&computeTravelTimeFor=all
 //   &sectionType=traffic&sectionType=importantRoadStretch&maxAlternatives=n
-// Coordinates with 5 decimals (about 1 m). The key is URL-encoded.
-std::string routeUrl(const Config& config, const std::string& key);
+// Coordinates with 5 decimals (about 1 m). The key is URL-encoded. Without
+// traffic (outside the time window, R5): traffic=false and
+// maxAlternatives=0, the fastest route on free roads.
+std::string routeUrl(const Config& config, const std::string& key, bool traffic);
 
 #if defined(ARDUINO)
 class ApiSource : public Source {
@@ -26,7 +28,7 @@ class ApiSource : public Source {
   // Reads whether a key is set (once; saving one restarts the device).
   void begin();
   bool configured() const override { return configured_; }
-  bool fetchRoutes(const Config& config, JsonDocument& doc) override;
+  bool fetchRoutes(const Config& config, bool traffic, JsonDocument& doc) override;
   FetchError lastError() const override { return error_; }
 
  private:

@@ -2,7 +2,8 @@
 
 // The route widget ("Route", R1/R2, 2026-12-04): the travel time by
 // car from a start to a goal with the traffic of now, TomTom's suggested
-// route with its jams on a small map and up to two alternatives. Data from
+// route with its jams on a small map and up to two alternatives. Outside the
+// time window the fastest route on free roads (R5, 2026-12-10). Data from
 // the TomTom Routing API (each user with an own key, core/secrets.h).
 
 #include <ArduinoJson.h>
@@ -35,8 +36,9 @@ class Source {
   // True if a key is set.
   virtual bool configured() const = 0;
   // Reads the answer for start and goal into doc (filtered with
-  // responseFilter()). False if the request failed.
-  virtual bool fetchRoutes(const Config& config, JsonDocument& doc) = 0;
+  // responseFilter()), with the traffic of now or on free roads (no
+  // alternatives). False if the request failed.
+  virtual bool fetchRoutes(const Config& config, bool traffic, JsonDocument& doc) = 0;
   virtual FetchError lastError() const { return FetchError::kNetwork; }
 };
 
@@ -76,11 +78,14 @@ class RouteSource : public DataSource {
   Part bandPart(const BandContext& context) const override;
 
   bool fetches() const override { return true; }
-  // Every 2 minutes in the window (3 if it is (nearly) the whole day), at a
-  // random second 46-59 (spread; the departures fetch in seconds 20-45),
-  // retries after a minute.
+  // Every 2 minutes in the window (3 if it is (nearly) the whole day) and
+  // once right after it closes, at a random second 46-59 (spread; the
+  // departures fetch in seconds 20-45), retries after a minute.
   core::Schedule schedule() const override;
   bool isSetUp() const override { return api_.configured() && config_.from.set && config_.to.set; }
+  // With the traffic of now in the window; outside it (right after the
+  // window, at the start, on KEY1 or a new connection) the fastest route on
+  // free roads without alternatives (R5).
   bool fetch(int64_t wall_s) override;
   // New times are shown with the next minute, like the departures.
   bool drawsAtOnce() const override { return false; }

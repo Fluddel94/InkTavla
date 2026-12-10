@@ -53,6 +53,10 @@ struct Schedule {
   // runs at once, also outside; a failure outside is not retried before the
   // window opens.
   TimeWindow window;
+  // One more regular slot right after the window closes (the first slot
+  // outside it after an attempt inside), then on to the next opening. For
+  // the route without traffic (R5).
+  bool after_window = false;
 };
 
 // Due-based scheduler.

@@ -147,6 +147,7 @@ core::Schedule RouteSource::schedule() const {
   s.retry_s = 60;
   s.spread_s = 13;
   s.window = config_.window;
+  s.after_window = true;
   return s;
 }
 
@@ -173,13 +174,15 @@ Problem RouteSource::problem(ui::Language language) const {
 }
 
 bool RouteSource::fetch(int64_t wall_s) {
+  const bool traffic = core::inWindow(config_.window, wall_s);
   JsonDocument doc(core::jsonAllocator());
-  if (!api_.fetchRoutes(config_, doc)) {
+  if (!api_.fetchRoutes(config_, traffic, doc)) {
     error_ = api_.lastError();
     return false;
   }
   Trip trip;
-  if (!buildTrip(doc.as<JsonObjectConst>(), config_.alternatives, trip_, wall_s, trip)) {
+  if (!buildTrip(doc.as<JsonObjectConst>(), traffic ? config_.alternatives : 0, trip_, wall_s,
+                 trip)) {
     error_ = FetchError::kPlaces;
     return false;
   }

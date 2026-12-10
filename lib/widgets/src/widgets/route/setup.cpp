@@ -322,7 +322,7 @@ void addSettingsRoutes(std::vector<core::SettingsRoute>& routes) {
          core::HttpResult result;
          Trip trip;
          const int64_t now = static_cast<int64_t>(time(nullptr));
-         if (!core::fetchJsonStream(routeUrl(config, key), doc, responseFilter(), &result)) {
+         if (!core::fetchJsonStream(routeUrl(config, key, true), doc, responseFilter(), &result)) {
            const FetchError error = errorForStatus(result.status);
            core::logWarning("route", "route test failed: %s", fetchErrorName(error));
            json = errorJson(fetchErrorName(error));

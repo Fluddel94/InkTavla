@@ -82,7 +82,8 @@ int64_t Scheduler::nextSlotMs(const Task& task, int64_t now_ms, int64_t wall_s) 
   if (task.schedule.offset_s < 0) {
     const TimeWindow& window = task.schedule.window;
     const int64_t slot = wall_s + interval;
-    const int64_t open = window.always() ? slot : nextInWindow(window, slot);
+    const bool closing = task.schedule.after_window && inWindow(window, wall_s);
+    const int64_t open = window.always() || closing ? slot : nextInWindow(window, slot);
     return now_ms + (open - wall_s) * 1000;
   }
   // Next wall-clock slot strictly after wall_s. wall_s is truncated to whole
@@ -92,7 +93,8 @@ int64_t Scheduler::nextSlotMs(const Task& task, int64_t now_ms, int64_t wall_s) 
   const TimeWindow& window = task.schedule.window;
   if (!window.always()) {
     const int64_t open = nextInWindow(window, slot);
-    if (open != slot) slot = open + offset % 60;
+    const bool closing = task.schedule.after_window && inWindow(window, wall_s);
+    if (open != slot && !closing) slot = open + offset % 60;
   }
   return now_ms + (slot - wall_s) * 1000;
 }

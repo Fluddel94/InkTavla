@@ -230,6 +230,7 @@ button.busy::before { content: ""; display: inline-block; width: 12px; height: 1
 .sketch svg { width: 20px; height: 20px; }
 @media (max-width: 480px) { .sketch button.slot { font-size: 13px; } }
 .sketch small { color: #4d545b; font-size: 12px; text-align: center; white-space: nowrap; }
+.sketch small.provider { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .sketch + .hint { margin-top: 10px; }
 #slotPick label { margin-top: 12px; }
 .more a { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 15px; text-decoration: none; }

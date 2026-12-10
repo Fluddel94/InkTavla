@@ -10,6 +10,7 @@
 
 #include <unity.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -175,13 +176,27 @@ route::Trip build(const std::vector<Fake>& fakes, int alternatives = 2,
 class FakeApi : public route::Source {
  public:
   bool configured() const override { return key; }
-  bool fetchRoutes(const route::Config& config, JsonDocument& doc) override {
+  // Without traffic like TomTom with traffic=false and maxAlternatives=0:
+  // only the first route, on free roads.
+  bool fetchRoutes(const route::Config& config, bool traffic, JsonDocument& doc) override {
     (void)config;
+    requests.push_back(traffic);
     if (status != 200) {
       error = route::errorForStatus(status);
       return false;
     }
-    doc = answer(fakes);
+    if (traffic) {
+      doc = answer(fakes);
+      return true;
+    }
+    Fake free_road = fakes[0];
+    free_road.travel_s = free_road.no_traffic_s;
+    free_road.delay_s = 0;
+    free_road.sections.erase(
+        std::remove_if(free_road.sections.begin(), free_road.sections.end(),
+                       [](const Section& x) { return std::string(x.type) == "TRAFFIC"; }),
+        free_road.sections.end());
+    doc = answer({free_road});
     return true;
   }
   route::FetchError lastError() const override { return error; }
@@ -190,6 +205,7 @@ class FakeApi : public route::Source {
   int status = 200;
   std::vector<Fake> fakes = {northA7(), southB19(), middleSt2290()};
   route::FetchError error = route::FetchError::kNone;
+  std::vector<bool> requests;  // traffic of each request
 };
 
 route::Config placesSet() {
@@ -348,13 +364,20 @@ void test_key_never_stays_in_the_file() {
 void test_url() {
   route::Config c = placesSet();
   c.alternatives = 1;
-  const std::string url = route::routeUrl(c, "k y&");
+  const std::string url = route::routeUrl(c, "k y&", true);
   TEST_ASSERT_EQUAL_STRING(
       "https://api.tomtom.com/routing/1/calculateRoute/50.00000,10.00000:50.00000,10.28000/"
       "json?key=k%20y%26&traffic=true&travelMode=car&routeType=fastest&departAt=now"
       "&routeRepresentation=polyline&computeTravelTimeFor=all&sectionType=traffic"
       "&sectionType=importantRoadStretch&maxAlternatives=1",
       url.c_str());
+  // Outside the window (R5): free roads, no alternatives.
+  TEST_ASSERT_EQUAL_STRING(
+      "https://api.tomtom.com/routing/1/calculateRoute/50.00000,10.00000:50.00000,10.28000/"
+      "json?key=k%20y%26&traffic=false&travelMode=car&routeType=fastest&departAt=now"
+      "&routeRepresentation=polyline&computeTravelTimeFor=all&sectionType=traffic"
+      "&sectionType=importantRoadStretch&maxAlternatives=0",
+      route::routeUrl(c, "k y&", false).c_str());
 }
 
 // --- Trip ---------------------------------------------------------------------------
@@ -488,6 +511,42 @@ void test_source_fetches_in_seconds_46_to_59() {
   }
 }
 
+// R5: once more right after the window (Tuesday 9:30) and then not before
+// it opens again (Wednesday 6:00); in the window with traffic, outside on
+// free roads with only TomTom's route.
+void test_source_fetches_without_traffic_after_window() {
+  constexpr int64_t kTue929 = 1796113740;  // Tuesday 2026-12-01 09:29 CET
+  constexpr int64_t kWed600 = 1796187600;  // Wednesday 06:00 CET
+  FakeApi api;
+  route::RouteSource source(placesSet(), api);
+  core::Scheduler scheduler;
+  const core::Scheduler::TaskId id = scheduler.add(source.schedule());
+  scheduler.markSuccess(id, 0, kTue929 + 50);
+  const int64_t after = kTue929 + 50 + scheduler.msUntilNextDue(0) / 1000;
+  TEST_ASSERT_TRUE(after >= kTue929 + 60 && after < kTue929 + 60 + 120);
+  TEST_ASSERT_FALSE(core::inWindow(source.config().window, after));
+  scheduler.markSuccess(id, 0, after);
+  TEST_ASSERT_EQUAL_INT64(kWed600 + 46, after + scheduler.msUntilNextDue(0) / 1000);
+
+  TEST_ASSERT_TRUE(source.fetch(kMorning));
+  TEST_ASSERT_EQUAL(3, static_cast<int>(source.trip().routes.size()));
+  TEST_ASSERT_TRUE(source.fetch(after));
+  TEST_ASSERT_EQUAL(2, static_cast<int>(api.requests.size()));
+  TEST_ASSERT_TRUE(api.requests[0]);
+  TEST_ASSERT_FALSE(api.requests[1]);
+  TEST_ASSERT_EQUAL(1, static_cast<int>(source.trip().routes.size()));
+  TEST_ASSERT_EQUAL(0, source.trip().routes[0].delay_s);
+  TEST_ASSERT_TRUE(source.trip().routes[0].jams.empty());
+
+  // "Always": every request with traffic.
+  route::Config always = placesSet();
+  always.window = core::TimeWindow{};
+  FakeApi api2;
+  route::RouteSource all_day(always, api2);
+  all_day.fetch(kEvening);
+  TEST_ASSERT_TRUE(api2.requests.at(0));
+}
+
 void test_source_schedule_setup_and_errors() {
   FakeApi api;
   route::RouteSource source(placesSet(), api);
@@ -613,11 +672,17 @@ void test_view_without_alternatives_and_stale() {
               true);
 }
 
+// Outside the window: TomTom's fastest route on free roads (fetched after
+// the window), "Nächste Abfrage um:" and the opening centred below the map.
 void test_view_outside_window() {
   FakeApi api;
+  api.fakes = {southB19(), northA7()};  // the suggestion with traffic is not drawn
   route::RouteSource source(placesSet(), api);
   source.fetch(kMorning);
+  api.fakes = {northA7(), southB19()};
+  source.fetch(kEvening - 600);
   drawColumns(source, kEvening, ui::Language::kGerman, "route_columns_evening");
+  drawColumns(source, kEvening, ui::Language::kEnglish, "route_columns_evening_en");
 }
 
 // Window opens at 6:00 with the data of an earlier day (last update 9:28):
@@ -772,6 +837,7 @@ int main() {
   RUN_TEST(test_route_keeps_its_name);
   RUN_TEST(test_answer_without_route);
   RUN_TEST(test_source_fetches_in_seconds_46_to_59);
+  RUN_TEST(test_source_fetches_without_traffic_after_window);
   RUN_TEST(test_source_schedule_setup_and_errors);
   RUN_TEST(test_jam_text);
   RUN_TEST(test_map_line_is_smoothed);

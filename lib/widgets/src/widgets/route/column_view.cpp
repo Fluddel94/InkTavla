@@ -38,6 +38,8 @@ constexpr int kRuleY = 196;
 constexpr int kHeadingBaseline = 213;
 constexpr int kRowBaseline = 234;
 constexpr int kRowStep = 21;
+constexpr int kNextBaseline = 220;  // outside the window, below the map
+constexpr int kNextTimeBaseline = 245;
 constexpr int kMarkRadius = 8;
 constexpr int kStartRadius = 6;
 constexpr double kMainWidth = 3;
@@ -301,17 +303,17 @@ void alternativeRows(ui::Canvas& canvas, const Trip& trip, int width, ui::Langua
   }
 }
 
+// "Mi 6:00": the opening of the window, always with the weekday.
 std::string nextUpdate(const core::TimeWindow& window, int64_t now_s, ui::Language language) {
   const int64_t next = core::nextInWindow(window, now_s);
-  core::LocalTime now, at;
-  if (!core::toLocalTime(now_s, now) || !core::toLocalTime(next, at)) return "";
-  std::string text = label(language, Label::kNextUpdate);
-  text += " ";
-  if (now.day != at.day || next - now_s >= 86400) {
-    text += ui::weekdayShort(language, at.weekday);
-    text += " ";
-  }
-  return text + clock(next);
+  core::LocalTime at;
+  if (!core::toLocalTime(next, at)) return "";
+  return std::string(ui::weekdayShort(language, at.weekday)) + " " + clock(next);
+}
+
+void centred(ui::Canvas& canvas, const ui::Font& font, int left, int right, int baseline,
+             const std::string& text) {
+  ui::drawText(canvas, font, (left + right - ui::textWidth(font, text)) / 2, baseline, text);
 }
 
 }  // namespace
@@ -434,9 +436,11 @@ void RouteColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
     heading(canvas, width, Label::kAlternatives, language);
     alternativeRows(canvas, trip, width, language);
   } else if (!live && !waiting) {
-    heading(canvas, width, Label::kWindow, language);
-    ui::drawText(canvas, f::kRobotoCondensedMedium15, 0, kRowBaseline,
-                 nextUpdate(source_.config().window, context.now_s, language));
+    // Centred below the map, without a rule (R5).
+    centred(canvas, f::kRobotoCondensedMedium15, map_left, width, kNextBaseline,
+            label(language, Label::kNextUpdate));
+    centred(canvas, f::kRobotoCondensedMedium20, map_left, width, kNextTimeBaseline,
+            nextUpdate(source_.config().window, context.now_s, language));
   }
 }
 

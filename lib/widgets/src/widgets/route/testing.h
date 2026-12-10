@@ -16,8 +16,9 @@ class Replay : public Source {
  public:
   const std::string* body = nullptr;
   bool configured() const override { return true; }
-  bool fetchRoutes(const Config& config, JsonDocument& doc) override {
+  bool fetchRoutes(const Config& config, bool traffic, JsonDocument& doc) override {
     (void)config;
+    (void)traffic;
     return deserializeJson(doc, *body, DeserializationOption::Filter(responseFilter())) ==
            DeserializationError::Ok;
   }
