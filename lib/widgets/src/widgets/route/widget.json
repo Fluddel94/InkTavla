@@ -164,10 +164,10 @@
     ],
     "foot": "Routes and search by TomTom, © TomTom · <a href=\"https://www.tomtom.com/legal/product-attributions/\" target=\"_blank\" rel=\"noopener\">Attributions</a> · <a href=\"https://docs.tomtom.com/legal/terms-and-conditions\" target=\"_blank\" rel=\"noopener\">Terms</a>",
     "sketch": {
-      "rank": 20,
+      "rank": 30,
       "alone": {"de": "9 Minuten Stau auf der A99.", "en": "A 9-minute delay on the A99."},
       "pair": {"de": "9 min Stau auf der A99.", "en": "9 min delay on the A99."},
-      "many": {"de": "+9 min Stau.", "en": "+9 min delay."}
+      "many": {"de": "A99: 9 min Stau.", "en": "A99: 9 min delay."}
     },
     "texts": {
       "routeSearchNeedsKey": {"de": "Für die Suche braucht es den Schlüssel.", "en": "The search needs the key."},

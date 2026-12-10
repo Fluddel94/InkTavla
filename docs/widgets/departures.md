@@ -153,7 +153,8 @@ Only the first message is shown (the one of the earliest departure drawn);
 if there are more, the end of the text says how many: "+2" (in every
 language). The
 line in front ("S2: ") is left out when the departures drawn belong to one
-line only; for several lines it names the lines of the message. Long
+line only; for several lines it names the lines of the message, trams
+and buses with their kind ("S3, Tram 19: "). Long
 German words are hyphenated at the end of a line. The text has at most
 the lines set with `incidents` (one by default, at most two), and gets
 shorter, down to one line, so that every section keeps at least two

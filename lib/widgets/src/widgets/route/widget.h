@@ -49,16 +49,15 @@ class Source {
 // an alternative was at most 1.8 min faster).
 inline constexpr int kTrafficMinDelayS = 300;
 
-// The part of the band's sentence (rank 20): the jam of TomTom's route
+// The part of the band's sentence (rank 30; BT1): the jam of TomTom's route
 // (trip.routes[0]): "9 Minuten Stau auf der A99." (one road; on several "9
 // Minuten Stau, vor allem auf der A99." with the road of the largest jam;
 // without a road that fits the sentence "9 Minuten Stau unterwegs."), usual
-// "9 min Stau auf der A99.", shorter "A99: +9 min Stau.", shortest "+9 min
-// Stau.". A closure on the route: "Sperrung auf der A99, 9 Minuten Stau."
-// (the jam only from kTrafficMinDelayS), "Sperrung auf der A99.", "A99
-// gesperrt.", "Sperrung.". Nothing below kTrafficMinDelayS and without
-// closure. English "A 9-minute delay on the A99." ... "+9 min delay.", "Road
-// closed on the A99." ... "Road closed.".
+// "9 min Stau auf der A99.", shorter "A99: 9 min Stau." (none without the
+// road: on a full day the jam rather goes, BT1). A closure on the route: "Sperrung auf der A99, 9
+// Minuten Stau." (the jam only from kTrafficMinDelayS), "Sperrung auf der A99.", "A99 gesperrt.",
+// "Sperrung.". Nothing below kTrafficMinDelayS and without closure. English "A 9-minute delay on
+// the A99." ... "A99: 9 min delay.", "Road closed on the A99." ... "Road closed.".
 Part bandPart(const Trip& trip, const BandContext& context);
 
 // True if column and band may show the trip as the traffic of now: now and

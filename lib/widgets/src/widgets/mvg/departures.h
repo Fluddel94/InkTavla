@@ -78,8 +78,14 @@ inline constexpr size_t kMaxIncidentLines = 8;
 // Adds the messages of `more` to `into`: the same text once, lines merged.
 void mergeIncidents(std::vector<Incident>& into, const std::vector<Incident>& more);
 
+// How texts name a line (BT1): trams and buses with their kind ("Tram 19",
+// "Bus 56", regional buses too), all others by their name ("S3", "U4",
+// "RB6", "SEV"); with a no-break space. The same in both languages.
+std::string lineName(const std::string& line, TransportType transport, bool replacement);
+
 // All lines of the messages, each once, sorted for display: lines with a
-// letter prefix first ("S3", "S8", "U6", "RB6"), then numbers ("19", "54").
+// letter prefix first ("S3", "S8", "U6", "RB6"), then trams and buses
+// ("Bus 56", "Tram 19").
 std::vector<std::string> incidentLines(const std::vector<Incident>& incidents);
 
 }  // namespace widgets::mvg

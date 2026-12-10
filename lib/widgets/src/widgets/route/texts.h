@@ -12,7 +12,7 @@ enum class Label {
   kJam,            // jam within the travel time: "Stau:" (+ " 6min")
   kArrival,        // before the arrival time: "an"
   kNoTraffic,      // outside the window, travel time with free roads: "ohne Verkehr"
-  kNextUpdate,     // outside the window: "Nächste Abfrage um:"
+  kNextUpdate,     // outside the window: "Nächste Abfrage:"
   kKeyMissing,     // no TomTom key
   kCheckKey,       // key rejected
   kQuota,          // TomTom requests used up

@@ -19,8 +19,8 @@
 // and hooks fit with the same scale for x and y. Alternatives are dotted
 // with a numbered mark at the point farthest from the main route.
 // Outside the time window: the fastest route on free roads (its own request,
-// R5) with its travel time ("ohne Verkehr") and below the map, centred
-// without a rule, "Nächste Abfrage um:" and "Mi 6:00". The same without the
+// R5) with its travel time ("ohne Verkehr") and at the bottom, centred in
+// the column without a rule, "Nächste Abfrage:" and "Mi 6:00". The same without the
 // next update while the open window has no data of its own yet
 // (tripIsCurrent()).
 // The lines are rounded on the screen (Chaikin, 3 passes; "Fix zu R –

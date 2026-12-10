@@ -221,7 +221,9 @@ std::vector<Departure> parseDepartures(const JsonDocument& doc, DirectionFilter 
       if (early_termination || incident) r.warning = true;
       if (incident && info["message"].is<const char*>()) {
         const std::string message = cleanIncidentMessage(info["message"].as<const char*>());
-        if (!message.empty()) addTripIncident(r.incidents, {message, r.line});
+        if (!message.empty()) {
+          addTripIncident(r.incidents, {message, lineName(r.line, r.transport, r.replacement)});
+        }
       }
       if (early_termination) {
         r.early_termination = true;
@@ -463,8 +465,9 @@ void addIncident(std::vector<Incident>& incidents, std::string message,
   incidents.push_back(std::move(i));
 }
 
-// Sort key of a line label: letter prefix, number, rest.
+// Sort key of a line name: letter prefix ("S", "RB"; "Tram"), number, rest.
 struct LineOrder {
+  bool kind = false;  // "Tram 19", "Bus 56": after the others
   std::string prefix;
   long number = 0;
   std::string rest;
@@ -475,6 +478,10 @@ LineOrder lineOrder(const std::string& line) {
   size_t i = 0;
   while (i < line.length() && std::isalpha(static_cast<unsigned char>(line[i]))) i++;
   o.prefix = line.substr(0, i);
+  if (line.compare(i, 2, "\u00a0") == 0) {  // "Tram\u00a019"
+    o.kind = true;
+    i += 2;
+  }
   size_t j = i;
   // At most 9 digits, so the number cannot overflow; further digits sort as rest.
   while (j < line.length() && j - i < 9 && std::isdigit(static_cast<unsigned char>(line[j]))) {
@@ -486,6 +493,15 @@ LineOrder lineOrder(const std::string& line) {
 }
 
 }  // namespace
+
+std::string lineName(const std::string& line, TransportType transport, bool replacement) {
+  if (replacement) return line;
+  if (transport == TransportType::kTram) return "Tram\u00a0" + line;
+  if (transport == TransportType::kBus || transport == TransportType::kRegionalBus) {
+    return "Bus\u00a0" + line;
+  }
+  return line;
+}
 
 void mergeIncidents(std::vector<Incident>& into, const std::vector<Incident>& more) {
   for (const Incident& i : more) addIncident(into, i.message, i.lines);
@@ -501,6 +517,7 @@ std::vector<std::string> incidentLines(const std::vector<Incident>& incidents) {
   std::stable_sort(result.begin(), result.end(), [](const std::string& a, const std::string& b) {
     const LineOrder x = lineOrder(a);
     const LineOrder y = lineOrder(b);
+    if (x.kind != y.kind) return y.kind;
     if (x.prefix.empty() != y.prefix.empty()) return !x.prefix.empty();
     if (x.prefix != y.prefix) return x.prefix < y.prefix;
     if (x.number != y.number) return x.number < y.number;

@@ -18,7 +18,8 @@
 //       sonnig, bis 12°."); from the same hour the event is of tomorrow
 //       (BandContext::tomorrow).
 // The parts stand side by side; the rank decides their order and which part
-// gets shorter first or gives way when the sentence does not fit.
+// gets shorter first or gives way when the sentence does not fit (BT1,
+// 2026-12-10: weather 10, cancellation 20, jam 30, event 40).
 // Lengths (2026-11-24, 1a): every widget gives its part in up to three
 // forms, longer, the usual one and shorter; the band picks them so that the
 // sentence fills at least half and at most about 85 % of its three lines (see
@@ -127,7 +128,8 @@ std::string nowText(const WeatherSummary& summary, ui::Language language);
 std::string weatherSentence(const weather::Forecast& forecast, int64_t now_s, ui::Language language,
                             std::string* shorter = nullptr, std::string* longer = nullptr);
 
-// The weather sentence as the weather widget's part (rank 30).
+// The weather sentence as the weather widget's part (rank 10: first and
+// left out last; BT1).
 Part weatherPart(const weather::Forecast& forecast, const BandContext& context);
 
 // "Keine Verbindung zum WLAN – die Angaben sind von 07:12." (as_of = "" if

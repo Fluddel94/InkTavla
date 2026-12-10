@@ -619,6 +619,20 @@ void test_incident_text_is_cleaned() {
                            d[1].incidents[0].message.c_str());  // trailing dot dropped
 }
 
+// How texts name a line (BT1): trams and buses with their kind.
+void test_line_names() {
+  using widgets::mvg::lineName;
+  using widgets::mvg::TransportType;
+  TEST_ASSERT_EQUAL_STRING("Tram\u00a019", lineName("19", TransportType::kTram, false).c_str());
+  TEST_ASSERT_EQUAL_STRING("Bus\u00a056", lineName("56", TransportType::kBus, false).c_str());
+  TEST_ASSERT_EQUAL_STRING("Bus\u00a0259",
+                           lineName("259", TransportType::kRegionalBus, false).c_str());
+  TEST_ASSERT_EQUAL_STRING("S3", lineName("S3", TransportType::kSBahn, false).c_str());
+  TEST_ASSERT_EQUAL_STRING("U4", lineName("U4", TransportType::kUBahn, false).c_str());
+  TEST_ASSERT_EQUAL_STRING("RB6", lineName("RB6", TransportType::kTrain, false).c_str());
+  TEST_ASSERT_EQUAL_STRING("SEV", lineName("SEV", TransportType::kBus, true).c_str());
+}
+
 void test_incidents_merged_and_lines_sorted() {
   // Trailing dots are dropped, so both texts are the same.
   std::vector<widgets::mvg::Incident> a;
@@ -630,6 +644,12 @@ void test_incidents_merged_and_lines_sorted() {
   std::string text;
   for (const std::string& l : sorted) text += l + " ";
   TEST_ASSERT_EQUAL_STRING("RB6 S3 S8 S20 SEV U6 19 54 ", text.c_str());
+  // Trams and buses by name (BT1) after the others.
+  std::vector<widgets::mvg::Incident> named;
+  named.push_back({"z", {"Tram\u00a019", "S3", "Bus\u00a054", "Tram\u00a014", "U6"}});
+  text.clear();
+  for (const std::string& l : widgets::mvg::incidentLines(named)) text += l + "|";
+  TEST_ASSERT_EQUAL_STRING("S3|U6|Bus\u00a054|Tram\u00a014|Tram\u00a019|", text.c_str());
   // A number with too many digits does not overflow (UBSan in native_asan).
   std::vector<widgets::mvg::Incident> odd;
   odd.push_back({"y", {"S12345678901234567890123", "S2"}});
@@ -703,6 +723,7 @@ int main() {
   RUN_TEST(test_without_sections_one_list);
   RUN_TEST(test_departed_trips_are_dropped_before_drawing);
   RUN_TEST(test_incidents_from_real_data);
+  RUN_TEST(test_line_names);
   RUN_TEST(test_incidents_merged_and_lines_sorted);
   RUN_TEST(test_incidents_belong_to_their_trip);
   RUN_TEST(test_incident_text_is_cleaned);

@@ -71,7 +71,7 @@ int sentenceFill(const std::string& sentence);
 // partForms()) that fit and whose fill is in the range
 // kSentenceFillMinPercent..kSentenceFillMaxPercent, the one with the longer
 // forms of the higher ranks (so the event gets shorter first, then the
-// weather, then a cancellation or notice); if none is in the range, the one
+// jam, the cancellation, the weather and the notice); if none is in the range, the one
 // that reaches half and goes least beyond the range, else (all below half)
 // the longest. The order of the
 // parts stays. A title cut with "…" (Part::cut) is only used if nothing

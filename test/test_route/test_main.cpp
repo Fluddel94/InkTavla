@@ -673,7 +673,7 @@ void test_view_without_alternatives_and_stale() {
 }
 
 // Outside the window: TomTom's fastest route on free roads (fetched after
-// the window), "Nächste Abfrage um:" and the opening centred below the map.
+// the window), "Nächste Abfrage:" and the opening centred at the bottom.
 void test_view_outside_window() {
   FakeApi api;
   api.fakes = {southB19(), northA7()};  // the suggestion with traffic is not drawn

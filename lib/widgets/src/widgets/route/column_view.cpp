@@ -38,7 +38,7 @@ constexpr int kRuleY = 196;
 constexpr int kHeadingBaseline = 213;
 constexpr int kRowBaseline = 234;
 constexpr int kRowStep = 21;
-constexpr int kNextBaseline = 220;  // outside the window, below the map
+constexpr int kNextBaseline = 220;  // outside the window, at the bottom
 constexpr int kNextTimeBaseline = 245;
 constexpr int kMarkRadius = 8;
 constexpr int kStartRadius = 6;
@@ -436,10 +436,11 @@ void RouteColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
     heading(canvas, width, Label::kAlternatives, language);
     alternativeRows(canvas, trip, width, language);
   } else if (!live && !waiting) {
-    // Centred below the map, without a rule (R5).
-    centred(canvas, f::kRobotoCondensedMedium15, map_left, width, kNextBaseline,
+    // Centred at the bottom of the whole column, without a rule (R5, "Fix zu
+    // R5": not below the map).
+    centred(canvas, f::kRobotoCondensedMedium15, 0, width, kNextBaseline,
             label(language, Label::kNextUpdate));
-    centred(canvas, f::kRobotoCondensedMedium20, map_left, width, kNextTimeBaseline,
+    centred(canvas, f::kRobotoCondensedMedium20, 0, width, kNextTimeBaseline,
             nextUpdate(source_.config().window, context.now_s, language));
   }
 }

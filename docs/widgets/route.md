@@ -106,8 +106,8 @@ removes it) and send a configuration file with the settings below
   route keeps its name from one update to the next while it stays the same.
 - **Outside the time window** the column shows the fastest route on free
   roads, from a request without traffic, with its travel time ("ohne
-  Verkehr") and, centred below the map, when the next update comes
-  ("Nächste Abfrage um:" / "Mi 6:00"). If that request fails, the last
+  Verkehr") and, centred at the bottom of the column, when the next update
+  comes ("Nächste Abfrage:" / "Mi 6:00"). If that request fails, the last
   route of the window stays, with its travel time on free roads.
 - When the window opens, the column and the band do not show the traffic of
   an earlier day: until the first update the column shows the travel time
@@ -128,11 +128,12 @@ In its time window the band names a jam on TomTom's route from a delay of
 5 minutes (all jams of the route together): "9 Minuten Stau auf der
 A99." with the road of the largest jam, "9 Minuten Stau, vor allem auf der
 A99." when the jams are on several roads, "9 Minuten Stau unterwegs."
-without a road; shorter "9 min Stau auf der A99.", "A99: +9 min Stau.",
-"+9 min Stau.". A closure that TomTom reports on the route itself (usually
+without a road; shorter "9 min Stau auf der A99.", "A99: 9 min Stau."
+(no shorter form without the road: on a full day the jam rather gives
+way). A closure that TomTom reports on the route itself (usually
 it drives around one) gives "Sperrung auf der A99.". English "A 9-minute
-delay on the A99.", "+9 min delay.", "Road closed on the A99.". The jam has
-the same rank as a cancelled departure and comes after it (see
+delay on the A99.", "A99: 9 min delay.", "Road closed on the A99.". The jam comes
+after the weather and a cancelled departure and gives way before them (see
 [the band](../screen.md#the-band)). There is no sentence about a faster
 alternative: TomTom already suggests the fastest route with the traffic of
 now. A detour that TomTom takes around a jam is seen on the map only.

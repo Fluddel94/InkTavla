@@ -16,7 +16,7 @@ const char* label(ui::Language language, Label id) {
     case Label::kNoTraffic:
       return de ? "ohne Verkehr" : "no traffic";
     case Label::kNextUpdate:
-      return de ? "Nächste Abfrage um:" : "Next update at:";
+      return de ? "Nächste Abfrage:" : "Next update:";
     case Label::kKeyMissing:
       return de ? "TomTom-Schlüssel fehlt" : "TomTom key missing";
     case Label::kCheckKey:

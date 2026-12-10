@@ -27,7 +27,7 @@ std::string clockText(int64_t utc) {
 
 Part bandPart(const std::vector<Section>& sections, const BandContext& context) {
   Part part;
-  part.rank = 10;
+  part.rank = 20;
   const int64_t now_s = context.now_s;
   // The next departures of each section (direction, station) for itself;
   // of the cancelled ones within the hour the earliest.
@@ -64,14 +64,20 @@ Part bandPart(const std::vector<Section>& sections, const BandContext& context) 
     }
     if (next == nullptr || d.planned < next->planned) next = &d;
   }
-  part.shorter = de ? first->line + " um\u00a0" + time + " fällt aus."
-                    : first->line + " at\u00a0" + time + " cancelled.";
-  const std::string main =
-      de ? "Die " + first->line + " um\u00a0" + time + " nach " + first->destination + " fällt aus"
-         : "The " + first->line + " at\u00a0" + time + " to " + first->destination +
-               " is cancelled";
+  // "Der Bus 56", "Die Tram 19", "Die S3"; English "Tram 19", "The S3".
+  const std::string line = lineName(first->line, first->transport, first->replacement);
+  const bool male = first->bus;  // der Bus, der SEV
+  const bool kind = line != first->line;
+  part.shorter =
+      de ? line + " um\u00a0" + time + " fällt aus." : line + " at\u00a0" + time + " cancelled.";
+  const std::string main = de ? (male ? "Der " : "Die ") + line + " um\u00a0" + time + " nach " +
+                                    first->destination + " fällt aus"
+                              : (kind ? "" : "The ") + line + " at\u00a0" + time + " to " +
+                                    first->destination + " is cancelled";
   if (next != nullptr) {
-    part.longer = main + (de ? ", die nächste fährt um\u00a0" : ", the next one leaves at\u00a0") +
+    part.longer = main +
+                  (de ? (male ? ", der nächste fährt um\u00a0" : ", die nächste fährt um\u00a0")
+                      : ", the next one leaves at\u00a0") +
                   clockText(next->planned) + ".";
   }
   part.text = main + ".";

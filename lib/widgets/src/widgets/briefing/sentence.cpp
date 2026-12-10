@@ -983,7 +983,7 @@ std::string failureText(const std::vector<FailedSource>& failed, ui::Language la
 
 Part weatherPart(const Forecast& forecast, const BandContext& context) {
   Part part;
-  part.rank = 30;
+  part.rank = 10;
   part.text =
       weatherSentence(forecast, context.now_s, context.language, &part.shorter, &part.longer);
   return part;

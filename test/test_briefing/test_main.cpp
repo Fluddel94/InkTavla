@@ -1787,28 +1787,28 @@ void test_sentence_parts() {
   in.forecast = &wet;
   in.departures = &sections;
   in.as_of = "07:12";
-  // Offline, the cancellation and the weather, in this order.
+  // Offline, the weather and the cancellation, in this order (BT1).
   std::vector<widgets::Part> parts = sentenceParts(context, in);
   TEST_ASSERT_EQUAL_size_t(3, parts.size());
   TEST_ASSERT_EQUAL_STRING("Keine Verbindung zum WLAN – die Angaben sind von 07:12.",
                            parts[0].text.c_str());
   TEST_ASSERT_EQUAL_INT(10, parts[1].rank);
-  TEST_ASSERT_EQUAL_INT(30, parts[2].rank);
-  TEST_ASSERT_EQUAL_STRING("Die S2 um\u00a007:54 nach Dachau fällt aus.", parts[1].text.c_str());
-  // All three fit only in their shorter forms and without the greeting
-  // (2026-11-24: shorter forms first, then the greeting, then a part).
+  TEST_ASSERT_EQUAL_INT(20, parts[2].rank);
+  TEST_ASSERT_EQUAL_STRING("Die S2 um\u00a007:54 nach Dachau fällt aus.", parts[2].text.c_str());
+  // In this order (BT1) the three do not fit even in their shorter forms
+  // and without the greeting; the cancellation (below the weather) gives
+  // way and the greeting comes back.
   std::string used;
   const br::SentenceLayout layout = br::layoutParts("Guten Morgen.", parts, &used);
   TEST_ASSERT_TRUE(layout.lines.size() <= 3);
   TEST_ASSERT_EQUAL_STRING(
-      "Kein WLAN – Stand 07:12. S2 um\u00a007:54 fällt aus. Erst trocken, ab 16\u00a0Uhr Regen "
-      "– Schirm mit.",
+      "Guten Morgen. Kein WLAN – Stand 07:12. Erst trocken, ab 16\u00a0Uhr Regen – Schirm mit.",
       used.c_str());
   // Two parts: both shorter (longer ones go beyond 85 %); the greeting stays.
   context.network_connected = true;
   br::layoutParts("Guten Morgen.", sentenceParts(context, in), &used);
   TEST_ASSERT_EQUAL_STRING(
-      "Guten Morgen. S2 um\u00a007:54 fällt aus. Erst trocken, ab 16\u00a0Uhr Regen – Schirm mit.",
+      "Guten Morgen. Erst trocken, ab 16\u00a0Uhr Regen – Schirm mit. S2 um\u00a007:54 fällt aus.",
       used.c_str());
   // A part that does not fit even in its shorter form is left out.
   const std::vector<widgets::Part> skip = {
@@ -1829,11 +1829,11 @@ void test_sentence_parts() {
 // that the sentence fills half to about 85 % of its three lines; one part
 // alone tells more, several get shorter, the event first.
 void test_sentence_lengths() {
-  const widgets::Part weather = {30, "Heute wird es sonnig, bis 16°.", "Heute wird es sonnig.",
+  const widgets::Part weather = {10, "Heute wird es sonnig, bis 16°.", "Heute wird es sonnig.",
                                  "Heute wird es sonnig, bis 16°. Am Abend noch 9°."};
   const widgets::Part event = {40, "Um 09:30 Zahnarzt Dr. Huber.", "09:30 Zahnarzt Dr. Huber.",
                                "Um 09:30 Zahnarzt Dr. Huber, danach um 14:00 Elternabend."};
-  const widgets::Part cancellation = {10, "Die S2 um 07:54 nach Dachau fällt aus.",
+  const widgets::Part cancellation = {20, "Die S2 um 07:54 nach Dachau fällt aus.",
                                       "S2 um 07:54 fällt aus.",
                                       "Die S2 um 07:54 nach Dachau fällt aus, die nächste fährt "
                                       "um 08:14."};
@@ -1850,12 +1850,20 @@ void test_sentence_lengths() {
                    br::sentenceFill(used) <= br::kSentenceFillMaxPercent);
   // All three: all shorter, nothing left out.
   const br::SentenceLayout three =
-      br::layoutParts("Guten Morgen.", {cancellation, weather, event}, &used);
+      br::layoutParts("Guten Morgen.", {weather, cancellation, event}, &used);
   TEST_ASSERT_EQUAL_STRING(
-      "Guten Morgen. S2 um\u00a007:54 fällt aus. Heute wird es sonnig. 09:30 Zahnarzt "
+      "Guten Morgen. Heute wird es sonnig. S2 um\u00a007:54 fällt aus. 09:30 Zahnarzt "
       "Dr.\u00a0Huber.",
       used.c_str());
   TEST_ASSERT_TRUE(three.lines.size() <= 3);
+  // The weather goes before a jam (BT1): a long weather sentence and the
+  // jam do not fit together, the jam gives way (and then the greeting).
+  const widgets::Part storm = {10,
+                               "Es regnet bis etwa 12 Uhr – Kapuze statt Schirm. Stürmisch, "
+                               "Sturmböen möglich."};
+  const widgets::Part jam = {30, "9 min Stau auf der A99.", "A99: 9 min Stau."};
+  br::layoutParts("Guten Morgen.", {storm, jam}, &used);
+  TEST_ASSERT_EQUAL_STRING(storm.text.c_str(), used.c_str());
   // The event alone: the longer form rather than the
   // usual one below half.
   br::layoutParts("Guten Morgen.", {event}, &used);
@@ -2031,6 +2039,32 @@ void test_cancellations() {
   sections[0].departures = {departure("S2", "Dachau", kMorning + 2 * 3600, true)};
   sections[1].departures = {departure("S2", "Erding", kMorning - 60, true)};
   TEST_ASSERT_EQUAL_STRING("", cancellationText(sections, kMorning, de).c_str());
+}
+
+// Trams and buses with their kind and article, S-Bahn by name (BT1).
+void test_cancellation_line_names() {
+  const auto de = ui::Language::kGerman, en = ui::Language::kEnglish;
+  std::vector<widgets::mvg::Section> sections(1);
+  sections[0].departures = {departure("19", "Pasing", kMorning + 3 * 60, true),
+                            departure("19", "Pasing", kMorning + 13 * 60, false)};
+  for (auto& d : sections[0].departures) d.transport = widgets::mvg::TransportType::kTram;
+  std::string shorter, longer;
+  TEST_ASSERT_EQUAL_STRING("Die Tram\u00a019 um\u00a007:45 nach Pasing fällt aus.",
+                           cancellationText(sections, kMorning, de, &shorter, &longer).c_str());
+  TEST_ASSERT_EQUAL_STRING("Tram\u00a019 um\u00a007:45 fällt aus.", shorter.c_str());
+  TEST_ASSERT_EQUAL_STRING("Tram\u00a019 at\u00a007:45 to Pasing is cancelled.",
+                           cancellationText(sections, kMorning, en).c_str());
+  for (auto& d : sections[0].departures) {
+    d.line = "56";
+    d.transport = widgets::mvg::TransportType::kRegionalBus;
+    d.bus = true;
+  }
+  cancellationText(sections, kMorning, de, &shorter, &longer);
+  TEST_ASSERT_EQUAL_STRING(
+      "Der Bus\u00a056 um\u00a007:45 nach Pasing fällt aus, der nächste fährt um\u00a007:55.",
+      longer.c_str());
+  TEST_ASSERT_EQUAL_STRING("Bus\u00a056 at\u00a007:45 cancelled.",
+                           (cancellationText(sections, kMorning, en, &shorter), shorter).c_str());
 }
 
 // A widget adds its part to the sentence without any change to the band
@@ -2484,7 +2518,7 @@ void test_preview_band_lengths() {
       "Guten Morgen. Heute wird es sonnig, bis\u00a016°. Um\u00a009:30 Zahnarzt Huber.",
       sentences[1].c_str());
   TEST_ASSERT_EQUAL_STRING(
-      "Guten Morgen. S2 um\u00a007:54 fällt aus. Heute wird es sonnig. 09:30 Zahnarzt Huber.",
+      "Guten Morgen. Heute wird es sonnig. S2 um\u00a007:54 fällt aus. 09:30 Zahnarzt Huber.",
       sentences[2].c_str());
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.", sentences[3].c_str());
 }
@@ -2528,15 +2562,14 @@ void test_traffic_texts() {
   // Below 5 minutes nothing (also with drawn jams), from 5 minutes the jam.
   TEST_ASSERT_EQUAL_STRING("", trafficText(tripWith(299, {jamOn("A99", 299)}), de).c_str());
   TEST_ASSERT_EQUAL_STRING("", trafficText(rt::Trip{}, de).c_str());
-  assertForms({"9 Minuten Stau auf der A99.", "9 min Stau auf der A99.", "A99: +9 min Stau.",
-               "+9 min Stau."},
+  assertForms({"9 Minuten Stau auf der A99.", "9 min Stau auf der A99.", "A99: 9 min Stau.", ""},
               trafficForms(tripWith(540, {jamOn("A99", 400), jamOn("A99", 140)}), de));
   // Several roads: "vor allem" with the road of the largest jam.
   assertForms({"9 Minuten Stau, vor allem auf der A99.", "9 min Stau, vor allem auf der A99.",
-               "A99: +9 min Stau."},
+               "A99: 9 min Stau."},
               trafficForms(tripWith(530, {jamOn("B471", 150), jamOn("A99", 300)}), de));
   // Only small jams (none drawn): no road.
-  assertForms({"5 Minuten Stau unterwegs.", "5 min Stau unterwegs.", "", "+5 min Stau."},
+  assertForms({"5 Minuten Stau unterwegs.", "5 min Stau unterwegs.", "", ""},
               trafficForms(tripWith(310, {}), de));
   // Street names: the article by the ending; unknown: no place, but the
   // short form names the street.
@@ -2546,7 +2579,7 @@ void test_traffic_texts() {
               trafficForms(tripWith(720, {jamOn("Leopoldstraße", 720)}), de));
   assertForms({"12 Minuten Stau auf dem Frankfurter Ring."},
               trafficForms(tripWith(720, {jamOn("Frankfurter Ring", 720)}), de));
-  assertForms({"12 Minuten Stau unterwegs.", "12 min Stau unterwegs.", "Am Hart: +12 min Stau."},
+  assertForms({"12 Minuten Stau unterwegs.", "12 min Stau unterwegs.", "Am Hart: 12 min Stau."},
               trafficForms(tripWith(720, {jamOn("Am Hart", 720)}), de));
   // At most 99 minutes.
   assertForms({"99 Minuten Stau auf der A99."},
@@ -2559,8 +2592,7 @@ void test_traffic_texts() {
               trafficForms(tripWith(0, {}, true), de));
   // English.
   const auto en = ui::Language::kEnglish;
-  assertForms({"A 9-minute delay on the A99.", "9 min delay on the A99.", "A99: +9 min delay.",
-               "+9 min delay."},
+  assertForms({"A 9-minute delay on the A99.", "9 min delay on the A99.", "A99: 9 min delay.", ""},
               trafficForms(tripWith(540, {jamOn("A99", 540)}), en));
   assertForms({"A 9-minute delay, mostly on Leopoldstraße."},
               trafficForms(tripWith(540, {jamOn("Leopoldstraße", 400), jamOn("", 140)}), en));
@@ -2569,9 +2601,8 @@ void test_traffic_texts() {
               trafficForms(tripWith(540, {}, true, "A99"), en));
 }
 
-// The jam comes after a cancellation and before the weather; alone it
-// takes its long form, with others a shorter one; the shortest "+9 min
-// Stau." is an ordinary form (not kept back like a cut title).
+// The jam comes after the weather and a cancellation (BT1); alone it takes
+// its long form, with others a shorter one.
 void test_preview_band_traffic() {
   ui::Bitmap bitmap(800, 3 * 205 + 2 * 10);
   bitmap.clear(ui::Color::kWhite);
@@ -2607,9 +2638,10 @@ void test_preview_band_traffic() {
   }
   check(bitmap, "briefing_band_traffic");
   TEST_ASSERT_EQUAL_STRING("Guten Morgen. 9 Minuten Stau auf der A99.", sentences[0].c_str());
-  TEST_ASSERT_TRUE(sentences[1].find("Stau auf der A99.") != std::string::npos);
-  TEST_ASSERT_TRUE(sentences[1].find("Stau") < sentences[1].find("sonnig"));
-  // Cancellation first, then the jam.
+  TEST_ASSERT_TRUE(sentences[1].find("A99") != std::string::npos);
+  // The weather first, then the cancellation, then the jam (BT1).
+  TEST_ASSERT_TRUE(sentences[1].find("sonnig") < sentences[1].find("Stau"));
+  TEST_ASSERT_TRUE(sentences[2].find("sonnig") < sentences[2].find("fällt aus"));
   TEST_ASSERT_TRUE(sentences[2].find("fällt aus") < sentences[2].find("Stau"));
   // Without the switch nothing about the traffic.
   Band off;
@@ -2829,6 +2861,7 @@ int main() {
   RUN_TEST(test_sentence_lengths);
   RUN_TEST(test_part_forms);
   RUN_TEST(test_cancellations);
+  RUN_TEST(test_cancellation_line_names);
   RUN_TEST(test_failed_updates);
   RUN_TEST(test_band_part_of_any_source);
   RUN_TEST(test_evening_start_by_sunset);

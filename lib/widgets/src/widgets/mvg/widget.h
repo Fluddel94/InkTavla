@@ -39,13 +39,15 @@ class Source {
 inline constexpr int kCancellationDepartures = 2;
 inline constexpr int64_t kCancellationAheadS = 3600;
 
-// The part of the band's sentence (rank 10): "Die S2 um 07:54 nach Dachau
-// fällt aus." if one of the next kCancellationDepartures departures of a
+// The part of the band's sentence (rank 20; BT1): "Die S2 um 07:54 nach
+// Dachau fällt aus." (lines named by lineName(): "Die Tram 19 …", "Der Bus 56
+// …"; English "The S2 …", "Tram 19 …") if one of the next kCancellationDepartures departures of a
 // section (from now on; each direction or station for itself, these are
 // always among the rows the column draws) is cancelled and leaves within
 // kCancellationAheadS; the earliest such one. Shorter "S2 um 07:54 fällt
 // aus.", longer with the next departure of the same line to the same
-// destination ("…, die nächste fährt um 08:14.", 2026-11-24).
+// destination ("…, die nächste fährt um 08:14.", 2026-11-24; bus "der
+// nächste").
 Part bandPart(const std::vector<Section>& sections, const BandContext& context);
 
 // Data source: the departures of the configured station, split into the

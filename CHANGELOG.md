@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Band: the weather now opens the sentence, after a note about the display
+  itself (no Wi-Fi, failed updates), then a cancellation, a jam and the
+  event; when the sentence gets too long, the event gives way first, then
+  the jam, then the cancellation, the weather last. The shortest form of a
+  jam is "A99: 9 min Stau." (before "+9 min Stau."); without a road it
+  rather gives way. The example sentence on the settings page follows.
 - Settings page, page "Layout and display": the sketch shows below the name
   of each widget the service its data come from (MVG, Open-Meteo, TomTom,
   iCal), and the list to pick a widget names it after the name, e.g.
@@ -81,6 +87,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Band and departures: trams and buses are named with their kind, e.g.
+  "Die Tram 19 um 07:43 nach Pasing fällt aus." and "Der Bus 56 …, der
+  nächste fährt um …" instead of "Die 19 …" (English "Tram 19 at …");
+  likewise in front of a disruption message ("Tram 19: …"). S-Bahn, U-Bahn
+  and regional trains keep their names ("S3", "RB6").
 - Every Wi-Fi drop that is counted now has a line in the system log; a
   connection that the access point ended with "leaving" was left out.
 - Switching the layout from band + 2 to band + 3 on the settings page no

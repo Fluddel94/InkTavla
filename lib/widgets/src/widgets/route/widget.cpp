@@ -68,7 +68,7 @@ std::string onRoad(const std::string& road, bool de) {
 
 Part bandPart(const Trip& trip, const BandContext& context) {
   Part part;
-  part.rank = 20;
+  part.rank = 30;
   if (trip.routes.empty()) return part;
   const Route& main = trip.routes[0];
   const bool jam = main.delay_s >= kTrafficMinDelayS;
@@ -110,9 +110,9 @@ Part bandPart(const Trip& trip, const BandContext& context) {
       where.empty() ? (de ? " unterwegs" : " on the way") : (several ? ", " : " ") + where;
   part.longer = de ? m + " Minuten Stau" + place + "." : "A " + m + "-minute delay" + place + ".";
   part.text = de ? m + " min Stau" + place + "." : m + " min delay" + place + ".";
+  // No form without the road: on a full day the jam rather goes (BT1).
   part.shorter =
-      road.empty() ? "" : road + (de ? ": +" + m + " min Stau." : ": +" + m + " min delay.");
-  part.shortest = de ? "+" + m + " min Stau." : "+" + m + " min delay.";
+      road.empty() ? "" : road + (de ? ": " + m + " min Stau." : ": " + m + " min delay.");
   return part;
 }
 

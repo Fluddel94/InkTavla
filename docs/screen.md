@@ -89,19 +89,7 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    widgets on the screen whose updates have failed for 60 s: "Die Abfahrten
    lassen sich gerade nicht abrufen – Stand 07:12.", "Wetter und Kalender
    lassen sich gerade nicht abrufen.";
-2. a cancelled departure among the next two departures of each direction
-   (or station), within the next hour, at most one (the earliest): "Die S2
-   um 07:54 nach Dachau fällt aus.";
-   - a jam on the route of the Route widget (if it is on the screen, only in
-     its time window): from a delay of 5 minutes on TomTom's route (all its
-     jams together) "9 Minuten Stau auf der A99." with the road of the
-     largest jam, on several roads "9 Minuten Stau, vor allem auf der
-     A99.", without a road "9 Minuten Stau unterwegs."; a closure TomTom
-     reports on the route itself (it usually drives around one) "Sperrung
-     auf der A99.". It has the same rank as a cancellation and follows it.
-     There is no sentence about faster alternatives: TomTom already picks
-     the fastest route with the traffic of now;
-3. always a sentence about the weather, by the time of day:
+2. always a sentence about the weather, by the time of day:
    - until 11:00 the whole day: "Heute wird es sonnig, bis 16°.", "Erst
      trocken, ab 16 Uhr Regen – Schirm mit. Bis 14°.", "Heute regnet es den
      ganzen Tag – Schirm mit. Höchstens 9°.", "Ab 9 Uhr schneit es, um 0° –
@@ -145,6 +133,21 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    driven rain instead of the umbrella and a snowflake with wind lines for
    snow (a thunderstorm stays).
 
+3. a cancelled departure among the next two departures of each direction
+   (or station), within the next hour, at most one (the earliest): "Die S2
+   um 07:54 nach Dachau fällt aus.". Trams and buses are named with their
+   kind, S-Bahn, U-Bahn and trains by their name: "Die Tram 19 …", "Der Bus
+   56 …", "Die RB6 …"; English "Tram 19 at …", "The S2 at …";
+   - a jam on the route of the Route widget (if it is on the screen, only in
+     its time window): from a delay of 5 minutes on TomTom's route (all its
+     jams together) "9 Minuten Stau auf der A99." with the road of the
+     largest jam, on several roads "9 Minuten Stau, vor allem auf der
+     A99.", without a road "9 Minuten Stau unterwegs."; a closure TomTom
+     reports on the route itself (it usually drives around one) "Sperrung
+     auf der A99.". It follows a cancellation.
+     There is no sentence about faster alternatives: TomTom already picks
+     the fastest route with the traffic of now;
+
 4. the next event of the calendar (if the calendar is on the screen): until
    the evening (the hour from which the weather sentence talks about
    tomorrow) the next event of today that has not begun yet, "Um 09:30
@@ -155,7 +158,9 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    settings of the calendar column (`all_day`, `exclude`) apply.
 
 Disruption messages are not part of the sentence; they are shown in their
-column. The parts stand side by side in this order; the sentence has at
+column. The parts stand side by side in this order (their rank: the weather
+first, as it concerns everyone; only a notice about the display itself comes
+before it); the sentence has at
 most three lines in Fraunces 38 (never a smaller size).
 
 **Length of the sentence.** Every part comes in up to three forms, and the
@@ -164,7 +169,7 @@ band picks them so that the sentence fills at least half and at most about
 if only one widget has something to say, it tells more; if several do,
 they get shorter. Of the combinations that fit within that range, the
 higher rank keeps the longer form, so the event gets shorter first, then
-the weather, then a jam, a cancellation or a notice. If none is within the range,
+a jam, a cancellation, the weather and a notice. If none is within the range,
 the band takes one that reaches half and goes least beyond it; if all stay
 below half, the longest.
 
@@ -172,15 +177,16 @@ below half, the longest.
 |---|---|---|---|
 | Notice | – | "Keine Verbindung zum WLAN – die Angaben sind von 07:12." | "Kein WLAN – Stand 07:12." (failed updates without the time) |
 | Cancellation | "…, die nächste fährt um 08:14." (next departure of the same line to the same destination) | "Die S2 um 07:54 nach Dachau fällt aus." | "S2 um 07:54 fällt aus." |
-| Jam | "9 Minuten Stau auf der A99." | "9 min Stau auf der A99." | "A99: +9 min Stau.", "+9 min Stau."; closure "Sperrung auf der A99, 9 Minuten Stau." / "Sperrung auf der A99." / "A99 gesperrt.", "Sperrung." |
+| Jam | "9 Minuten Stau auf der A99." | "9 min Stau auf der A99." | "A99: 9 min Stau." (none without the road); closure "Sperrung auf der A99, 9 Minuten Stau." / "Sperrung auf der A99." / "A99 gesperrt.", "Sperrung." |
 | Weather | a look ahead: in the morning "Am Abend noch 9°.", in the afternoon the sentence about tomorrow, in the evening "Heute Nacht bis 2°." | as above | without the temperature ("Heute wird es sonnig."); a storm stays |
 | Event | "…, danach um 14:00 Elternabend." (next event with a time of the same day) | "Um 09:30 Zahnarzt." | "09:30 Zahnarzt.", "Morgen 08:00 Zahnarzt.", "Heute: Geburtstag Oma.", title shortened with "…" |
 
 English in the same way ("S2 at 07:54 cancelled.", "Still 9° in the
 evening.", "Down to 2° tonight.", "…, then Elternabend at 14:00.", "A 9-minute
-delay on the A99.", "+9 min delay.", "Road closed on the A99."). Only if
+delay on the A99.", "A99: 9 min delay.", "Road closed on the A99."). Only if
 even the shorter forms of all parts do not fit, the greeting is left out,
-then the part of the lowest rank (the event first). This happens only
+then the part of the lowest rank (the event first, then a jam, then a
+cancellation). This happens only
 when much comes together, e.g. no Wi-Fi, a cancellation, a storm and an
 event. With nothing else to say the greeting names the weekday: "Guten
 Morgen und einen schönen Dienstag.", "Guten Tag und noch einen schönen
