@@ -104,6 +104,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now also for snow and sleet: snow used to warn at any temperature, and
   tomorrow's rain or sleet near freezing did not warn at all. The coldest
   wet hour counts (today from now to 23:00, tomorrow 06:00 to 22:00).
+- Band: a day with rain in the morning and snow in the evening was told as
+  "Morgen früh Schnee"; now "Morgen früh Regen – Schirm einpacken. Ab
+  19 Uhr Schnee – es kann glatt werden."
 
 - Band and departures: trams and buses are named with their kind, e.g.
   "Die Tram 19 um 07:43 nach Pasing fällt aus." and "Der Bus 56 …, der

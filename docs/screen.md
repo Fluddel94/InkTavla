@@ -132,6 +132,10 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    06:00 to 22:00. Snow at 3° gets no warning; rain at 1° does ("Morgen ab
    10 Uhr Regen – Schirm einpacken, es kann glatt werden.").
 
+   If tomorrow's daily code is snow but the hours bring rain first, the
+   sentence names both with the time the snow begins: "Morgen früh Regen –
+   Schirm einpacken. Ab 19 Uhr Schnee – es kann glatt werden."
+
    The band picture: the umbrella with two, four or six drops by the
    intensity of the likely rain (snow as one flake or three, a
    thunderstorm with hail grains); from gusts of 65 km/h in the hours

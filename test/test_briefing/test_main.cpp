@@ -457,6 +457,29 @@ void test_slippery_only_when_cold() {
       forecast(std::vector<float>(24, 3.0f), rainFrom(15, 75), Condition::kSnow, Condition::kSnow);
   TEST_ASSERT_EQUAL_STRING(("Ab 15" + nb + "Uhr schneit es, um" + nb + "3°.").c_str(),
                            text(mild_snow, kMorning).c_str());
+  // Fix zu GL1 (forecast of 2026-12-11): the daily code is snow showers, but
+  // it rains in the morning at 5°; snow from 19 h at 1°.
+  wx::Forecast change = forecast(course(7, 14), {0});
+  change.days[1].condition = Condition::kSnow;
+  std::vector<int> wet(24, 0);
+  std::vector<Condition> kinds(24, Condition::kOvercast);
+  for (int h = 0; h <= 8; h++) wet[h] = 95, kinds[h] = Condition::kRain;
+  for (int h = 19; h <= 21; h++) wet[h] = 50, kinds[h] = Condition::kSnow;
+  addTomorrow(change, wet, kinds);
+  for (wx::Hour& h : change.hours) {
+    if (h.time >= kMidnight + kDay)
+      h.temperature = h.time >= kMidnight + kDay + 17 * 3600 ? 0.9f : 5;
+  }
+  TEST_ASSERT_EQUAL_STRING(("Morgen früh Regen – Schirm einpacken. Ab 19" + nb +
+                            "Uhr Schnee – es kann glatt werden. Bis" + nb + "13°.")
+                               .c_str(),
+                           text(change, evening).c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "Rain early tomorrow – pack an umbrella. Snow from 19:00 – it may be slippery. Up to 13°.",
+      text(change, evening, en).c_str());
+  // Snow from the first wet hour: as before.
+  TEST_ASSERT_EQUAL_STRING(("Morgen ab 9" + nb + "Uhr Schnee. Höchstens" + nb + "13°.").c_str(),
+                           text(tomorrowAt(Condition::kSnow, 3), evening).c_str());
   // Only when likely: a "maybe" at 0° stays without it.
   const wx::Forecast maybe =
       forecast(std::vector<float>(24, 0.0f), rainFrom(14, 40), Condition::kRain);

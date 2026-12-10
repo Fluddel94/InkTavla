@@ -462,6 +462,28 @@ bool slipperyIn(const Forecast& forecast, int64_t day_time, int first, int last)
   return false;
 }
 
+// First hour of first..last of the day of day_time in which snow falls
+// (snow condition and wet: kMaybeRainPercent or kRainHourMm); -1 if none.
+// Only hours before it that are wet with something else make it "rain,
+// then snow" (Fix zu GL1, 2026-12-10); otherwise -1.
+int snowAfterRain(const Forecast& forecast, int64_t day_time, int first, int last) {
+  bool rain_before = false;
+  for (const Hour* h : weather::hoursOfDay(forecast, day_time, first, last)) {
+    const bool wet = h->rain_probability >= kMaybeRainPercent ||
+                     h->precipitation >= weather::kRainHourMm - 0.001f;
+    if (!wet) continue;
+    if (h->condition != Condition::kSnow) {
+      rain_before = true;
+      continue;
+    }
+    if (!rain_before) return -1;
+    core::LocalTime t;
+    core::toLocalTime(h->time, t);
+    return t.hour;
+  }
+  return -1;
+}
+
 // Builds "full" and "shorter" from two parts: the weather and the
 // temperature clause (left out in the shorter form).
 void join(std::string& full, std::string& shorter, const std::string& main,
@@ -638,6 +660,22 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
       const std::string sentence = fill(text, v);
       return slippery ? withSlippery(sentence, de) : sentence;
     };
+    const int snow_from = r.kind == Kind::kSnow ? snowAfterRain(f, day, 6, 22) : -1;
+    if (snow_from >= 0) {
+      // The daily code says snow, but it rains first: "Morgen früh Regen –
+      // Schirm einpacken. Ab 19 Uhr Schnee – es kann glatt werden."
+      Values s = v;
+      s.until = hourText(snow_from, lang);
+      const std::string rain = r.from < 0 || r.from <= 7
+                                   ? (de ? "Morgen früh Regen – Schirm einpacken."
+                                         : "Rain early tomorrow – pack an umbrella.")
+                                   : (de ? "Morgen ab {from} Regen – Schirm einpacken."
+                                         : "Rain tomorrow from {from} – pack an umbrella.");
+      std::string snow = fill(de ? "Ab {until} Schnee." : "Snow from {until}.", s);
+      if (slippery) snow = withSlippery(snow, de);
+      join(full, shorter, fill(rain, v) + " " + snow, hi_text);
+      return;
+    }
     if (r.kind == Kind::kSnow) {
       const std::string main =
           r.from < 0 ? (de ? "Morgen früh Schnee." : "Snow tomorrow morning.")
