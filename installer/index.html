@@ -15,7 +15,8 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; position: relative; }
+  .lang { position: absolute; top: 32px; right: 20px; font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
   h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: 0.01em; }
   .version { color: var(--muted); margin: 0 0 24px; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 0 0 16px; }
@@ -33,6 +34,7 @@
 </head>
 <body>
 <main>
+  <button type="button" class="lang" id="lang"></button>
   <h1>InkTavla</h1>
   <p class="version"><span data-t="title"></span> · <span data-t="version"></span> <span id="version">…</span></p>
 
@@ -152,10 +154,20 @@
       credits: "Installiert mit ESP Web Tools (ESPHome),",
     },
   };
-  const lang = (navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
-  document.documentElement.lang = lang;
-  for (const e of document.querySelectorAll("[data-t]")) e.textContent = TEXTS[lang][e.dataset.t];
-  document.title = "InkTavla – " + TEXTS[lang].title;
+  const button = document.getElementById("lang");
+  let lang;
+  function show(next) {
+    lang = next;
+    document.documentElement.lang = lang;
+    for (const e of document.querySelectorAll("[data-t]")) e.textContent = TEXTS[lang][e.dataset.t];
+    document.title = "InkTavla – " + TEXTS[lang].title;
+    // The button names the other language, in that language.
+    const other = lang === "de" ? "en" : "de";
+    button.textContent = other === "de" ? "Deutsch" : "English";
+    button.lang = other;
+  }
+  button.addEventListener("click", () => show(lang === "de" ? "en" : "de"));
+  show((navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en");
   fetch("manifest.json")
     .then((r) => r.json())
     .then((m) => { document.getElementById("version").textContent = m.version; })

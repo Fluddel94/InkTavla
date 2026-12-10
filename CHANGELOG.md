@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/widgets/route.md`.
 - The case is on MakerWorld, with print profiles for Bambu Lab printers;
   the README, `docs/case.md` and `case/README.md` link to it.
+- The web installer has a button at the top right that switches between
+  English and German; it starts in the language of the browser as before.
 
 ### Changed
 
