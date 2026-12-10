@@ -63,8 +63,8 @@ something is changed); it saves the changes of all pages at once. A row
 whose page has an entry to correct shows **1 Fehler** / **1 error**; a
 problem the display reports when saving is listed at the top of the
 overview, with a link to its page. At the top of the page of a widget that
-has something for the band (departures, weather, calendar) is a switch that
-turns its part of the band sentence off.
+has something for the band (departures, weather, calendar, route) is a switch that
+turns its part of the band sentence on or off (on by default, the calendar off).
 
 - **Layout und Darstellung / Layout and display:** the arrangement of the
   screen (band + 3 or band + 2) and a sketch of the display (the band shows

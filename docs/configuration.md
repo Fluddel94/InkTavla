@@ -119,8 +119,9 @@ Each widget reads its own section under `widgets`, named by its ID.
 | `widgets.route` | Route | [route.md](widgets/route.md#settings) |
 | `widgets.wifi_qr` | Wi-Fi QR code | [wifi_qr.md](widgets/wifi_qr.md#settings) |
 
-Every widget with something for the band has a setting `band` (`true` by default) that takes its part
-out of the sentence of the band ([the band](screen.md#the-band)).
+Every widget with something for the band has a setting `band` that takes its part
+out of the sentence of the band ([the band](screen.md#the-band)). It is `true` by
+default, except for the calendar (`false` since 1.1.0).
 
 ## Over the USB cable
 

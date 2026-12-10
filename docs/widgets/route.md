@@ -80,10 +80,10 @@ removes it) and send a configuration file with the settings below
   jam in a black badge ("Stau: 6min"). The travel time *contains* the jam;
   it is TomTom's estimate with the traffic of now. Without a jam the badge
   is left out. Then the arrival ("an 8:26") if you left now.
-- **Map:** turned so that the start (ring) is on the left and the goal
-  (square) on the right; north is not up. With **Norden oben** / **North
-  up** (`north_up`) north is at the top like on a paper map instead; a way
-  that leads mostly north or south then gives a narrow, smaller map. The
+- **Map:** with **Norden oben** / **North up** (`north_up`, the default)
+  north is at the top like on a paper map; a way that leads mostly north
+  or south gives a narrow, smaller map. Switched off, the map is turned so
+  that the start (ring) is on the left and the goal (square) on the right. The
   map begins 7 px right of the longest text on the left, so it grows when
   the texts are short. The lines are rounded on the screen (three passes
   of corner cutting; the ends stay where they are), so the simplified
@@ -157,7 +157,7 @@ now. A detour that TomTom takes around a jam is seen on the map only.
 | `from`, `to` | object | none | Start and goal: `latitude` (−90 to 90), `longitude` (−180 to 180) in decimal degrees and an optional `name` (≤ 32 bytes, the search hit shown on the settings page). Both are needed. |
 | `title` | text, ≤ 32 bytes | `"Arbeit"` / `"Work"` | Column title next to the car, the name of the goal. Empty or missing: "Arbeit" / "Work" in the display language. On the settings page: **Name für die Anzeige** / **Name on the display**; the default is not saved. |
 | `alternatives` | 0 to 2 | `2` | How many alternatives besides TomTom's suggestion. |
-| `north_up` | `true`, `false` | `false` | Map with north at the top instead of turned so that the start is on the left and the goal on the right. On the settings page: **Norden oben** / **North up**. Only `true` is saved. |
+| `north_up` | `true`, `false` | `true` | Map with north at the top; `false` turns it so that the start is on the left and the goal on the right. On the settings page: **Norden oben** / **North up**. Only `false` is saved. |
 | `band` | `true`, `false` | `true` | Mention a jam in the sentence of the band (see [above](#in-the-band)). On the settings page: the switch at the top of the page *Route* ("Stau im Satz des Bands nennen"). Only `false` is saved. |
 | `window` | object or `"always"` | Mon–Fri 06:00–09:30 | When the routes are updated: `days` (`"daily"`, a day like `"sat"` or a range like `"mon-fri"`, also `"sat-sun"`), `from` and `to` (`"HH:MM"`, `to` up to `"24:00"`, `from` before `to`). `"always"`: the whole week. |
 

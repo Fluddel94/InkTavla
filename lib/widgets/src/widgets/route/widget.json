@@ -148,7 +148,7 @@
             "type": "switch",
             "key": "north_up",
             "label": {"de": "Norden oben", "en": "North up"},
-            "default": false,
+            "default": true,
             "hint": {
               "de": "Aus: Start links, Ziel rechts. An: Norden oben wie auf einer Landkarte; führt der Weg nach Norden oder Süden, wird die Karte schmal.",
               "en": "Off: start on the left, goal on the right. On: north at the top like on a paper map; if the way leads north or south, the map gets narrow."

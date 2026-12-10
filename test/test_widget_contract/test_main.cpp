@@ -68,6 +68,7 @@ std::vector<Subject> subjects() {
       ui::SizeStep::kS,
       false,
       false,
+      true,
       [](JsonObjectConst root, const widgets::Services&, core::ConfigIssues& issues) {
         return widgets::_template::createSource(core::widgetSection(root, "_template"), issues);
       },

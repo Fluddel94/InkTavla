@@ -24,14 +24,14 @@ const WidgetType* findWidgetType(std::string_view id) {
 
 bool bandEnabled(JsonObjectConst root, const WidgetType& type, core::ConfigIssues& issues) {
   const JsonObjectConst section = root["widgets"][type.id].as<JsonObjectConst>();
-  if (section.isNull() || section["band"].isNull()) return true;
+  if (section.isNull() || section["band"].isNull()) return type.band_default;
   const std::string path = std::string("widgets.") + type.id;
   if (!type.band) {
     issues.push_back(
         {core::configPath(path, "band"), "this widget has nothing for the band; ignored"});
     return true;
   }
-  return core::readBool(section, "band", true, path, issues);
+  return core::readBool(section, "band", type.band_default, path, issues);
 }
 
 ui::LayoutOptions layoutOptions(const std::vector<std::string>& slots, bool dividers) {
@@ -61,6 +61,7 @@ std::string settingsLayoutJson() {
     w["min"] = ui::sizeStepName(type.min_step);
     w["band"] = type.band;
     if (type.band_alone) w["band_alone"] = true;
+    if (!type.band_default) w["band_default"] = false;
   }
   JsonArray layouts = doc["layouts"].to<JsonArray>();
   for (int columns = ui::kMaxColumns; columns >= ui::kMinColumns; columns--) {

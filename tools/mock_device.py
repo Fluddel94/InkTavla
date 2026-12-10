@@ -86,7 +86,9 @@ CONFIG = {
 
 LAYOUT = {
     "widgets": [dict({"id": w["id"], "min": w["min_step"], "band": w["band"]},
-                     **({"band_alone": True} if w.get("band_alone") else {})) for w in WIDGETS],
+                     **({"band_alone": True} if w.get("band_alone") else {}),
+                     **({"band_default": False} if w.get("band_default") is False else {}))
+                for w in WIDGETS],
     "layouts": [{"steps": ["M", "S", "S"], "wide": "M"}, {"steps": ["L", "L"]}],
     "steps": {"S": 214, "M": 280, "L": 367},
     "screen": {"width": 800, "height": 480, "band": 205, "margin": 20, "gap": 26},

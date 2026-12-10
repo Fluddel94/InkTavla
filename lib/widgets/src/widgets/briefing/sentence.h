@@ -76,7 +76,9 @@ inline constexpr int kMorningEndHour = 11;
 inline constexpr int kEveningEarliestHour = 18;
 inline constexpr int kEveningLatestHour = 21;
 inline constexpr int kEveningSummerHour = 19;
-// Snow, or rain at or below this temperature: "Es kann glatt werden."
+// "Es kann glatt werden." (GL1, 2026-12-10): when it is likely wet and a wet
+// hour of the span (today from now to 23 h, tomorrow 6-22 h) is at or below
+// this temperature, whatever falls (rain, sleet, snow, thunder).
 inline constexpr int kSlipperyDegrees = 1;
 
 // kNight is only a greeting, never a period of the weather sentence (F1).

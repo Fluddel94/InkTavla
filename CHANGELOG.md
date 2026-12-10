@@ -25,8 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   settings page has four parts: the key with a short guide and
   **Schlüssel testen**; the route (start and goal over TomTom's search, the
   name of the goal as the column title, `widgets.route.title`, default
-  "Arbeit" / "Work", and the alternatives); map and test (**Norden oben**, `widgets.route.north_up`:
-  the map with north at the top instead of start left, goal right, and
+  "Arbeit" / "Work", and the alternatives); map and test (**Norden oben**, `widgets.route.north_up`,
+  on by default: north at the top instead of start left, goal right; and
   **Route testen** with a preview like the column); the time window with
   the requests it needs a month; over USB, `tools/inktavla_config.py tomtom-key` stores
   the key. Resetting the settings also deletes the key. In its time window
@@ -39,6 +39,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The band no longer names the next event of the calendar unless it is
+  switched on: `widgets.calendar.band` is now `false` by default. **If you
+  want the event in the band again**, switch on "Nächsten Termin im Satz
+  des Bands nennen" / "Mention the next event in the band sentence" at the
+  top of the page *Kalender* on the settings page (stored as
+  `widgets.calendar.band: true`). A `config.json` that already has
+  `"band": false` or `true` there keeps its meaning.
+- Web installer: if no port is offered, a section of its own explains the
+  way with the BOOT button step by step, above all that the board needs a
+  RESET after the installation before the Wi-Fi can be set up ("Connect to
+  Wi-Fi"). It also names all data the installer clears (Wi-Fi, calendar
+  address, TomTom key, password of the Wi-Fi QR code). The same in
+  `docs/troubleshooting.md` and `docs/updating.md`.
 - Band: the weather now opens the sentence, after a note about the display
   itself (no Wi-Fi, failed updates), then a cancellation, a jam and the
   event; when the sentence gets too long, the event gives way first, then
@@ -86,6 +99,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   advertisement.
 
 ### Fixed
+
+- Band: the ice warning ("es kann glatt werden") only comes at 1 °C or below,
+  now also for snow and sleet: snow used to warn at any temperature, and
+  tomorrow's rain or sleet near freezing did not warn at all. The coldest
+  wet hour counts (today from now to 23:00, tomorrow 06:00 to 22:00).
 
 - Band and departures: trams and buses are named with their kind, e.g.
   "Die Tram 19 um 07:43 nach Pasing fällt aus." and "Der Bus 56 …, der

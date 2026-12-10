@@ -449,6 +449,19 @@ std::string withSlippery(std::string sentence, bool de) {
   return sentence + (de ? " – es kann glatt werden." : " – it may be slippery.");
 }
 
+// Ice (GL1, 2026-12-10): only if an hour of first..last of the day of
+// day_time is wet (kRainPercent, or kRainHourMm of precipitation) at
+// kSlipperyDegrees or below, as shown. The same for rain, sleet, snow and
+// thunder; the callers ask only when it is likely wet.
+bool slipperyIn(const Forecast& forecast, int64_t day_time, int first, int last) {
+  for (const Hour* h : weather::hoursOfDay(forecast, day_time, first, last)) {
+    const bool wet =
+        h->rain_probability >= kRainPercent || h->precipitation >= weather::kRainHourMm - 0.001f;
+    if (wet && weather::displayTemperature(h->temperature) <= kSlipperyDegrees) return true;
+  }
+  return false;
+}
+
 // Builds "full" and "shorter" from two parts: the weather and the
 // temperature clause (left out in the shorter form).
 void join(std::string& full, std::string& shorter, const std::string& main,
@@ -477,7 +490,7 @@ void morning(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui::L
       hot ? (de ? "Heiß, bis {hi}°." : "Hot, up to {hi}°.") : (de ? "Bis {hi}°." : "Up to {hi}°."),
       v);
   if (r.level == Wet::kLikely) {
-    const bool slippery = r.kind == Kind::kSnow || r.temperature <= kSlipperyDegrees;
+    const bool slippery = slipperyIn(f, now_s, now.hour, 23);
     const auto weatherSentence = [&](const std::string& text) {
       const std::string sentence = fill(text, v);
       return slippery ? withSlippery(sentence, de) : sentence;
@@ -549,7 +562,7 @@ void afternoon(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui:
   v.from = r.from >= 0 ? hourText(r.from, lang) : "";
   v.until = r.until >= 0 ? hourText(r.until, lang) : "";
   if (r.level == Wet::kLikely) {
-    const bool slippery = r.kind == Kind::kSnow || r.temperature <= kSlipperyDegrees;
+    const bool slippery = slipperyIn(f, now_s, now.hour, 23);
     const auto weatherSentence = [&](const std::string& text) {
       const std::string sentence = fill(text, v);
       return slippery ? withSlippery(sentence, de) : sentence;
@@ -620,13 +633,17 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
   v.at = r.temperature;
   v.from = r.from >= 0 ? hourText(r.from, lang) : "";
   if (r.level == Wet::kLikely) {
+    const bool slippery = slipperyIn(f, day, 6, 22);
+    const auto weatherSentence = [&](const std::string& text) {
+      const std::string sentence = fill(text, v);
+      return slippery ? withSlippery(sentence, de) : sentence;
+    };
     if (r.kind == Kind::kSnow) {
-      const std::string glatt = de ? " – es kann glatt werden." : " – it may be slippery.";
       const std::string main =
-          (r.from < 0 ? (de ? "Morgen früh Schnee" : "Snow tomorrow morning")
-                      : (de ? "Morgen ab {from} Schnee" : "Snow tomorrow from {from}")) +
-          glatt;
-      join(full, shorter, fill(main, v), fill(de ? "Höchstens {hi}°." : "At most {hi}°.", v));
+          r.from < 0 ? (de ? "Morgen früh Schnee." : "Snow tomorrow morning.")
+                     : (de ? "Morgen ab {from} Schnee." : "Snow tomorrow from {from}.");
+      join(full, shorter, weatherSentence(main),
+           fill(de ? "Höchstens {hi}°." : "At most {hi}°.", v));
       return;
     }
     const bool thunder = r.kind == Kind::kThunder;
@@ -635,7 +652,8 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
                                              : "Thunderstorms all day tomorrow – pack an umbrella.")
                                        : (de ? "Morgen regnet es den ganzen Tag – Schirm einpacken."
                                              : "Rain all day tomorrow – pack an umbrella.");
-      join(full, shorter, main, fill(de ? "Höchstens {hi}°." : "At most {hi}°.", v));
+      join(full, shorter, weatherSentence(main),
+           fill(de ? "Höchstens {hi}°." : "At most {hi}°.", v));
       return;
     }
     std::string main;
@@ -650,7 +668,7 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
                      : (de ? "Morgen ab {from} Regen – Schirm einpacken."
                            : "Rain tomorrow from {from} – pack an umbrella.");
     }
-    join(full, shorter, fill(main, v), hi_text);
+    join(full, shorter, weatherSentence(main), hi_text);
     return;
   }
   if (r.level == Wet::kMaybe) {

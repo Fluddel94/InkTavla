@@ -560,6 +560,9 @@ void test_settings_page_gets_the_layouts() {
   TEST_ASSERT_TRUE(widget("weather")["band_alone"].as<bool>());
   TEST_ASSERT_EQUAL_STRING("S", widget("calendar")["min"]);
   TEST_ASSERT_TRUE(widget("calendar")["band"].as<bool>());
+  TEST_ASSERT_TRUE(widget("calendar")["band_default"].is<bool>());  // off by default, 1.1.0
+  TEST_ASSERT_FALSE(widget("calendar")["band_default"].as<bool>());
+  TEST_ASSERT_TRUE(widget("mvg")["band_default"].isNull());
   TEST_ASSERT_EQUAL_STRING("M", widget("route")["min"]);  // route widget, 2026-12-04
   TEST_ASSERT_TRUE(widget("route")["band"].as<bool>());   // traffic in the band, R4
   TEST_ASSERT_EQUAL_size_t(2, doc["layouts"].size());
@@ -868,6 +871,25 @@ void test_band_switch_is_checked() {
   TEST_ASSERT_EQUAL_size_t(0, calendar.issues.size());
 }
 
+void test_band_switch_defaults() {
+  // Without "band" in the file the calendar stays out of the band (since
+  // 1.1.0), the others are in; a stored value wins.
+  const auto enabled = [](const char* json, const char* id) {
+    JsonDocument doc;
+    deserializeJson(doc, json);
+    core::ConfigIssues issues;
+    const bool on =
+        widgets::bandEnabled(doc.as<JsonObjectConst>(), *widgets::findWidgetType(id), issues);
+    TEST_ASSERT_EQUAL_size_t(0, issues.size());
+    return on;
+  };
+  TEST_ASSERT_FALSE(enabled("{}", "calendar"));
+  TEST_ASSERT_FALSE(enabled(R"({"widgets": {"calendar": {"days": 3}}})", "calendar"));
+  TEST_ASSERT_TRUE(enabled(R"({"widgets": {"calendar": {"band": true}}})", "calendar"));
+  TEST_ASSERT_TRUE(enabled("{}", "mvg"));
+  TEST_ASSERT_FALSE(enabled(R"({"widgets": {"mvg": {"band": false}}})", "mvg"));
+}
+
 void test_removed_grid_setting_is_reported() {
   // "layout.grid" from older files: a message, the display as usual.
   std::string config = kBriefingConfig;
@@ -931,6 +953,7 @@ int main() {
   RUN_TEST(test_band_plus_two_refreshes_its_halves);
   RUN_TEST(test_band_switch_of_the_weather);
   RUN_TEST(test_band_switch_is_checked);
+  RUN_TEST(test_band_switch_defaults);
   RUN_TEST(test_route_jam_in_band);
   RUN_TEST(test_removed_grid_setting_is_reported);
   RUN_TEST(test_briefing_not_set_up);

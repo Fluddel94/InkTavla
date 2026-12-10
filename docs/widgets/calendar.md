@@ -1,8 +1,8 @@
 # Calendar (iCal)
 
 An agenda of one calendar: today, the next day with events and the rest of
-the week. The next event is also named in the sentence of the band. Widget
-ID `calendar`.
+the week. If switched on (`band`, off by default), the next event is also
+named in the sentence of the band. Widget ID `calendar`.
 
 ## Setting it up
 
@@ -61,7 +61,7 @@ described above.
 | `more` | `true`, `false` | `false` | If not all events of today or of the next day fit, "+ 2 weitere Termine" in small letters below them, right-aligned. Past events that give way are not counted. |
 | `wrap` | `true`, `false` | `true` | Long titles wrap once onto a second line where there is room. `false`: always one line, shortened with "…". |
 | `exclude` | list of words | `[]` | Events whose title contains one of the words are left out, e.g. `["Geburtstag"]`. Upper and lower case do not matter, part of the title is enough. At most 10 words of at most 32 bytes. |
-| `band` | `true`, `false` | `true` | Mention the next event in the sentence of the band (see [the band](../screen.md#the-band)). `false` leaves it out; the notes on failed updates stay. On the settings page: the switch at the top of the page *Kalender* ("Nächsten Termin im Satz des Bands nennen"). Only `false` is saved. |
+| `band` | `true`, `false` | `false` | Mention the next event in the sentence of the band (see [the band](../screen.md#the-band)). The notes on failed updates are shown either way. On the settings page: the switch at the top of the page *Kalender* ("Nächsten Termin im Satz des Bands nennen"). Only `true` is saved. Before 1.1.0 the default was `true`. |
 | `refresh_minutes` | 5 to 360 | `15` | How often the calendar is fetched; changes appear with the next fetch. Every request loads the whole calendar file and blocks the device for a few seconds. |
 
 How the column uses its room: today first gets as many events as fit in one

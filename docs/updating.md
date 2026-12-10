@@ -26,15 +26,17 @@ InkTavla**, choose its serial port, wait about a minute, enter the Wi-Fi.
   version 148, but it lists no USB ports on ordinary phones). Uploading
   `firmware.bin` on the settings page (below) works in every browser, as it
   goes over Wi-Fi.
-- **The installer clears the Wi-Fi access, the calendar address and the TomTom key** every
+- **The installer clears the Wi-Fi access, the calendar address, the TomTom key and the password of the Wi-Fi QR code** every
   time, because it writes the whole flash image (`firmware-full.bin`),
   including the protected storage. It asks for the Wi-Fi right away; enter
   the calendar address and the TomTom key again on the settings page. The settings
   (`config.json`) stay, unless "erase device" is chosen.
 - **Cable:** a USB-C cable that carries data, not a charging-only cable.
 - If no port is offered, hold the BOOT button on the small XIAO board while
-  plugging in the cable and try again; press RESET after the installation
-  (see [troubleshooting.md](troubleshooting.md)).
+  plugging in the cable and try again. Then press RESET after the
+  installation, *before* setting up the Wi-Fi: press "Install InkTavla"
+  again and choose "Connect to Wi-Fi" (see
+  [troubleshooting.md](troubleshooting.md#the-installer-offers-no-serial-port)).
 
 ## Update button on the settings page
 

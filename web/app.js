@@ -859,12 +859,15 @@ setInterval(async () => {
 const sec = (name) => (config.widgets && config.widgets[name]) || {};
 
 // The switch "widgets.<id>.band" at the top of a widget's page, only for
-// widgets that tell they have something for the band (default: on).
+// widgets that tell they have something for the band (default: on, unless
+// the widget says "band_default": false); only the other value is stored.
+const bandDefault = (info) => info.band_default !== false;
 function fillBand() {
   document.querySelectorAll("[data-band]").forEach((row) => {
     const id = row.dataset.band, info = widgetInfo(id);
     row.hidden = !(info && info.band);
-    row.querySelector("input").checked = sec(id).band !== false;
+    const band = sec(id).band;
+    row.querySelector("input").checked = typeof band === "boolean" ? band : !!info && bandDefault(info);
   });
   updateBandHints();
 }
@@ -873,7 +876,7 @@ function collectBand(c) {
     const id = box.closest("[data-band]").dataset.band, info = widgetInfo(id);
     if (!info || !info.band) return;  // nothing to switch: the entry stays as it is
     const section = c.widgets[id] = c.widgets[id] || {};
-    if (box.checked) delete section.band; else section.band = false;
+    if (box.checked === bandDefault(info)) delete section.band; else section.band = box.checked;
   });
 }
 

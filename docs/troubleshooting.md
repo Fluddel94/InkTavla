@@ -34,9 +34,20 @@ Texts in a column or on the whole screen (German; in English with
 ## The installer offers no serial port
 
 Use a USB-C cable that carries data (not a charging-only cable) and a
-computer, not a phone. If the port still does not appear, hold the
-**BOOT** button on the small XIAO board while plugging in the cable, then
-try again; press **RESET** once after the installation.
+computer, not a phone. If the port still does not appear, start the board
+in its download mode:
+
+1. Unplug the cable, hold the **BOOT** button on the small XIAO board
+   (marked B), plug the cable in and only then let go.
+2. Install as usual.
+3. After "Installation complete!" the board does not start by itself, and
+   the Wi-Fi setup cannot reach it. Close the window (or press "Skip"),
+   then press **RESET** on the XIAO once (marked R), or unplug the cable
+   and plug it in again without BOOT.
+4. Press "Install InkTavla" again, choose the port and pick "Connect to
+   Wi-Fi" to set up the Wi-Fi; do not install again.
+
+The web installer shows the same steps.
 
 ## Starting over
 

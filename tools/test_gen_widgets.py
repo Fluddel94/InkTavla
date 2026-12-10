@@ -41,6 +41,7 @@ class GenWidgetsTest(unittest.TestCase):
             ("demo", dict(good, colour="red"), "unknown keys"),
             ("demo", dict(good, min_step="XL"), "S, M or L"),
             ("demo", dict(good, band_alone=True), "needs band"),
+            ("demo", dict(good, band_default=False), "needs band"),
             ("ui", dict(good, id="ui"), "must not be"),
             ("demo", dict(good, order=True), "order"),
             ("demo", dict(good, name={"de": "x" * 31, "en": "x"}), "30 characters"),

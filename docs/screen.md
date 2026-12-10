@@ -126,6 +126,12 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    from 105 km/h "Achtung, orkanartige Böen."; today the hours still
    ahead, in the evening tomorrow 06:00 to 22:00 ("Morgen stürmisch, …").
 
+   Ice: "es kann glatt werden" joins the weather sentence only when rain,
+   sleet, snow or a thunderstorm is likely (70 %) and a wet hour (70 % or
+   0.1 mm) is at 1° or below as shown – today from now to 23:00, tomorrow
+   06:00 to 22:00. Snow at 3° gets no warning; rain at 1° does ("Morgen ab
+   10 Uhr Regen – Schirm einpacken, es kann glatt werden.").
+
    The band picture: the umbrella with two, four or six drops by the
    intensity of the likely rain (snow as one flake or three, a
    thunderstorm with hail grains); from gusts of 65 km/h in the hours
@@ -148,7 +154,8 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
      There is no sentence about faster alternatives: TomTom already picks
      the fastest route with the traffic of now;
 
-4. the next event of the calendar (if the calendar is on the screen): until
+4. the next event of the calendar (if the calendar is on the screen and
+   `widgets.calendar.band` is switched on; off by default): until
    the evening (the hour from which the weather sentence talks about
    tomorrow) the next event of today that has not begun yet, "Um 09:30
    Zahnarzt.", or, if no event with a time is left today, an all-day event
@@ -199,8 +206,8 @@ if they are on the screen.
 Every widget with a part in the band has a switch `band` in its section
 that takes its part out of the sentence: `widgets.weather.band: false`
 leaves out the weather sentence (the picture stays), `widgets.mvg.band:
-false` the cancellation, `widgets.calendar.band: false` the event,
-`widgets.route.band: false` the jam. The notes on failed updates do not depend on it. Without a
+false` the cancellation, `widgets.route.band: false` the jam. The event of
+the calendar is off by default; `widgets.calendar.band: true` adds it. The notes on failed updates do not depend on it. Without a
 weather column, `widgets.weather.band: false` also stops the weather from
 being fetched; the band then shows a dotted cloud and "–°" in place of the
 picture and the temperature (as it does when no place is set). The picture shows by daylight the weather of the rest of the

@@ -212,6 +212,7 @@ route::Config placesSet() {
   route::Config c;
   c.from = {"Zuhause", kLat0, kLon0, true};
   c.to = {"Arbeit", kLat0, kLon0 + 0.28, true};
+  c.north_up = false;  // turned map; north up has its own test
   return c;
 }
 
@@ -288,7 +289,7 @@ void test_config_defaults() {
   TEST_ASSERT_EQUAL_HEX8(0x3E, c.window.days);
   TEST_ASSERT_EQUAL(360, c.window.from_min);
   TEST_ASSERT_EQUAL(570, c.window.to_min);
-  TEST_ASSERT_FALSE(c.north_up);
+  TEST_ASSERT_TRUE(c.north_up);
   TEST_ASSERT_EQUAL_UINT32(120, route::intervalSeconds(c.window));
 }
 
@@ -298,10 +299,10 @@ void test_config_full() {
       R"({"from":{"name":"Zuhause","latitude":48.1,"longitude":11.5},
           "to":{"name":"Arbeit","latitude":48.2,"longitude":11.6},"title":"Büro",
           "alternatives":1,"window":{"days":"sat-sun","from":"08:15","to":"12:00"},
-          "north_up":true})",
+          "north_up":false})",
       c);
   TEST_ASSERT_TRUE(issues.empty());
-  TEST_ASSERT_TRUE(c.north_up);
+  TEST_ASSERT_FALSE(c.north_up);
   TEST_ASSERT_TRUE(c.from.set && c.to.set);
   TEST_ASSERT_EQUAL_STRING("Arbeit", c.to.name.c_str());
   TEST_ASSERT_EQUAL_STRING("Büro", c.title.c_str());
@@ -655,7 +656,7 @@ void test_view_title() {
 void test_view_north_up() {
   FakeApi api;
   route::Config c = placesSet();
-  c.north_up = true;
+  c.north_up = true;  // the default
   c.title = "Büro Nord";
   route::RouteSource source(c, api);
   source.fetch(kMorning);

@@ -22,31 +22,31 @@ namespace widgets {
 
 const std::vector<WidgetType>& widgetTypes() {
   static const std::vector<WidgetType> types = {
-      {"mvg", ui::SizeStep::kM, true, false,
+      {"mvg", ui::SizeStep::kM, true, false, true,
        [](JsonObjectConst root, const Services& services, core::ConfigIssues& issues) {
          const JsonObjectConst section = core::widgetSection(root, "mvg");
          return mvg::createSource(section, services.mvg, issues);
        },
        mvg::createView, nullptr, mvg::name},
-      {"weather", ui::SizeStep::kS, true, true,
+      {"weather", ui::SizeStep::kS, true, true, true,
        [](JsonObjectConst root, const Services& services, core::ConfigIssues& issues) {
          const JsonObjectConst section = core::widgetSection(root, "weather");
          return weather::createSource(section, services.weather, issues);
        },
        weather::createView, nullptr, weather::name},
-      {"calendar", ui::SizeStep::kS, true, false,
+      {"calendar", ui::SizeStep::kS, true, false, false,
        [](JsonObjectConst root, const Services& services, core::ConfigIssues& issues) {
          const JsonObjectConst section = core::widgetSection(root, "calendar");
          return calendar::createSource(section, services.calendar, issues);
        },
        calendar::createView, &calendar::kSecret, calendar::name},
-      {"route", ui::SizeStep::kM, true, false,
+      {"route", ui::SizeStep::kM, true, false, true,
        [](JsonObjectConst root, const Services& services, core::ConfigIssues& issues) {
          const JsonObjectConst section = core::widgetSection(root, "route");
          return route::createSource(section, services.route, issues);
        },
        route::createView, &route::kSecret, route::name},
-      {"wifi_qr", ui::SizeStep::kS, false, false,
+      {"wifi_qr", ui::SizeStep::kS, false, false, true,
        [](JsonObjectConst root, const Services&, core::ConfigIssues& issues) {
          const JsonObjectConst section = core::widgetSection(root, "wifi_qr");
          return wifi_qr::createSource(section, issues);

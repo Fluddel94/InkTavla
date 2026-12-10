@@ -32,6 +32,9 @@ widget.json (all keys except the optional ones are required):
     band         whether it adds something to the band
     band_alone   optional, default false: the band shows it even if it is in
                  no column (the weather, for its picture)
+    band_default optional, default true: whether the switch
+                 widgets.<id>.band is on while the configuration does not
+                 set it (the calendar: false); only with band
     api          optional, default false: it has an API object
                  (<id>::Source, on the device <id>::deviceSource() in
                  <id>/api.h, a field in widgets::Services)
@@ -104,7 +107,7 @@ import re
 import sys
 
 WIDGETS_DIR = os.path.join("lib", "widgets", "src", "widgets")
-KEYS = {"id", "order", "name", "min_step", "band", "band_alone", "api", "settings_routes",
+KEYS = {"id", "order", "name", "min_step", "band", "band_alone", "band_default", "api", "settings_routes",
         "secret", "settings"}
 SETTINGS_KEYS = {"icon", "provider", "band", "groups", "foot", "sketch", "texts"}
 FIELDS = {  # type: (required keys, optional keys)
@@ -159,11 +162,13 @@ def check(path, widget):
         fail(path, 'name must be {"de": "...", "en": "..."}, at most 30 characters')
     if widget["min_step"] not in ("S", "M", "L"):
         fail(path, "min_step must be S, M or L")
-    for key in ("band", "band_alone", "api", "settings_routes"):
+    for key in ("band", "band_alone", "band_default", "api", "settings_routes"):
         if not isinstance(widget.get(key, False), bool):
             fail(path, key + " must be true or false")
     if widget.get("band_alone") and not widget["band"]:
         fail(path, "band_alone needs band")
+    if "band_default" in widget and not widget["band"]:
+        fail(path, "band_default needs band")
     if "settings" in widget:
         check_settings(path, widget)
     secret = widget.get("secret")
@@ -322,14 +327,14 @@ def source(widgets):
         api = ", services.%s" % i if w.get("api") else ""
         services = "const Services& services" if w.get("api") else "const Services&"
         out.append(
-            "      {\"%s\", ui::SizeStep::k%s, %s, %s,\n"
+            "      {\"%s\", ui::SizeStep::k%s, %s, %s, %s,\n"
             "       [](JsonObjectConst root, %s, core::ConfigIssues& issues) {\n"
             "         const JsonObjectConst section = core::widgetSection(root, \"%s\");\n"
             "         return %s::createSource(section%s, issues);\n"
             "       },\n"
             "       %s::createView, %s, %s::name},\n"
             % (i, w["min_step"], str(w["band"]).lower(), str(w.get("band_alone", False)).lower(),
-               services, i, i, api, i, "&%s::kSecret" % i if "secret" in w else "nullptr", i))
+               str(w.get("band_default", True)).lower(), services, i, i, api, i, "&%s::kSecret" % i if "secret" in w else "nullptr", i))
     out.append("  };\n  return types;\n}\n")
     out.append("\n#if defined(ARDUINO)\nServices deviceServices() {\n  Services s;\n")
     for w in widgets:

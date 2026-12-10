@@ -4,6 +4,7 @@
   "name": {"de": "Kalender", "en": "Calendar"},
   "min_step": "S",
   "band": true,
+  "band_default": false,
   "api": true,
   "settings_routes": true,
   "secret": {

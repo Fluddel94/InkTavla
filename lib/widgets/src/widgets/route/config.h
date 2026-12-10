@@ -36,7 +36,7 @@ struct Config {
   core::TimeWindow window = defaultWindow();
   // Map with north at the top instead of turned so that start -> goal
   // points right.
-  bool north_up = false;
+  bool north_up = true;
 };
 
 // Update interval: every 2 minutes in a window, every 3 minutes if the window

@@ -395,6 +395,74 @@ void test_slippery_joins_the_sentence() {
   }
 }
 
+// The warning of ice (GL1, 2026-12-10): only when it is likely wet and a wet
+// hour of the span is at 1° or below, the same for every kind of
+// precipitation; the kind in the sentence stays the one of the daily code.
+void test_slippery_only_when_cold() {
+  const std::string nb = "\u00a0";
+  const auto en = ui::Language::kEnglish;
+  const int64_t evening = kMidnight + 20 * 3600 + 15 * 60;
+  // Tomorrow: wet from 9 h with the condition `c` (daily code too) at `degrees`.
+  const auto tomorrowAt = [](Condition c, float degrees) {
+    wx::Forecast f = forecast(course(7, 14), {0});
+    f.days[1].condition = c;
+    std::vector<int> rain(24, 0);
+    for (int h = 9; h < 24; h++) rain[h] = 80;
+    addTomorrow(f, rain, {c});
+    for (wx::Hour& h : f.hours) {
+      if (h.time >= kMidnight + kDay) h.temperature = degrees;
+    }
+    return f;
+  };
+  // Snow no longer warns by itself.
+  TEST_ASSERT_EQUAL_STRING(("Morgen ab 9" + nb + "Uhr Schnee. Höchstens" + nb + "13°.").c_str(),
+                           text(tomorrowAt(Condition::kSnow, 3), evening).c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      ("Morgen ab 9" + nb + "Uhr Schnee – es kann glatt werden. Höchstens" + nb + "13°.").c_str(),
+      text(tomorrowAt(Condition::kSnow, 0), evening).c_str());
+  TEST_ASSERT_EQUAL_STRING("Snow tomorrow from 9:00 – it may be slippery. At most 13°.",
+                           text(tomorrowAt(Condition::kSnow, 0), evening, en).c_str());
+  // Rain tomorrow: at 1° (as shown, 1.4° rounds to 1°) yes, at 2° no.
+  TEST_ASSERT_EQUAL_STRING(
+      ("Morgen ab 9" + nb + "Uhr Regen – Schirm einpacken, es kann glatt werden. Bis" + nb + "13°.")
+          .c_str(),
+      text(tomorrowAt(Condition::kRain, 1.4f), evening).c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "Rain tomorrow from 9:00 – pack an umbrella, and it may be slippery. Up to 13°.",
+      text(tomorrowAt(Condition::kRain, 1), evening, en).c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      ("Morgen ab 9" + nb + "Uhr Regen – Schirm einpacken. Bis" + nb + "13°.").c_str(),
+      text(tomorrowAt(Condition::kRain, 2), evening).c_str());
+  // Sleet: freezing rain (code 66) and hours of rain and snow mixed.
+  const Condition freezing = wx::conditionFromWmo(66);
+  TEST_ASSERT_TRUE(text(tomorrowAt(freezing, 1), evening).find("glatt") != std::string::npos);
+  TEST_ASSERT_TRUE(text(tomorrowAt(freezing, 3), evening).find("glatt") == std::string::npos);
+  for (const float degrees : {1.0f, 3.0f}) {
+    wx::Forecast mixed = tomorrowAt(Condition::kRain, degrees);
+    for (wx::Hour& h : mixed.hours) {
+      if (h.time >= kMidnight + kDay && (h.time / 3600) % 2 == 0) h.condition = Condition::kSnow;
+    }
+    TEST_ASSERT_EQUAL(degrees <= 1, text(mixed, evening).find("glatt") != std::string::npos);
+  }
+  // Today: the coldest wet hour counts, not the first (3° at 14 h, 0° later).
+  std::vector<float> temps(24, 3.0f);
+  for (int h = 18; h < 24; h++) temps[h] = 0.0f;
+  const wx::Forecast later_cold = forecast(temps, rainFrom(14, 80), Condition::kRain);
+  TEST_ASSERT_EQUAL_STRING(("Erst trocken, ab 14" + nb +
+                            "Uhr Regen – Schirm mit, es kann glatt werden. Bis" + nb + "3°.")
+                               .c_str(),
+                           text(later_cold, kMorning).c_str());
+  // Snow today at 3°: no warning.
+  const wx::Forecast mild_snow =
+      forecast(std::vector<float>(24, 3.0f), rainFrom(15, 75), Condition::kSnow, Condition::kSnow);
+  TEST_ASSERT_EQUAL_STRING(("Ab 15" + nb + "Uhr schneit es, um" + nb + "3°.").c_str(),
+                           text(mild_snow, kMorning).c_str());
+  // Only when likely: a "maybe" at 0° stays without it.
+  const wx::Forecast maybe =
+      forecast(std::vector<float>(24, 0.0f), rainFrom(14, 40), Condition::kRain);
+  TEST_ASSERT_TRUE(text(maybe, kMorning).find("glatt") == std::string::npos);
+}
+
 // 11-18 h: the afternoon and the evening (temperature at 20 h).
 void test_afternoon_sentence() {
   const auto temps = course(7, 14);  // 12° at 20 h
@@ -2844,6 +2912,7 @@ int main() {
   RUN_TEST(test_morning_sentence);
   RUN_TEST(test_snow_thunder_heat_and_english);
   RUN_TEST(test_slippery_joins_the_sentence);
+  RUN_TEST(test_slippery_only_when_cold);
   RUN_TEST(test_afternoon_sentence);
   RUN_TEST(test_evening_sentence);
   RUN_TEST(test_day_symbol);

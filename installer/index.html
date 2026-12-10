@@ -62,7 +62,17 @@
       <li data-t="step4"></li>
       <li data-t="step5"></li>
     </ol>
-    <p class="hint" data-t="noPort"></p>
+  </section>
+
+  <section>
+    <h2 data-t="bootHead"></h2>
+    <p data-t="bootIntro"></p>
+    <ol>
+      <li data-t="boot1"></li>
+      <li data-t="boot2"></li>
+      <li><strong data-t="boot3a"></strong> <span data-t="boot3b"></span></li>
+      <li data-t="boot4"></li>
+    </ol>
   </section>
 
   <section>
@@ -95,9 +105,15 @@
       step3: "On a first installation, confirm that the device is erased. The transfer takes about one minute; do not disconnect the display.",
       step4: "Then enter your Wi-Fi when asked (Improv). The network name and password go straight to the display.",
       step5: "The display restarts. Without settings (a new device or an erased one) it opens its settings page once: scan the QR code or open the address shown, enter the code and set up departures, weather and calendar.",
-      noPort: "No port to choose? Hold the BOOT button on the small XIAO board while plugging in the cable, then try again; press RESET after the installation.",
+      bootHead: "No port to choose? Install with the BOOT button",
+      bootIntro: "If no port appears in step 2 (or the transfer does not start), start the board in its download mode. It then needs one restart before the Wi-Fi can be set up.",
+      boot1: "Unplug the cable. Hold the BOOT button on the small XIAO board (the tiny button marked B, not the three buttons of the display board), plug the cable in and only then let go. The screen does not change – that is right.",
+      boot2: "Press \"Install InkTavla\", choose the port and install as in steps 2 and 3.",
+      boot3a: "Then restart the board before the Wi-Fi:",
+      boot3b: "after \"Installation complete!\" the board does not start by itself, so the Wi-Fi setup cannot reach it. Close the window (or press \"Skip\" if it asks for the Wi-Fi), then press the RESET button on the XIAO once (marked R) – or unplug the cable and plug it in again without BOOT. The screen now shows InkTavla.",
+      boot4: "Press \"Install InkTavla\" again and choose the port. In the window choose \"Connect to Wi-Fi\" (do not install again) and enter your Wi-Fi. Then go on with step 5.",
       keepHead: "What happens to existing data",
-      keep: "The whole flash image is written. The Wi-Fi access and the calendar address are cleared every time; the settings stay unless you choose to erase the device.",
+      keep: "The whole flash image is written. The Wi-Fi access and the protected data (calendar address, TomTom key, password of the Wi-Fi QR code) are cleared every time; the settings stay unless you choose to erase the device.",
       later: "Later updates do not need this page: on the settings page of the display, \"Check for updates\" installs a new version over Wi-Fi and keeps everything.",
       help: "Guide and help:",
       troubleshooting: "Troubleshooting",
@@ -120,9 +136,15 @@
       step3: "Bei der ersten Installation bestätigen, dass das Gerät gelöscht wird. Die Übertragung dauert etwa eine Minute; das Display nicht abziehen.",
       step4: "Danach das WLAN eingeben, wenn danach gefragt wird (Improv). Name und Passwort gehen direkt an das Display.",
       step5: "Das Display startet neu. Ohne Einstellungen (neues oder gelöschtes Gerät) öffnet es einmal seine Einstellungsseite: QR-Code scannen oder die angezeigte Adresse öffnen, Code eingeben und Abfahrten, Wetter und Kalender einrichten.",
-      noPort: "Kein Anschluss zur Auswahl? Die Taste BOOT auf der kleinen XIAO-Platine beim Einstecken des Kabels gedrückt halten und es erneut versuchen; nach der Installation RESET drücken.",
+      bootHead: "Kein Anschluss zur Auswahl? Installation mit der Taste BOOT",
+      bootIntro: "Erscheint in Schritt 2 kein Anschluss (oder startet die Übertragung nicht), die Platine im Download-Modus starten. Sie braucht dann einen Neustart, bevor sich das WLAN einrichten lässt.",
+      boot1: "Das Kabel abziehen. Die Taste BOOT auf der kleinen XIAO-Platine gedrückt halten (die winzige Taste mit „B“, nicht die drei Tasten der Display-Platine), das Kabel einstecken und erst dann loslassen. Die Anzeige ändert sich dabei nicht – das ist richtig.",
+      boot2: "„InkTavla installieren“ drücken, den Anschluss wählen und installieren wie in Schritt 2 und 3.",
+      boot3a: "Danach die Platine neu starten, noch vor dem WLAN:",
+      boot3b: "Nach „Installation complete!“ startet sie nicht von selbst, deshalb erreicht die WLAN-Einrichtung sie nicht. Das Fenster schließen (oder „Skip“ drücken, falls nach dem WLAN gefragt wird), dann einmal die Taste RESET auf der XIAO drücken (mit „R“) – oder das Kabel abziehen und ohne BOOT wieder einstecken. Jetzt zeigt das Display InkTavla.",
+      boot4: "„InkTavla installieren“ noch einmal drücken und den Anschluss wählen. Im Fenster „Connect to Wi-Fi“ wählen (nicht noch einmal installieren) und das WLAN eingeben. Danach weiter mit Schritt 5.",
       keepHead: "Was mit vorhandenen Daten passiert",
-      keep: "Es wird das ganze Speicherabbild geschrieben. WLAN-Zugang und Kalender-Adresse werden dabei jedes Mal gelöscht; die Einstellungen bleiben, außer du lässt das Gerät löschen.",
+      keep: "Es wird das ganze Speicherabbild geschrieben. Der WLAN-Zugang und die geschützten Daten (Kalender-Adresse, TomTom-Schlüssel, Passwort des WLAN-QR-Codes) werden dabei jedes Mal gelöscht; die Einstellungen bleiben, außer du lässt das Gerät löschen.",
       later: "Für spätere Updates braucht es diese Seite nicht: Auf der Einstellungsseite des Displays installiert „Nach Updates suchen“ eine neue Version über WLAN, und alles bleibt erhalten.",
       help: "Anleitung und Hilfe:",
       troubleshooting: "Fehlersuche",

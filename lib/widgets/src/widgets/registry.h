@@ -46,6 +46,9 @@ struct WidgetType {
   // is fetched then, too).
   bool band;
   bool band_alone;
+  // Whether its switch "widgets.<id>.band" is on while the configuration
+  // does not set it.
+  bool band_default;
   // Reads the widget's configuration section (reporting problems) and
   // creates its data source; nullptr if the service it needs is missing
   // (e.g. when only checking a configuration).
@@ -87,7 +90,8 @@ ui::LayoutOptions layoutOptions(const std::vector<std::string>& slots, bool divi
 // layoutOptions(); "wide" names the step that does) and the measures for a
 // sketch true to scale:
 // "widgets": [{"id": "mvg", "min": "M", "band": true}, ...] (the weather
-// also has "band_alone": true, see WidgetType),
+// also has "band_alone": true, the calendar "band_default": false, see
+// WidgetType),
 // "layouts": [{"steps": ["M", "S", "S"], "wide": "M"}, {"steps": ["L", "L"]}],
 // "steps": {"S": 214, "M": 280, "L": 367},
 // "screen": {"width": 800, "height": 480, "band": 205, "margin": 20, "gap": 26}
