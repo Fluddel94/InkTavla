@@ -7,40 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+InkTavla 1.1.0 brings two new widgets: **Route**, the travel time by car
+with the traffic of now on a small map (data from TomTom, with an own free
+key), and **Wi-Fi QR code** for guests. The band now starts with the weather
+and names trams and buses properly, the ice warning only comes near
+freezing, and the next calendar event is only in the band if you switch it
+on. Data sources that keep failing are asked less often, and the web
+installer explains the way with the BOOT button and speaks German too.
+
 ### Added
 
+- New widget **Route** (ID `route`, data from TomTom): the travel time
+  by car from a start to a goal with the traffic of now, TomTom's suggested
+  route with its name, jam and arrival on a small map, and up to two
+  alternatives. Needs an own free TomTom key (never in the configuration
+  file or a backup). It updates every 2 minutes in a time window (default
+  Monday to Friday 6:00–9:30) or every 3 minutes all day, at a second
+  between 46 and 59 so it never meets the departures. Outside the window
+  the column shows the fastest route on free roads and when the next
+  request comes ("Nächste Abfrage:" / "Mi 6:00"). Its page on the settings
+  page has four parts: the key with a short guide and **Schlüssel
+  testen**; the route (start and goal over TomTom's search, the name of
+  the goal as the column title, `widgets.route.title`, default "Arbeit" /
+  "Work", and the alternatives); map and test (**Norden oben**,
+  `widgets.route.north_up`, on by default: north at the top instead of
+  start left, goal right; and **Route testen** with a preview like the
+  column); the time window with the requests it needs a month. Over USB,
+  `tools/inktavla_config.py tomtom-key` stores the key; resetting the
+  settings also deletes it. In its time window the band names a jam of
+  5 minutes or more on TomTom's route ("9 Minuten Stau auf der A99.") or a
+  closure on it; `widgets.route.band: false` (switch on its page) leaves it
+  out. See `docs/widgets/route.md`.
 - New widget **Wi-Fi QR code** (ID `wifi_qr`): a QR code that lets a phone
   join a network, e.g. the guest network, with its name and password as
   text (each can be switched off). Name and password are entered on the
   settings page; the password stays in the device's protected storage, may
   contain spaces and can also be set with
   `tools/inktavla_config.py wifi-qr-pass`. See `docs/widgets/wifi_qr.md`.
-- New widget **Route** (ID `route`, data from TomTom): the travel time
-  by car from a start to a goal with the traffic of now, TomTom's suggested
-  route with its name, jam and arrival on a small map, and up to two
-  alternatives. Needs an own free TomTom key (never in the configuration
-  file or a backup); updates every 2 minutes in a time window (default
-  Monday to Friday 6:00–9:30) or every 3 minutes all day, at a second
-  between 46 and 59 so it never meets the departures. Its page on the
-  settings page has four parts: the key with a short guide and
-  **Schlüssel testen**; the route (start and goal over TomTom's search, the
-  name of the goal as the column title, `widgets.route.title`, default
-  "Arbeit" / "Work", and the alternatives); map and test (**Norden oben**, `widgets.route.north_up`,
-  on by default: north at the top instead of start left, goal right; and
-  **Route testen** with a preview like the column); the time window with
-  the requests it needs a month; over USB, `tools/inktavla_config.py tomtom-key` stores
-  the key. Resetting the settings also deletes the key. In its time window
-  the band names a jam of 5 minutes or more on TomTom's route ("9 Minuten
-  Stau auf der A99.") or a closure on it, after a cancelled departure;
-  `widgets.route.band: false` (switch on its page) leaves it out. See
-  `docs/widgets/route.md`.
-- The case is on MakerWorld, with print profiles for Bambu Lab printers;
-  the README, `docs/case.md` and `case/README.md` link to it.
 - The web installer has a button at the top right that switches between
   English and German; it starts in the language of the browser as before.
+- The case is on MakerWorld, with print profiles for Bambu Lab printers;
+  the README, `docs/case.md` and `case/README.md` link to it.
 
 ### Changed
 
+- Band: the weather now opens the sentence, after a note about the display
+  itself (no Wi-Fi, failed updates), then a cancellation, a jam and the
+  event; when the sentence gets too long, the event gives way first, then
+  the jam, then the cancellation, the weather last. The example sentence on
+  the settings page follows.
 - The band no longer names the next event of the calendar unless it is
   switched on: `widgets.calendar.band` is now `false` by default. **If you
   want the event in the band again**, switch on "Nächsten Termin im Satz
@@ -48,34 +65,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   top of the page *Kalender* on the settings page (stored as
   `widgets.calendar.band: true`). A `config.json` that already has
   `"band": false` or `true` there keeps its meaning.
-- Web installer: if no port is offered, a section of its own explains the
-  way with the BOOT button step by step, above all that the board needs a
-  RESET after the installation before the Wi-Fi can be set up ("Connect to
-  Wi-Fi"). It also names all data the installer clears (Wi-Fi, calendar
-  address, TomTom key, password of the Wi-Fi QR code). The same in
-  `docs/troubleshooting.md` and `docs/updating.md`.
-- Band: the weather now opens the sentence, after a note about the display
-  itself (no Wi-Fi, failed updates), then a cancellation, a jam and the
-  event; when the sentence gets too long, the event gives way first, then
-  the jam, then the cancellation, the weather last. The shortest form of a
-  jam is "A99: 9 min Stau." (before "+9 min Stau."); without a road it
-  rather gives way. The example sentence on the settings page follows.
+- A column whose updates fail from the start while the Wi-Fi works says
+  **Abruf fehlgeschlagen** / **Update failed** with "Neuer Versuch läuft
+  automatisch" / "Retrying automatically" instead of "Keine Daten" / "No
+  data", which looked as if the widget were not set up.
+- System page (KEY2): the data sources are a compact list, one line each
+  with state, last update and fails ("fails · 24h"), and a second line only
+  while a source is failing, so four sources fit. The duration of the last
+  update and failures that are over are no longer shown there; they are on
+  the page "System" of the settings page. The state card of the settings
+  page shows four sources two by two.
 - Settings page, page "Layout and display": the sketch shows below the name
   of each widget the service its data come from (MVG, Open-Meteo, TomTom,
   iCal), and the list to pick a widget names it after the name, e.g.
   "Abfahrten · MVG", so the departures are not taken for any city. The
   calendar now gives "iCal" instead of "Google" as its service (also on the
   overview), since any private iCal address works.
-- System page (KEY2): the data sources are a compact list, one line each with
-  state, last update and fails ("fails · 24h"), and a second line only while
-  a source is failing, so four sources fit. The duration of the last update
-  and failures that are over are no longer shown there; they are on the page
-  "System" of the settings page. The state card of the settings page shows
-  four sources two by two.
-- A column whose updates fail from the start while the Wi-Fi works says
-  **Abruf fehlgeschlagen** / **Update failed** with "Neuer Versuch läuft
-  automatisch" / "Retrying automatically" instead of "Keine Daten" / "No
-  data", which looked as if the widget were not set up.
 - On the overview of the settings page the group of widgets is called
   **Aktive Widgets** / **Active widgets**.
 - A data source that keeps failing is asked less and less often: the retry
@@ -93,6 +98,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   panel. When a service answers with an error (e.g. HTTP 429 or 509), the
   line of the failed update also shows its `Retry-After` value or "no
   retry-after".
+- Web installer: if no port is offered, a section of its own explains the
+  way with the BOOT button step by step, above all that the board needs a
+  RESET after the installation before the Wi-Fi can be set up ("Connect to
+  Wi-Fi"). It also names all data the installer clears (Wi-Fi, calendar
+  address, TomTom key, password of the Wi-Fi QR code). The same in
+  `docs/troubleshooting.md` and `docs/updating.md`.
 
 ### Removed
 
@@ -102,21 +113,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Band: the ice warning ("es kann glatt werden") only comes at 1 °C or below,
-  now also for snow and sleet: snow used to warn at any temperature, and
-  tomorrow's rain or sleet near freezing did not warn at all. The coldest
-  wet hour counts (today from now to 23:00, tomorrow 06:00 to 22:00).
+- Band: the ice warning ("es kann glatt werden") only comes at 1 °C or
+  below, now also for snow and sleet: snow used to warn at any temperature,
+  and tomorrow's rain or sleet near freezing did not warn at all. The
+  coldest wet hour counts (today from now to 23:00, tomorrow 06:00 to
+  22:00).
 - Band: a day with rain in the morning and snow in the evening was told as
   "Morgen früh Schnee"; now "Morgen früh Regen – Schirm einpacken. Ab
   19 Uhr Schnee – es kann glatt werden."
-
 - Band and departures: trams and buses are named with their kind, e.g.
   "Die Tram 19 um 07:43 nach Pasing fällt aus." and "Der Bus 56 …, der
   nächste fährt um …" instead of "Die 19 …" (English "Tram 19 at …");
   likewise in front of a disruption message ("Tram 19: …"). S-Bahn, U-Bahn
   and regional trains keep their names ("S3", "RB6").
-- Every Wi-Fi drop that is counted now has a line in the system log; a
-  connection that the access point ended with "leaving" was left out.
+- The band no longer says "Guten Morgen" right after midnight: from 00:00
+  to 03:59 it greets with "Ruhige Nacht." ("Have a good night."), without
+  the weekday; "Guten Morgen" starts at 04:00.
+- A long weather location name no longer pushes the credit "Open-Meteo" out
+  of the column title; the name is shortened instead.
 - Switching the layout from band + 2 to band + 3 on the settings page no
   longer puts a widget that needs the wide column (departures, route) into
   a narrow one, which the display refused to save. Of two such widgets the
@@ -125,16 +139,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   while its band switch is on.
 - Saving, resetting or restarting right after a firmware update (settings
   page or USB) no longer brings back the previous firmware.
-- A long weather location name no longer pushes the credit "Open-Meteo" out
-  of the column title; the name is shortened instead.
 - An answer that is cut off (the connection ends before the announced
   length) counts as a failed update instead of a success.
 - If the name of the station cannot be fetched, it is asked again after 1,
   2, 4 … minutes (at most every hour) instead of with every update of the
   departures.
-- The band no longer says "Guten Morgen" right after midnight: from 00:00
-  to 03:59 it greets with "Ruhige Nacht." ("Have a good night."), without
-  the weekday; "Guten Morgen" starts at 04:00.
+- Every Wi-Fi drop that is counted now has a line in the system log; a
+  connection that the access point ended with "leaving" was left out.
 
 ## [1.0.0] - 2026-11-28
 
