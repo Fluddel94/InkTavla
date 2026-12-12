@@ -12,11 +12,15 @@ namespace {
 constexpr double kEarthM = 6371000.0;
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kOwnMinM = 1000;  // own part of a road to name a route after it
-constexpr double kSampleM = 100;   // step when comparing two routes
+constexpr float kSampleM = 100;    // step when comparing two routes
 
+// Float, not double: the ESP32-S3 computes float in hardware and double in
+// software, about 20 times slower (AP2: with double the comparisons below
+// took 5-8 s per answer). Within ~100 km of the start a float is exact to a
+// centimetre.
 struct Xy {
-  double x = 0;
-  double y = 0;
+  float x = 0;
+  float y = 0;
 };
 
 struct Stretch {
@@ -28,7 +32,7 @@ struct Stretch {
 struct Raw {
   int index = 0;  // position in TomTom's answer
   std::vector<Xy> points;
-  std::vector<double> along;  // metres from the start, per point
+  std::vector<float> along;  // metres from the start, per point
   std::vector<Stretch> stretches;
   std::vector<Jam> jams;
   std::vector<int> keep;                        // point indices kept when simplifying (jam ends)
@@ -38,28 +42,34 @@ struct Raw {
   int travel_s = 0, delay_s = 0, no_traffic_s = 0, length_m = 0;
 };
 
-double distanceToSegment(double px, double py, double ax, double ay, double bx, double by) {
-  const double dx = bx - ax, dy = by - ay;
-  const double len2 = dx * dx + dy * dy;
-  double t = len2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
-  t = std::clamp(t, 0.0, 1.0);
-  return std::hypot(px - (ax + t * dx), py - (ay + t * dy));
+// Square of the distance of p to the segment a-b (no root: only compared).
+float distance2ToSegment(float px, float py, float ax, float ay, float bx, float by) {
+  const float dx = bx - ax, dy = by - ay;
+  const float len2 = dx * dx + dy * dy;
+  float t = len2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+  t = std::clamp(t, 0.0f, 1.0f);
+  const float ex = px - (ax + t * dx), ey = py - (ay + t * dy);
+  return ex * ex + ey * ey;
 }
 
-double distanceToShape(double px, double py, const std::vector<ShapePoint>& shape) {
-  if (shape.empty()) return 1e18;
-  if (shape.size() == 1) return std::hypot(px - shape[0].x, py - shape[0].y);
-  double best = 1e18;
+// Whether p lies within max_m of the shape. A segment whose bounding box is
+// farther away is skipped without computing the distance.
+bool nearShape(float px, float py, const std::vector<ShapePoint>& shape, float max_m) {
+  const float max2 = max_m * max_m;
   for (size_t i = 1; i < shape.size(); i++) {
-    best = std::min(
-        best, distanceToSegment(px, py, shape[i - 1].x, shape[i - 1].y, shape[i].x, shape[i].y));
+    const ShapePoint& a = shape[i - 1];
+    const ShapePoint& b = shape[i];
+    if (px < std::min(a.x, b.x) - max_m || px > std::max(a.x, b.x) + max_m ||
+        py < std::min(a.y, b.y) - max_m || py > std::max(a.y, b.y) + max_m) {
+      continue;
+    }
+    if (distance2ToSegment(px, py, a.x, a.y, b.x, b.y) <= max2) return true;
   }
-  return best;
+  return false;
 }
 
 // Douglas-Peucker on the points; indices in keep (jam ends) always stay.
-std::vector<int> simplify(const std::vector<Xy>& p, const std::vector<int>& keep,
-                          double tolerance) {
+std::vector<int> simplify(const std::vector<Xy>& p, const std::vector<int>& keep, float tolerance) {
   const int n = static_cast<int>(p.size());
   std::vector<bool> mark(n, false);
   if (n == 0) return {};
@@ -79,13 +89,13 @@ std::vector<int> simplify(const std::vector<Xy>& p, const std::vector<int>& keep
   while (!stack.empty()) {
     const auto [a, b] = stack.back();
     stack.pop_back();
-    double best = 0;
+    float best = 0;
     int index = -1;
     for (int i = a + 1; i < b; i++) {
-      const double d = distanceToSegment(p[i].x, p[i].y, p[a].x, p[a].y, p[b].x, p[b].y);
+      const float d = distance2ToSegment(p[i].x, p[i].y, p[a].x, p[a].y, p[b].x, p[b].y);
       if (d > best) best = d, index = i;
     }
-    if (index >= 0 && best > tolerance) {
+    if (index >= 0 && best > tolerance * tolerance) {
       mark[index] = true;
       stack.push_back({a, index});
       stack.push_back({index, b});
@@ -201,11 +211,11 @@ double sameShare(const Route& a, const Route& b) {
   for (size_t i = 1; i < a.shape.size(); i++) {
     const ShapePoint& p = a.shape[i - 1];
     const ShapePoint& q = a.shape[i];
-    const double len = std::hypot(q.x - p.x, q.y - p.y);
-    for (double d = 0; d < len; d += kSampleM) {
-      const double t = len > 0 ? d / len : 0;
+    const float len = std::hypot(q.x - p.x, q.y - p.y);
+    for (float d = 0; d < len; d += kSampleM) {
+      const float t = d / len;
       total++;
-      if (distanceToShape(p.x + t * (q.x - p.x), p.y + t * (q.y - p.y), b.shape) <= kNearM) near++;
+      if (nearShape(p.x + t * (q.x - p.x), p.y + t * (q.y - p.y), b.shape, kNearM)) near++;
     }
   }
   return total == 0 ? 0 : static_cast<double>(near) / total;
@@ -229,8 +239,8 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
     raw.index = index++;
     for (JsonObjectConst leg : r["legs"].as<JsonArrayConst>()) {
       for (JsonObjectConst p : leg["points"].as<JsonArrayConst>()) {
-        raw.points.push_back(
-            {(p["longitude"].as<double>() - lon0) * kx, (p["latitude"].as<double>() - lat0) * ky});
+        raw.points.push_back({static_cast<float>((p["longitude"].as<double>() - lon0) * kx),
+                              static_cast<float>((p["latitude"].as<double>() - lat0) * ky)});
       }
     }
     if (raw.points.size() < 2) continue;
@@ -254,8 +264,8 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
         if (delay < kJamMinDelayS || b <= a) continue;
         const int magnitude = s["magnitudeOfDelay"] | 0;
         Jam jam;
-        jam.from_m = static_cast<float>(raw.along[a]);
-        jam.to_m = static_cast<float>(raw.along[b]);
+        jam.from_m = raw.along[a];
+        jam.to_m = raw.along[b];
         jam.delay_s = delay;
         jam.full = std::strcmp(category, "JAM") == 0 && magnitude >= 2;
         raw.jams.push_back(jam);
@@ -300,16 +310,14 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
           roadAt(raw.stretches, raw.closure_points.first, raw.closure_points.second);
     }
     std::vector<int> kept;
-    for (double tolerance = kSimplifyM;; tolerance *= 1.5) {
+    for (float tolerance = kSimplifyM;; tolerance *= 1.5f) {
       kept = simplify(raw.points, raw.keep, tolerance);
       // The jam ends always stay: with very many jams no tolerance gets below
       // the limit, so stop at one beyond any distance.
       if (kept.size() <= kMaxShapePoints || tolerance > 1e7) break;
     }
     for (int i : kept) {
-      route.shape.push_back({static_cast<float>(raw.points[i].x),
-                             static_cast<float>(raw.points[i].y),
-                             static_cast<float>(raw.along[i])});
+      route.shape.push_back({raw.points[i].x, raw.points[i].y, raw.along[i]});
     }
     bool duplicate = false;
     for (const Route& other : trip.routes) {
@@ -329,8 +337,7 @@ bool buildTrip(JsonObjectConst answer, int alternatives, const Trip& previous, i
     std::vector<bool> own(raw.points.size(), true);
     for (size_t k = 0; k < raw.points.size(); k++) {
       for (size_t j = 0; j < trip.routes.size() && own[k]; j++) {
-        if (j != i &&
-            distanceToShape(raw.points[k].x, raw.points[k].y, trip.routes[j].shape) <= kNearM) {
+        if (j != i && nearShape(raw.points[k].x, raw.points[k].y, trip.routes[j].shape, kNearM)) {
           own[k] = false;
         }
       }

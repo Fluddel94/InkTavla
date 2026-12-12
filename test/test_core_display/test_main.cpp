@@ -7,12 +7,13 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <string>
 #include <vector>
 
 #include "core/display_controller.h"
 #include "core/fault_counts.h"
-#include "core/fetch_cancel.h"
+#include "core/fetch_checkpoint.h"
 #include "core/freshness.h"
 #include "core/refresh.h"
 #include "core/syslog.h"
@@ -71,7 +72,7 @@ class FakeContent : public core::Content {
 };
 
 // A source that takes `duration_ms` like a slow download (the calendar):
-// it advances the clock in steps of 100 ms and asks core::fetchShouldStop()
+// it advances the clock in steps of 100 ms and runs core::fetchCheckpoint()
 // in between, like the body reader of core/http.cpp.
 class SlowContent : public core::Content {
  public:
@@ -83,9 +84,11 @@ class SlowContent : public core::Content {
     started_ms.push_back(clock_.ms);
     frames_before.push_back(frames_.size());
     for (int64_t t = 0; t < duration_ms; t += 100) {
-      if (core::fetchShouldStop()) return false;
+      if (on_step) on_step(t);
+      core::fetchCheckpoint();
       clock_.advance(100);
     }
+    frames_after.push_back(frames_.size());
     return true;
   }
   const char* logName() const override { return "test"; }
@@ -95,7 +98,9 @@ class SlowContent : public core::Content {
   int64_t duration_ms = 5000;
   int64_t slow_ms = core::Content::kDefaultSlowFetchMs;
   std::vector<int64_t> started_ms;
-  std::vector<size_t> frames_before;  // frames drawn before each fetch
+  std::vector<size_t> frames_before;     // frames drawn before each fetch
+  std::vector<size_t> frames_after;      // and after it
+  std::function<void(int64_t)> on_step;  // e.g. a button in the middle of the fetch
 
  private:
   FakeClock& clock_;
@@ -154,7 +159,11 @@ core::FrameView view(const std::vector<uint8_t>& data, uint16_t w, uint16_t h) {
 }  // namespace
 
 void setUp() {}
-void tearDown() {}
+// A failed test must not leave hooks pointing to its stack (T1).
+void tearDown() {
+  core::setFetchCheckpoint(nullptr);
+  core::setLogClock(nullptr, nullptr);
+}
 
 // --- Freshness ----------------------------------------------------------------
 
@@ -459,7 +468,7 @@ void test_controller_start_screen_waits_for_the_network_and_first_results() {
   TEST_ASSERT_TRUE(display.updates().back().mode == hal::Refresh::kFull);
 }
 
-void test_controller_start_screen_ends_with_a_wifi_notice_or_the_time_limit() {
+void test_controller_start_screen_ends_with_a_wifi_notice() {
   FakeClock clock;
   hal::PngDisplay display(16, 8);
   FakeRenderer renderer;
@@ -474,11 +483,30 @@ void test_controller_start_screen_ends_with_a_wifi_notice_or_the_time_limit() {
   c.setAccessNotice(notice);
   c.step();
   TEST_ASSERT_FALSE(c.starting());
+}
 
-  // Time limit: 20 s after the start, or 15 s after a later first
-  // connection.
-  TEST_ASSERT_EQUAL_INT64(20000, core::DisplayController::kStartMaxMs);
-  TEST_ASSERT_EQUAL_INT64(15000, core::DisplayController::kStartAfterConnectMs);
+// T2: a source that never has a result (here no fetch ever runs) ends the
+// start screen 20 s after the start, or 15 s after a later first
+// connection.
+void test_controller_start_screen_ends_at_its_time_limit() {
+  for (const int64_t connect_ms : {int64_t{0}, int64_t{10000}}) {
+    FakeClock clock;
+    hal::PngDisplay display(16, 8);
+    FakeRenderer renderer;
+    core::DisplayController c(clock, display, renderer, 60);
+    FakeContent a;
+    c.addContent(a);
+    c.enableStartScreen();
+    c.setButtonWaiting([] { return true; });
+    const int64_t end_ms = connect_ms == 0 ? 20000 : connect_ms + 15000;
+    while (clock.ms < end_ms + 1000) {
+      if (clock.ms >= connect_ms) c.setNetworkConnected(true);
+      c.step();
+      TEST_ASSERT_EQUAL(clock.ms < end_ms, c.starting());
+      clock.advance(100);
+    }
+    TEST_ASSERT_EQUAL(0, a.calls.size());
+  }
 }
 
 void test_controller_without_wall_clock_uses_plain_intervals() {
@@ -651,63 +679,104 @@ void test_controller_system_page_closes_after_two_minutes() {
   TEST_ASSERT_TRUE(display.updates().back().mode == hal::Refresh::kFull);
 }
 
-// A button pressed during a slow fetch stops it within a few hundred
-// milliseconds; the fetch counts neither as success nor as failure, the
-// page asked for by the button is drawn first, then the fetch is repeated.
-void test_controller_stops_a_slow_fetch_for_a_button() {
+// AP2: during a long fetch the checkpoints draw the due minute and a page
+// asked for by a button (KEY2), with the old data of the fetching source;
+// the durations leave the time of these refreshes out.
+void test_controller_draws_in_the_checkpoints_of_a_long_fetch() {
   FakeClock clock;
   hal::PngDisplay display(16, 8);
   FakeRenderer renderer;
   core::DisplayController c(clock, display, renderer, 60);
   SlowContent slow(clock, renderer.states);
   c.addContent(slow);
-  int64_t press_ms = -1;  // no press
   c.setNetworkConnected(true);
-  core::setFetchCancelCheck([&] { return press_ms >= 0 && clock.ms >= press_ms; });
-
-  clock.advance(c.step());  // first fetch: 5 s, not stopped
-  TEST_ASSERT_EQUAL(1, slow.started_ms.size());
-  TEST_ASSERT_EQUAL_INT64(5000, slow.started_ms.size() == 1 ? clock.ms - slow.started_ms[0] : 0);
-
-  // The next fetch: a press 300 ms after its start (latched by the
-  // interrupt; this simulated fetch started after the step's own clock).
-  slow.started_ms.clear();
-  slow.frames_before.clear();
-  const uint32_t seq = lastSeq();
-  while (slow.started_ms.empty()) {
-    press_ms = clock.ms + 300;
-    const int64_t wait = c.step();
-    if (!slow.started_ms.empty()) {
-      TEST_ASSERT_EQUAL_INT64(0, wait);  // the press is handled at once
-      break;
+  core::setFetchCheckpoint([&]() -> uint32_t {
+    const size_t before = renderer.states.size();
+    uint32_t ms = c.checkpoint();
+    if (renderer.states.size() > before) {
+      clock.advance(800);  // a partial refresh of the panel
+      ms += 800;
     }
-    clock.advance(std::max<int64_t>(wait, 1));
-  }
-  const int64_t answered_ms = clock.ms - press_ms;
-  TEST_ASSERT_TRUE(answered_ms >= 0 && answered_ms < 1000);
-  const core::SourceReport report = c.sourceReports()[0];
-  TEST_ASSERT_EQUAL_UINT32(1, report.successes);
-  TEST_ASSERT_EQUAL_UINT32(0, report.failures);
-  TEST_ASSERT_EQUAL(0, logged(seq, core::LogLevel::kWarning).size());
-  const std::vector<std::string> info = logged(seq);
-  TEST_ASSERT_EQUAL(1, info.size());
-  TEST_ASSERT_EQUAL_STRING("fetch stopped for a button after 0.3 s", info[0].c_str());
+    return ms;
+  });
+  clock.advance(c.step());  // first fetch: nothing shown yet, nothing drawn
+  TEST_ASSERT_EQUAL(slow.frames_before[0], slow.frames_after[0]);
 
-  // Handled (main loop: KEY2): the system page comes before the repeated fetch.
-  press_ms = -1;
-  c.showSystemPage(true);
-  const size_t frames = renderer.states.size();
+  slow.duration_ms = 130000;  // over two minutes
+  slow.on_step = [&](int64_t t) {
+    if (t == 300) c.showSystemPage(true);  // KEY2 in a checkpoint (src/main.cpp)
+  };
+  c.requestUpdate();
   c.step();
-  TEST_ASSERT_EQUAL(2, slow.started_ms.size());
-  TEST_ASSERT_EQUAL(frames + 1, slow.frames_before[1]);
-  TEST_ASSERT_TRUE(renderer.states[frames].system_page);
-  TEST_ASSERT_EQUAL_UINT32(2, c.sourceReports()[0].successes);
-  TEST_ASSERT_EQUAL_UINT32(0, c.sourceReports()[0].failures);
-  core::setFetchCancelCheck(nullptr);
+  const size_t from = slow.frames_before[1];
+  const size_t to = slow.frames_after[1];
+  TEST_ASSERT_EQUAL(from + 3, to);  // the page, then the minutes 1 and 2
+  TEST_ASSERT_TRUE(renderer.states[from].system_page);
+  TEST_ASSERT_EQUAL_INT64(1, renderer.states[from + 1].wall_s % 60);
+  TEST_ASSERT_EQUAL_INT64(1, renderer.states[from + 2].wall_s % 60);
+  TEST_ASSERT_TRUE(renderer.states[from + 2].wall_s - renderer.states[from + 1].wall_s == 60);
+  const core::SourceReport report = c.sourceReports()[0];
+  TEST_ASSERT_EQUAL_UINT32(130000, report.last_duration_ms);
+  TEST_ASSERT_EQUAL_UINT32(2, report.successes);
 }
 
-// While a press waits, no fetch starts (the next one waits for the next pass).
-void test_controller_starts_no_fetch_while_a_press_waits() {
+// Renders the parity of the minute into the first area (a changing clock).
+class MinuteRenderer : public core::ScreenRenderer {
+ public:
+  core::FrameView render(const core::ScreenState& state) override {
+    frame.assign(2 * 8, 0);
+    if (state.wall_s / 60 % 2 == 0) frame[0] = 0xFF;
+    return {frame.data(), 16, 8, 2};
+  }
+  std::vector<hal::Rect> areas() const override { return {{0, 0, 8, 8}, {8, 0, 8, 8}}; }
+  std::vector<uint8_t> frame;
+};
+
+// The periodic full refresh never comes in a checkpoint, it waits for the
+// end of the fetch; a redraw wanted anyway (KEY1 before the pass) comes once
+// after the fetch.
+void test_controller_checkpoints_leave_full_refreshes_to_the_end() {
+  FakeClock clock;
+  hal::PngDisplay display(16, 8);
+  MinuteRenderer renderer;
+  core::DisplayController c(clock, display, renderer, 1);  // full every minute
+  std::vector<core::ScreenState> unused;
+  SlowContent slow(clock, unused);
+  c.addContent(slow);
+  c.setNetworkConnected(true);
+  core::setFetchCheckpoint([&] { return c.checkpoint(); });
+  clock.advance(c.step());
+  TEST_ASSERT_EQUAL_size_t(1, display.updates().size());
+
+  slow.duration_ms = 190000;  // to 03:15
+  c.requestUpdate();
+  c.step();
+  // Minutes 1, 2 and 3 in checkpoints: partial, though a full refresh is
+  // due since minute 1. It comes with the next change after the fetch.
+  const std::vector<hal::PngDisplay::Update>& u = display.updates();
+  TEST_ASSERT_EQUAL_size_t(1 + 3, u.size());
+  for (size_t i = 1; i < u.size(); i++) TEST_ASSERT_TRUE(u[i].mode == hal::Refresh::kPartial);
+  slow.duration_ms = 100;
+  while (display.updates().size() == 4) clock.advance(std::max<int64_t>(c.step(), 1));
+  TEST_ASSERT_TRUE(display.updates().back().mode == hal::Refresh::kFull);
+
+  // KEY1: fetch everything and refresh fully, once, with the new data; a
+  // KEY2 during that fetch waits for it.
+  const size_t before = display.updates().size();
+  slow.duration_ms = 190000;
+  slow.on_step = [&](int64_t t) {
+    if (t == 300) c.showSystemPage(true);
+  };
+  c.requestUpdate();
+  c.requestFullRefresh();
+  c.step();
+  TEST_ASSERT_EQUAL_size_t(before + 1, display.updates().size());
+  TEST_ASSERT_TRUE(display.updates().back().mode == hal::Refresh::kFull);
+}
+
+// A waiting button ends the pass before the next fetch (setButtonWaiting());
+// the rest is fetched in the next pass.
+void test_controller_ends_the_pass_for_a_waiting_button() {
   FakeClock clock;
   hal::PngDisplay display(16, 8);
   FakeRenderer renderer;
@@ -715,17 +784,20 @@ void test_controller_starts_no_fetch_while_a_press_waits() {
   FakeContent a, b;
   c.addContent(a);
   c.addContent(b);
-  bool waiting = true;
+  bool waiting = false;
   c.setNetworkConnected(true);
-  core::setFetchCancelCheck([&] { return waiting; });
+  c.setButtonWaiting([&] {
+    const bool w = waiting;
+    waiting = true;  // a press during the first fetch
+    return w;
+  });
   TEST_ASSERT_EQUAL_INT64(0, c.step());
-  TEST_ASSERT_EQUAL(0, a.calls.size());
+  TEST_ASSERT_EQUAL(1, a.calls.size());
   TEST_ASSERT_EQUAL(0, b.calls.size());
-  waiting = false;
+  c.setButtonWaiting(nullptr);
   c.step();
   TEST_ASSERT_EQUAL(1, a.calls.size());
   TEST_ASSERT_EQUAL(1, b.calls.size());
-  core::setFetchCancelCheck(nullptr);
 }
 
 // A successful but slow fetch is logged with its duration.
@@ -939,7 +1011,8 @@ int main() {
   RUN_TEST(test_controller_shows_a_lost_connection_after_the_grace_period);
   RUN_TEST(test_controller_counts_the_grace_period_from_the_start);
   RUN_TEST(test_controller_start_screen_waits_for_the_network_and_first_results);
-  RUN_TEST(test_controller_start_screen_ends_with_a_wifi_notice_or_the_time_limit);
+  RUN_TEST(test_controller_start_screen_ends_with_a_wifi_notice);
+  RUN_TEST(test_controller_start_screen_ends_at_its_time_limit);
   RUN_TEST(test_controller_without_wall_clock_uses_plain_intervals);
   RUN_TEST(test_controller_logs_failures_once_and_the_recovery);
   RUN_TEST(test_controller_logs_retry_after);
@@ -949,8 +1022,9 @@ int main() {
   RUN_TEST(test_controller_pauses_a_source_after_too_many_requests);
   RUN_TEST(test_controller_draws_late_data_at_once);
   RUN_TEST(test_controller_system_page_closes_after_two_minutes);
-  RUN_TEST(test_controller_stops_a_slow_fetch_for_a_button);
-  RUN_TEST(test_controller_starts_no_fetch_while_a_press_waits);
+  RUN_TEST(test_controller_draws_in_the_checkpoints_of_a_long_fetch);
+  RUN_TEST(test_controller_checkpoints_leave_full_refreshes_to_the_end);
+  RUN_TEST(test_controller_ends_the_pass_for_a_waiting_button);
   RUN_TEST(test_controller_logs_a_slow_fetch);
   RUN_TEST(test_controller_slow_fetch_threshold_per_source);
   RUN_TEST(test_controller_fetches_nothing_before_the_first_connection);

@@ -41,20 +41,17 @@ ButtonSample released(int64_t at_ms) {
 struct EdgeSim {
   bool latched = false;
   int64_t press_at_ms = 0;
-  int64_t last_edge_ms = -100000;
-  bool last_pressed = false;
+  hal::EdgeState edges;
   bool level = false;  // level of the pin (pressed = true)
 
   // An edge; read = level the interrupt reads (while bouncing it can differ
   // from the new level of the pin).
   void edge(int64_t now_ms, bool new_level, bool read) {
     level = new_level;
-    if (hal::acceptPressEdge(read, now_ms, last_edge_ms, last_pressed)) {
+    if (hal::onButtonEdge(edges, read, now_ms)) {
       latched = true;
-      press_at_ms = now_ms;
+      press_at_ms = edges.burst_start_ms;
     }
-    last_edge_ms = now_ms;
-    last_pressed = read;
   }
   void edge(int64_t now_ms, bool new_level) { edge(now_ms, new_level, new_level); }
 
@@ -62,7 +59,7 @@ struct EdgeSim {
     ButtonSample s;
     s.press_latched = latched;
     s.press_at_ms = press_at_ms;
-    s.last_edge_ms = last_edge_ms;
+    s.last_edge_ms = edges.last_edge_ms;
     s.pressed_now = level;
     latched = false;
     return s;
@@ -84,13 +81,34 @@ void setUp() {}
 void tearDown() {}
 
 void test_edge_rule_of_the_interrupt() {
-  // A press counts only after the button was released for 30 ms.
-  TEST_ASSERT_TRUE(hal::acceptPressEdge(true, 1000, 900, false));
-  TEST_ASSERT_TRUE(hal::acceptPressEdge(true, 1030, 1000, false));
-  TEST_ASSERT_FALSE(hal::acceptPressEdge(true, 1029, 1000, false));   // bouncing
-  TEST_ASSERT_FALSE(hal::acceptPressEdge(false, 2000, 1000, false));  // release
-  // The previous edge read "pressed": no new press, however long ago.
-  TEST_ASSERT_FALSE(hal::acceptPressEdge(true, 6000, 1000, true));
+  hal::EdgeState e;
+  TEST_ASSERT_TRUE(hal::onButtonEdge(e, true, 1000));    // press
+  TEST_ASSERT_FALSE(hal::onButtonEdge(e, false, 1003));  // bouncing
+  TEST_ASSERT_FALSE(hal::onButtonEdge(e, true, 1005));
+  TEST_ASSERT_FALSE(hal::onButtonEdge(e, false, 2000));  // release
+  TEST_ASSERT_TRUE(hal::onButtonEdge(e, true, 2030));    // the next press
+  TEST_ASSERT_EQUAL_INT64(2030, e.burst_start_ms);
+  // Release burst: the last edge of the press burst read "pressed", so an
+  // edge reading "pressed" is no new press, however long ago.
+  TEST_ASSERT_FALSE(hal::onButtonEdge(e, true, 6000));
+}
+
+void test_press_whose_first_edge_reads_released_counts() {
+  // G7: the first edge of a press read "released" (bouncing), the correct
+  // second edge came 2 ms later. It counts, dated to the first edge.
+  ButtonLogic b(false);
+  EdgeSim pin;
+  pin.edge(1000, true, false);
+  pin.edge(1002, true);
+  TEST_ASSERT_TRUE(pin.latched);
+  TEST_ASSERT_EQUAL_INT64(1000, pin.press_at_ms);
+  TEST_ASSERT_EQUAL(1, shortPresses(b, pin, 1010, 1500));
+  // Released and pressed again without a sample in between (the loop is
+  // blocked by a refresh of the panel): the second press still counts.
+  pin.edge(2000, false);
+  pin.edge(2300, true);
+  pin.edge(2400, false);
+  TEST_ASSERT_EQUAL(1, shortPresses(b, pin, 5000, 5100));
 }
 
 void test_long_hold_of_a_key_without_long_press_counts_once() {
@@ -212,6 +230,7 @@ void test_requested_full_refresh() {
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_edge_rule_of_the_interrupt);
+  RUN_TEST(test_press_whose_first_edge_reads_released_counts);
   RUN_TEST(test_long_hold_of_a_key_without_long_press_counts_once);
   RUN_TEST(test_bouncing_press_and_release_count_once);
   RUN_TEST(test_short_press_on_release);

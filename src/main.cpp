@@ -18,7 +18,7 @@
 #include "core/config_command.h"
 #include "core/display_controller.h"
 #include "core/fault_counts.h"
-#include "core/fetch_cancel.h"
+#include "core/fetch_checkpoint.h"
 #include "core/firmware_check.h"
 #include "core/firmware_writer.h"
 #include "core/keys.h"
@@ -67,6 +67,8 @@ bool notice_whole_screen = false;
 // No settings yet: the settings page opens once Wi-Fi is connected.
 bool open_settings_once = false;
 std::string wifi_network;  // name of the saved network, for the notice
+// KEY1 pressed during a fetch: it waits until the fetch is done (AP2).
+bool refresh_waiting = false;
 
 void printIssues(const core::ConfigIssues& issues) {
   for (const core::ConfigIssue& i : issues) {
@@ -132,7 +134,20 @@ std::string info() {
          core::secretStates(widgets::widgetSecrets(), secrets);
 }
 
-void handleButtons() {
+void refreshNow() {
+  app->controller().requestUpdate();
+  app->controller().requestFullRefresh();
+}
+
+// in_fetch: called in a checkpoint of a running fetch (core/fetch_checkpoint.h).
+// KEY2 and KEY3 then act at once, KEY1 waits until the fetch is done. True
+// if a button did something.
+bool handleButtons(bool in_fetch) {
+  if (!in_fetch && refresh_waiting) {
+    refresh_waiting = false;
+    refreshNow();
+  }
+  bool acted = false;
   const int64_t now = core::monotonicMs();
   for (size_t i = 0; i < core::kKeyCount; i++) {
     const hal::ButtonSample sample = buttons.sample(i);
@@ -148,10 +163,14 @@ void handleButtons() {
     } else {
       core::logInfo("keys", "KEY%u: %s", static_cast<unsigned>(i + 1), core::keyActionName(action));
     }
+    acted = true;
     switch (action) {
       case core::KeyAction::kRefresh:
-        app->controller().requestUpdate();
-        app->controller().requestFullRefresh();
+        if (in_fetch) {
+          refresh_waiting = true;
+        } else {
+          refreshNow();
+        }
         break;
       case core::KeyAction::kSettings:
         if (wifi.connected() || settings.isOpen()) {
@@ -169,6 +188,7 @@ void handleButtons() {
         break;
     }
   }
+  return acted;
 }
 
 // The notice on the display: the settings page while it is open, else the
@@ -282,17 +302,20 @@ void setup() {
     button_logic[i].setLongPress(core::keyHasLongPress(i));
   }
   buttons.begin();
-  // A press stops a running fetch of the main loop, so the button is
-  // answered at once (core/fetch_cancel.h). Only in this task: the requests
-  // of the settings page (own task) are never stopped by a button.
-  // The same check runs while a fetch reads, so it also feeds the watchdog
-  // of the main loop during a long request.
+  // Checkpoints of a running fetch (core/fetch_checkpoint.h): KEY2/KEY3 and
+  // the due minute do not wait for it, and the watchdog of the main loop is
+  // fed during a long request. Only in this task: the requests of the
+  // settings page (own task) run no checkpoint.
   static const TaskHandle_t loop_task = xTaskGetCurrentTaskHandle();
-  core::setFetchCancelCheck([] {
-    if (xTaskGetCurrentTaskHandle() != loop_task) return false;
+  core::setFetchCheckpoint([]() -> uint32_t {
+    if (xTaskGetCurrentTaskHandle() != loop_task) return 0;
     esp_task_wdt_reset();
-    return buttons.pressWaiting();
+    if (handleButtons(true)) updateNotice(wifi.connected());
+    return app->controller().checkpoint();
   });
+  // Between two fetches a waiting KEY1, or a press after the last
+  // checkpoint, ends the pass: loop() handles it first.
+  app->controller().setButtonWaiting([] { return refresh_waiting || buttons.pressWaiting(); });
 
   // Last, so a slow start (e.g. formatting LittleFS) cannot trigger it. One
   // timeout for all watched tasks: the idle task of core 0 gets it too.
@@ -303,7 +326,7 @@ void setup() {
 }
 
 void loop() {
-  handleButtons();
+  handleButtons(false);
   wifi.loop();
   const bool connected = wifi.connected();
   if (connected && !time_sync_started) {

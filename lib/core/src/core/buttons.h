@@ -9,9 +9,9 @@
 // by polling. The interrupt latches the press (with its time); it is
 // evaluated in the next pass of the main loop.
 //
-// Debouncing: a press only counts if the button was released for at least
-// hal::kButtonEdgeStableMs before (bouncing of the contacts causes no extra presses),
-// and if it comes at least kMinIntervalMs after the last accepted press.
+// Debouncing: the interrupt counts one press per burst of edges
+// (hal::onButtonEdge(), bouncing contacts cause no extra presses); a press
+// counts here if it comes at least kMinIntervalMs after the last accepted one.
 // A latched press older than kLatchMaxAgeMs is dropped.
 
 #include <cstdint>

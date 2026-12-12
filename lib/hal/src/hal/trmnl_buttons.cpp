@@ -11,12 +11,12 @@ namespace {
 
 constexpr uint8_t kPins[TrmnlButtons::kCount] = {2, 3, 5};  // KEY1, KEY2, KEY3
 
-// Written by the interrupt, read with interrupts disabled.
+// Written by the interrupt, read with interrupts disabled (pressWaiting()
+// reads only the flag).
 struct Latch {
   volatile bool latched = false;
-  volatile int64_t press_at_ms = 0;
-  volatile int64_t last_edge_ms = 0;
-  volatile bool last_pressed = false;  // level read at the last edge
+  int64_t press_at_ms = 0;
+  EdgeState edges;
 };
 Latch latches[TrmnlButtons::kCount];
 
@@ -28,13 +28,10 @@ void IRAM_ATTR onEdge(void* arg) {
   Latch& l = latches[reinterpret_cast<uintptr_t>(arg)];
   const uint8_t pin = kPins[reinterpret_cast<uintptr_t>(arg)];
   const int64_t now = nowMs();
-  const bool pressed = digitalRead(pin) == LOW;
-  if (acceptPressEdge(pressed, now, l.last_edge_ms, l.last_pressed)) {
+  if (onButtonEdge(l.edges, digitalRead(pin) == LOW, now)) {
     l.latched = true;
-    l.press_at_ms = now;
+    l.press_at_ms = l.edges.burst_start_ms;
   }
-  l.last_edge_ms = now;
-  l.last_pressed = pressed;
 }
 
 }  // namespace
@@ -42,7 +39,7 @@ void IRAM_ATTR onEdge(void* arg) {
 void TrmnlButtons::begin() {
   for (size_t i = 0; i < kCount; i++) {
     pinMode(kPins[i], INPUT_PULLUP);
-    latches[i].last_pressed = digitalRead(kPins[i]) == LOW;  // held at boot
+    latches[i].edges.last_read = digitalRead(kPins[i]) == LOW;  // held at boot
     attachInterruptArg(digitalPinToInterrupt(kPins[i]), onEdge, reinterpret_cast<void*>(i), CHANGE);
   }
 }
@@ -50,11 +47,12 @@ void TrmnlButtons::begin() {
 ButtonSample TrmnlButtons::sample(size_t i) {
   ButtonSample s;
   if (i >= kCount) return s;
+  Latch& l = latches[i];
   noInterrupts();
-  s.press_latched = latches[i].latched;
-  s.press_at_ms = latches[i].press_at_ms;
-  s.last_edge_ms = latches[i].last_edge_ms;
-  latches[i].latched = false;
+  s.press_latched = l.latched;
+  s.press_at_ms = l.press_at_ms;
+  s.last_edge_ms = l.edges.last_edge_ms;
+  l.latched = false;
   interrupts();
   s.pressed_now = digitalRead(kPins[i]) == LOW;
   return s;

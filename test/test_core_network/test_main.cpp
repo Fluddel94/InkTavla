@@ -14,7 +14,7 @@
 #include "core/body_reader.h"
 #include "core/chunked.h"
 #include "core/config_command.h"
-#include "core/fetch_cancel.h"
+#include "core/fetch_checkpoint.h"
 #include "core/improv.h"
 #include "core/secrets.h"
 #include "core/url.h"
@@ -159,7 +159,8 @@ class MemoryStore : public core::ConfigStore {
 }  // namespace
 
 void setUp() {}
-void tearDown() {}
+// A failed test must not leave a checkpoint pointing to its stack (T1).
+void tearDown() { core::setFetchCheckpoint(nullptr); }
 
 // --- URLs ------------------------------------------------------------------------
 
@@ -698,14 +699,57 @@ void test_body_times_out_and_stops_at_limits() {
   TEST_ASSERT_TRUE(c.tooLarge());
 }
 
-void test_body_stops_for_a_button() {
-  core::setFetchCancelCheck([] { return true; });
-  FakeSource source({"abc"}, true);
-  core::BodyReader r(source, withLength(3));
-  TEST_ASSERT_EQUAL_STRING("", readAll(r).c_str());
-  TEST_ASSERT_TRUE(r.cancelled());
-  core::setFetchCancelCheck(nullptr);
-  core::takeFetchCancelled();
+// AP2: the reader runs the checkpoint once per block and every 50 pauses
+// while it waits; the time spent there counts for neither limit.
+void test_body_runs_checkpoints_and_leaves_their_time_out() {
+  FakeSource source({std::string(1100, 'x')}, false);
+  int calls = 0;
+  core::setFetchCheckpoint([&]() -> uint32_t {
+    calls++;
+    source.ms += 15000;  // e.g. a refresh of the panel
+    return 15000;
+  });
+  core::BodyLimits limits = withLength(1100);
+  limits.idle_ms = 10000;
+  limits.limit_ms = 20000;
+  core::BodyReader r(source, limits);
+  TEST_ASSERT_EQUAL_size_t(1100, readAll(r).size());
+  TEST_ASSERT_EQUAL_INT(3, calls);  // 512 + 512 + 76
+  TEST_ASSERT_FALSE(r.tooLong());
+  TEST_ASSERT_FALSE(r.timedOut());
+
+  // Waiting for data: a checkpoint every 50 pauses, the wait counts without
+  // them.
+  FakeSource silent({"ab"}, false);
+  calls = 0;
+  core::setFetchCheckpoint([&]() -> uint32_t {
+    calls++;
+    silent.ms += 1000;
+    return 1000;
+  });
+  core::BodyLimits idle = withLength(10);
+  idle.idle_ms = 120;
+  core::BodyReader w(silent, idle);
+  TEST_ASSERT_EQUAL_STRING("ab", readAll(w).c_str());
+  TEST_ASSERT_TRUE(w.timedOut());
+  TEST_ASSERT_EQUAL_INT(4, calls);  // 2 blocks + after 50 and 100 pauses
+}
+
+// A checkpoint never runs inside another one.
+void test_checkpoints_do_not_nest() {
+  int calls = 0;
+  core::setFetchCheckpoint([&]() -> uint32_t {
+    calls++;
+    core::fetchCheckpoint();
+    return 7;
+  });
+  const uint32_t before = core::fetchHeldMs();
+  core::fetchCheckpoint();
+  TEST_ASSERT_EQUAL_INT(1, calls);
+  TEST_ASSERT_EQUAL_UINT32(7, core::fetchHeldMs() - before);
+  core::setFetchCheckpoint(nullptr);
+  core::fetchCheckpoint();  // none set: nothing happens
+  TEST_ASSERT_EQUAL_UINT32(7, core::fetchHeldMs() - before);
 }
 
 int main() {
@@ -721,7 +765,8 @@ int main() {
   RUN_TEST(test_body_without_length_ends_with_the_connection);
   RUN_TEST(test_chunked_body_needs_the_last_chunk);
   RUN_TEST(test_body_times_out_and_stops_at_limits);
-  RUN_TEST(test_body_stops_for_a_button);
+  RUN_TEST(test_body_runs_checkpoints_and_leaves_their_time_out);
+  RUN_TEST(test_checkpoints_do_not_nest);
   RUN_TEST(test_wifi_attempt_ends_with_timeout_then_pauses_grow);
   RUN_TEST(test_wifi_restart_after_six_failures_and_reset_when_connected);
   RUN_TEST(test_wifi_lost_connection_and_missing_credentials);

@@ -74,11 +74,11 @@ struct Trip {
 inline constexpr int kJamMinDelayS = 120;
 // Shapes are simplified to this tolerance (metres) and at most this many
 // points.
-inline constexpr double kSimplifyM = 40;
+inline constexpr float kSimplifyM = 40;
 inline constexpr size_t kMaxShapePoints = 150;
 // Two routes are the same corridor if this share of one lies near the other.
 inline constexpr double kSameShare = 0.8;
-inline constexpr double kNearM = 30;
+inline constexpr float kNearM = 30;
 
 // Filter for core::fetchJsonStream(): only the fields used below.
 const JsonDocument& responseFilter();

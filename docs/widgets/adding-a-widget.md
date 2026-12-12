@@ -79,6 +79,20 @@ pauses 30 minutes. The widget does nothing for this if it fetches over
 `core/http.h` like the others. Overlapping seconds are no error: fetches run
 one after the other (the shortest interval first), the later one only waits.
 
+### While it fetches
+
+A fetch can take seconds. Meanwhile the device draws the next minute and
+answers KEY2/KEY3 in checkpoints (`core/fetch_checkpoint.h`): the HTTPS
+reader runs one every 512 bytes. Two rules follow:
+
+- **Change the visible data only at the end of `fetch()`.** Build the new
+  data in local variables and take it over at the end
+  (`forecast_ = std::move(forecast);`). A checkpoint draws the view in the
+  middle of the fetch, and it has to show the old, complete data.
+- **Long work calls `core::fetchCheckpoint()`** now and then, e.g. once per
+  series when the calendar expands its repeating events. Calculations of a
+  few milliseconds need none.
+
 ## `testing.h`
 
 In the namespace `widgets::<id>::testing`:
@@ -87,7 +101,8 @@ In the namespace `widgets::<id>::testing`:
   kept for a field. `test_widget_settings` compares it with the defaults and
   limits in `widget.json`.
 - `class Replay : public Source` (with an API): answers with `*body` instead
-  of the network.
+  of the network and then calls `core::fetchCheckpoint()`, like the HTTPS
+  reader at the last block.
 - `std::string largeResponse(int64_t now_s)` (with an API): a valid answer
   that is far larger than usual, with long texts. It has to be read
   successfully.
@@ -101,7 +116,10 @@ In the namespace `widgets::<id>::testing`:
 `test_widget_contract` checks it for each widget, without further code:
 
 - without configuration and with empty, broken, cut off or very large
-  answers nothing crashes or hangs, and an empty answer counts as a failure;
+  answers nothing crashes or hangs; an empty, broken, HTML or cut off
+  answer counts as a failure and keeps the old data;
+- a checkpoint in the middle of `fetch()` draws exactly what was shown
+  before (visible data changes only at the end);
 - at every column width from `min_step` on, the view draws only inside its
   column;
 - its content is drawn at least once, not only the message that something

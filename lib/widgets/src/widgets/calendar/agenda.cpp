@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <utility>
 
+#include "core/fetch_checkpoint.h"
 #include "core/time.h"
 #include "ui/emoji.h"
 #include "widgets/calendar/texts.h"
@@ -137,6 +138,9 @@ Occurrences expandEvents(const Parser& parser, int64_t first_day, int64_t last_d
       add(makeOccurrence(parser, e, e.start, length));
       continue;
     }
+    // A series can take long (up to 20000 periods in rrule.cpp): the clock
+    // and the buttons do not wait for it (core/fetch_checkpoint.h).
+    core::fetchCheckpoint();
     std::vector<int64_t> excluded;
     for (const DateTime& x : e.exdates) excluded.push_back(occurrenceKey(parser, x));
     const DateTime& until = e.rule.until;

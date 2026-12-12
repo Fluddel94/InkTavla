@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The clock and the buttons KEY2 and KEY3 no longer wait for an update:
+  while a source reads its answer, the device draws the new minute in
+  between and opens the system page or the settings page at once; the
+  update then goes on instead of being stopped and repeated. KEY1 waits
+  until the running update is done, then fetches everything and refreshes
+  the whole panel. A source shows its old data until its update is complete.
+  The durations in the system log and on the system page leave out the
+  time spent drawing in between.
+- The route widget computes its routes in a fraction of a second instead
+  of 5–8 s (the `rest` time in the system log).
+
+### Fixed
+
+- A button press could be lost when the contacts bounced at the press.
+
 ## [1.1.0] - 2026-12-11
 
 InkTavla 1.1.0 brings two new widgets: **Route**, the travel time by car

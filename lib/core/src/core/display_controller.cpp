@@ -5,7 +5,7 @@
 #include <ctime>
 
 #include "core/fault_counts.h"
-#include "core/fetch_cancel.h"
+#include "core/fetch_checkpoint.h"
 #include "core/log_texts.h"
 #include "core/syslog.h"
 #include "core/time.h"
@@ -157,28 +157,38 @@ bool DisplayController::arrivedLate(Scheduler::TaskId id, int64_t wall_s) const 
   return wall_s % 60 < s.offset_s % 60;
 }
 
-bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
+uint32_t DisplayController::checkpoint() {
+  // A redraw wanted before the fetch (e.g. KEY1) comes once, with the new
+  // data, at the end of the pass, as in step(); a button waits for it.
+  if (!fetching_ || shown_.empty() || redraw_wanted_) return 0;
+  const int64_t start_ms = clock_.monotonicMs();
+  bool draw = urgent_redraw_;
+  urgent_redraw_ = false;
+  if (scheduler_.isDue(redraw_task_, start_ms)) {
+    scheduler_.markSuccess(redraw_task_, start_ms, clock_.wallTime());
+    draw = true;
+  }
+  if (draw) redraw(start_ms, false);
+  return clampMs(clock_.monotonicMs() - start_ms);
+}
+
+void DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
   const int64_t before_ms = clock_.monotonicMs();
-  takeFetchProblem();    // left over from a request outside the loop
-  takeFetchCancelled();  // likewise
+  const uint32_t held_before_ms = fetchHeldMs();
+  takeFetchProblem();  // left over from a request outside the loop
   takeFetchTimes();
   takeFetchPause();
+  fetching_ = true;
+  redraw_wanted_ = force_redraw_;
   const bool ok = e.content->fetch(wall_s);
+  fetching_ = false;
   const int64_t after_ms = clock_.monotonicMs();
   const FetchTimes times = takeFetchTimes();
   const uint32_t pause_s = takeFetchPause();
   wall_s = clock_.wallTime();
   const char* name = e.content->logName();
-  if (takeFetchCancelled()) {
-    // Stopped for a button press: no result, nothing counted; again as
-    // soon as the press has been handled.
-    takeFetchProblem();
-    logInfo(name, "fetch stopped for a button after %s", secondsText(after_ms - before_ms).c_str());
-    scheduler_.requestNow(id);
-    return false;
-  }
   SourceReport& r = e.report;
-  r.last_duration_ms = clampMs(after_ms - before_ms);
+  r.last_duration_ms = clampMs(after_ms - before_ms - (fetchHeldMs() - held_before_ms));
   FetchTimes& m = e.period_phases_max;
   m.dns_ms = std::max(m.dns_ms, times.dns_ms);
   m.connect_ms = std::max(m.connect_ms, times.connect_ms);
@@ -210,7 +220,7 @@ bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
     e.logged_problem.clear();
     e.freshness.success(after_ms, wall_s);
     scheduler_.markSuccess(id, after_ms, wall_s);
-    return true;
+    return;
   }
   const std::string retry_after = takeRetryAfter();  // read before takeFetchProblem() clears it
   std::string problem = takeFetchProblem();
@@ -249,7 +259,6 @@ bool DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
   }
   e.freshness.failure(after_ms);
   scheduler_.markFailure(id, after_ms, wall_s, pause_s);
-  return true;
 }
 
 void DisplayController::logSummary() {
@@ -320,7 +329,7 @@ int64_t DisplayController::step() {
   }
   urgent_redraw_ = false;
 
-  bool stopped = false;  // a button press waits (core/fetch_cancel.h)
+  bool stopped = false;  // a button waits (setButtonWaiting())
   bool before_network = false;
   const std::vector<Scheduler::TaskId> due = scheduler_.due(now_ms);
   for (Scheduler::TaskId id : due) {
@@ -348,7 +357,7 @@ int64_t DisplayController::step() {
         before_network = true;
         continue;
       }
-      if (fetchStopPending()) {
+      if (button_waiting_ && button_waiting_()) {
         stopped = true;  // the rest stays due for the next pass
         continue;
       }
@@ -356,12 +365,9 @@ int64_t DisplayController::step() {
       // Data that is not drawn at once waits for the next regular redraw
       // unless it is the first or comes after a failure.
       const bool quiet = !e.content->drawsAtOnce() && e.has_result && e.report.failures_in_row == 0;
-      if (fetch(e, id, wall_s)) {
-        if (!quiet || e.report.failures_in_row > 0 || arrivedLate(id, wall_s)) {
-          redraw_needed = true;
-        }
-      } else {
-        stopped = true;
+      fetch(e, id, wall_s);
+      if (!quiet || e.report.failures_in_row > 0 || arrivedLate(id, wall_s)) {
+        redraw_needed = true;
       }
     }
   }
@@ -429,11 +435,12 @@ void DisplayController::buildState(int64_t now_ms, int64_t wall_s) {
   }
 }
 
-void DisplayController::redraw(int64_t now_ms) {
+void DisplayController::redraw(int64_t now_ms, bool periodic_full) {
   force_redraw_ = false;
   buildState(now_ms, clock_.wallTime());
   const FrameView frame = renderer_.render(state_);
-  const RefreshPlan plan = planner_.plan(shown_view_, frame, renderer_.areas(), now_ms);
+  const RefreshPlan plan =
+      planner_.plan(shown_view_, frame, renderer_.areas(), now_ms, periodic_full);
   if (!plan.needed()) return;
   const int64_t before_ms = clock_.monotonicMs();
   display_.show(frame.data, frame.stride, plan.mode, plan.regions.data(), plan.regions.size());

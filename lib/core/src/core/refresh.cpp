@@ -31,7 +31,8 @@ RefreshPlanner::RefreshPlanner(int full_refresh_minutes)
     : full_interval_ms_(static_cast<int64_t>(std::max(full_refresh_minutes, 1)) * 60000) {}
 
 RefreshPlan RefreshPlanner::plan(const FrameView& shown, const FrameView& next,
-                                 const std::vector<hal::Rect>& areas, int64_t now_ms) const {
+                                 const std::vector<hal::Rect>& areas, int64_t now_ms,
+                                 bool periodic_full) const {
   RefreshPlan p;
   if (shown.data == nullptr || !had_full_ || full_requested_) {
     p.mode = hal::Refresh::kFull;
@@ -40,7 +41,7 @@ RefreshPlan RefreshPlanner::plan(const FrameView& shown, const FrameView& next,
   for (const hal::Rect& r : areas) {
     if (regionDiffers(shown, next, r)) p.regions.push_back(r);
   }
-  if (!p.regions.empty() && now_ms - last_full_ms_ >= full_interval_ms_) {
+  if (periodic_full && !p.regions.empty() && now_ms - last_full_ms_ >= full_interval_ms_) {
     p.mode = hal::Refresh::kFull;
     p.regions.clear();
   }

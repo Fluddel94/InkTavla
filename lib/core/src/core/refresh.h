@@ -39,8 +39,12 @@ class RefreshPlanner {
 
   // Plans the refresh from the frame shown so far (nullptr data = none yet)
   // to the next one, checking the given areas (header, slots).
+  // periodic_full = false: the full refresh every full_refresh_minutes waits
+  // (a redraw in the middle of a fetch, core/fetch_checkpoint.h); a requested
+  // one does not.
   RefreshPlan plan(const FrameView& shown, const FrameView& next,
-                   const std::vector<hal::Rect>& areas, int64_t now_ms) const;
+                   const std::vector<hal::Rect>& areas, int64_t now_ms,
+                   bool periodic_full = true) const;
 
   // The next plan is a full refresh (also if nothing changed).
   void requestFull() { full_requested_ = true; }

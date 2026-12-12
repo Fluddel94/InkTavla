@@ -27,8 +27,8 @@ class TrmnlButtons {
   ButtonSample sample(size_t i);
 
   // Whether a press is latched at any button, without taking it (safe in
-  // any task; the main loop stops a running fetch for it,
-  // core/fetch_cancel.h).
+  // any task; it ends a pass of the main loop before the next fetch,
+  // core::DisplayController::setButtonWaiting()).
   bool pressWaiting() const;
 };
 

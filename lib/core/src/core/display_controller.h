@@ -58,7 +58,8 @@ class Content {
 
   // Fetches fresh data; true on success. A failure keeps the old data.
   // A failure may note its reason with core::noteFetchProblem() for the
-  // system log.
+  // system log. Checkpoints in it may draw the screen
+  // (core/fetch_checkpoint.h): what is drawn changes only at its end.
   virtual bool fetch(int64_t wall_s) {
     (void)wall_s;
     return true;
@@ -71,7 +72,7 @@ class Content {
   virtual bool drawsAtOnce() const { return true; }
 
   // A successful fetch taking at least this long is logged with its
-  // duration (it holds up the buttons; core/fetch_cancel.h). A source that
+  // duration (it holds up the other sources). A source that
   // is always slow (large answers) sets its own threshold, so the log shows
   // only the unusual cases.
   static constexpr int64_t kDefaultSlowFetchMs = 5000;
@@ -180,15 +181,29 @@ class DisplayController {
   // log the memory on the device).
   void setSummaryHook(std::function<void()> hook) { summary_hook_ = std::move(hook); }
 
+  // Asked before every fetch of a pass: true ends the pass, so the main
+  // loop handles a button first (KEY1 waiting for the running fetch, or a
+  // press after the last checkpoint); the rest stays due.
+  void setButtonWaiting(std::function<bool()> waiting) { button_waiting_ = std::move(waiting); }
+
+  // The checkpoint of a running fetch (core/fetch_checkpoint.h): draws a
+  // page or notice changed by a button and the due minute, as a partial
+  // refresh (the periodic full refresh waits for the end of the pass), not if
+  // a redraw was wanted before the fetch (KEY1: once, at the end). The
+  // fetching source still shows its old data. Nothing else runs: no fetch,
+  // no log summary. Outside a fetch of step() it does nothing. Returns the
+  // milliseconds it took.
+  uint32_t checkpoint();
+
   // Every fetching source with its fetch statistics, in the order of
   // addContent().
   std::vector<SourceReport> sourceReports() const;
 
   // One pass of the main loop: draws a changed page or notice first, runs
   // due fetches, redraws and refreshes the panel if anything changed.
-  // Returns the milliseconds until the next pass is needed (0 when a fetch
-  // was stopped or skipped for a button press, core/fetch_cancel.h: the
-  // press is handled in the next pass, then the fetch is repeated).
+  // Returns the milliseconds until the next pass is needed (0 when the pass
+  // ended for a waiting button, see setButtonWaiting(): the rest is fetched
+  // in the next pass).
   int64_t step();
 
   // State used for the last frame.
@@ -216,9 +231,9 @@ class DisplayController {
     uint32_t period_rest_max_ms = 0;
   };
 
-  // Runs one fetch; false if it was stopped for a button press (then it
-  // counts neither as success nor as failure and is due again at once).
-  bool fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s);
+  // Runs one fetch and counts its result. Durations leave out the time in
+  // checkpoints.
+  void fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s);
   // Whether data of a task that waits for the regular redraw arrived after
   // the minute of its slot (it is then drawn at once).
   bool arrivedLate(Scheduler::TaskId id, int64_t wall_s) const;
@@ -229,7 +244,8 @@ class DisplayController {
   void buildState(int64_t now_ms, int64_t wall_s);
   // Whether the network is shown as connected at this time.
   bool networkShown(int64_t now_ms) const;
-  void redraw(int64_t now_ms);
+  // periodic_full: see RefreshPlanner::plan().
+  void redraw(int64_t now_ms, bool periodic_full = true);
   // Ends the start screen when its time is over; true if it ended.
   bool checkStartEnd(int64_t now_ms);
   // Milliseconds since the start when the start screen ends at the latest,
@@ -267,6 +283,9 @@ class DisplayController {
   uint32_t period_partial_max_ms_ = 0;
   uint32_t period_full_max_ms_ = 0;
   std::function<void()> summary_hook_;
+  std::function<bool()> button_waiting_;
+  bool fetching_ = false;       // in a fetch of step(): checkpoint() may draw
+  bool redraw_wanted_ = false;  // force_redraw_ at the start of that fetch
 };
 
 }  // namespace core

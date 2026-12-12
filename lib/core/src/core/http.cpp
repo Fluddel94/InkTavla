@@ -10,7 +10,7 @@
 #include <NetworkClientSecure.h>
 
 #include "core/body_reader.h"
-#include "core/fetch_cancel.h"
+#include "core/fetch_checkpoint.h"
 #include "core/syslog.h"
 #include "core/url.h"
 
@@ -96,12 +96,6 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
          HttpResult* result) {
   HttpResult r;
   clearRetryAfter();  // only the last request of a fetch counts
-  if (fetchShouldStop()) {
-    // A button press waits: do not start (the caller repeats it later).
-    r.error = "cancelled";
-    if (result != nullptr) *result = r;
-    return false;
-  }
   NetworkClientSecure client;
   HTTPClient http;
   configure(client, http);
@@ -113,6 +107,7 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
   // lookup from the connection (phases, AP1); the network library then
   // finds the address in the DNS cache.
   const uint32_t start_ms = millis();
+  const uint32_t held_start_ms = fetchHeldMs();  // checkpoints do not count (phases)
   const std::string host = urlHost(url);
   IPAddress address;
   const bool resolved = host.empty() || Network.hostByName(host.c_str(), address) == 1;
@@ -149,11 +144,7 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
         ok = false;
         r.error = "incomplete answer";
       }
-      if (reader.cancelled()) {
-        ok = false;
-        r.error = "cancelled";
-      }
-      read_ms = millis() - start_ms - dns_ms - connect_ms;
+      read_ms = millis() - start_ms - dns_ms - connect_ms - (fetchHeldMs() - held_start_ms);
     }
     if (r.status > 0 && r.status != 200) {
       // For the log line of the failed fetch (limits such as 429/509).
@@ -165,10 +156,7 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
     http.end();
   }
   noteFetchTimes(dns_ms, connect_ms, read_ms);
-  if (!ok && r.error == "cancelled") {
-    Serial.printf("HTTP: stopped for a button press after %u bytes\n",
-                  static_cast<unsigned>(r.bytes));
-  } else if (!ok) {
+  if (!ok) {
     // No URL in the log: it may contain secrets (e.g. a private iCal address).
     Serial.printf("HTTP: request failed, status %d%s%s%s\n", r.status,
                   r.timed_out ? ", timed out" : "", r.error.empty() ? "" : ", ", r.error.c_str());

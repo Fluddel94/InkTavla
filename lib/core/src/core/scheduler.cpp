@@ -63,11 +63,16 @@ Scheduler::TaskId Scheduler::add(const Schedule& schedule) {
   return size() - 1;
 }
 
+bool Scheduler::isDue(TaskId id, int64_t now_ms) const {
+  if (!valid(id)) return false;
+  const Task& t = tasks_[id];
+  return t.due_now || now_ms >= t.next_due_ms;
+}
+
 std::vector<Scheduler::TaskId> Scheduler::due(int64_t now_ms) const {
   std::vector<TaskId> result;
   for (TaskId id = 0; id < size(); id++) {
-    const Task& t = tasks_[id];
-    if (t.due_now || now_ms >= t.next_due_ms) result.push_back(id);
+    if (isDue(id, now_ms)) result.push_back(id);
   }
   // The shortest interval first (e.g. the departures before a calendar).
   std::stable_sort(result.begin(), result.end(), [this](TaskId a, TaskId b) {

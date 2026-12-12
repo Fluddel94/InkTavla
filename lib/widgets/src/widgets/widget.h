@@ -76,6 +76,11 @@ struct BandName {
   const char* list = nullptr;   // in a list of several
 };
 
+// While a source fetches, checkpoints draw its views with the data they
+// have (core/fetch_checkpoint.h). So fetch() changes the visible data only
+// at its end: new data is built in local variables and taken over at the
+// end. Long calculations in fetch() call core::fetchCheckpoint() now and
+// then. test_widget_contract checks both rules.
 class DataSource : public core::Content {
  public:
   // Stable identifier used in the configuration, e.g. "mvg".

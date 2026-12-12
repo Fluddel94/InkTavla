@@ -5,6 +5,7 @@
 
 #include <string>
 
+#include "core/fetch_checkpoint.h"
 #include "widgets/route/config.h"
 #include "widgets/route/trip.h"
 #include "widgets/route/widget.h"
@@ -19,8 +20,10 @@ class Replay : public Source {
   bool fetchRoutes(const Config& config, bool traffic, JsonDocument& doc) override {
     (void)config;
     (void)traffic;
-    return deserializeJson(doc, *body, DeserializationOption::Filter(responseFilter())) ==
-           DeserializationError::Ok;
+    const bool ok = deserializeJson(doc, *body, DeserializationOption::Filter(responseFilter())) ==
+                    DeserializationError::Ok;
+    core::fetchCheckpoint();  // like the body reader at the last block
+    return ok;
   }
 };
 

@@ -35,7 +35,11 @@ std::vector<std::string> texts(const SystemLog& log) {
 }  // namespace
 
 void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
-void tearDown() {}
+// A failed test must not leave hooks pointing to its stack (T1).
+void tearDown() {
+  core::systemLog().setEcho(nullptr);
+  core::setLogClock(nullptr, nullptr);
+}
 
 void test_ring_keeps_the_newest_entries() {
   LogEntry storage[3];

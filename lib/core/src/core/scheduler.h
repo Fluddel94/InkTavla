@@ -80,6 +80,7 @@ class Scheduler {
   // the order they were added). A due time that has passed counts as due
   // (>=), so a missed slot is caught up once.
   std::vector<TaskId> due(int64_t now_ms) const;
+  bool isDue(TaskId id, int64_t now_ms) const;
 
   // Reports the result of a run and schedules the next one.
   void markSuccess(TaskId id, int64_t now_ms, int64_t wall_s);

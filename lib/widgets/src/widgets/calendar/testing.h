@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <string>
 
+#include "core/fetch_checkpoint.h"
 #include "core/time.h"
 #include "widgets/calendar/config.h"
 #include "widgets/calendar/parser.h"
@@ -20,6 +21,7 @@ class Replay : public Source {
   bool configured() const override { return true; }
   bool fetchCalendar(Parser& parser) override {
     parser.feed(*body);
+    core::fetchCheckpoint();  // like the body reader at the last block
     return true;
   }
 };

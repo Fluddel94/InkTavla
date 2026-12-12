@@ -15,7 +15,7 @@
 //
 // Counted by the display controller: a lost connection after it was up,
 // and the first failed fetch of a series after the first connection since
-// the start (fetches stopped for a button never count).
+// the start.
 
 #include <cstddef>
 #include <cstdint>

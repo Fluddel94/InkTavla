@@ -5,6 +5,7 @@
 
 #include <string>
 
+#include "core/fetch_checkpoint.h"
 #include "widgets/weather/config.h"
 #include "widgets/weather/forecast.h"
 #include "widgets/weather/widget.h"
@@ -17,8 +18,10 @@ class Replay : public Source {
   const std::string* body = nullptr;
   bool fetchForecast(const Config& config, JsonDocument& doc) override {
     (void)config;
-    return deserializeJson(doc, *body, DeserializationOption::Filter(forecastFilter())) ==
-           DeserializationError::Ok;
+    const bool ok = deserializeJson(doc, *body, DeserializationOption::Filter(forecastFilter())) ==
+                    DeserializationError::Ok;
+    core::fetchCheckpoint();  // like the body reader at the last block
+    return ok;
   }
 };
 

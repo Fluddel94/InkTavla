@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 
+#include "core/fetch_checkpoint.h"
 #include "widgets/mvg/config.h"
 #include "widgets/mvg/departures.h"
 #include "widgets/mvg/widget.h"
@@ -19,7 +20,9 @@ class Replay : public Source {
   bool fetchDepartures(const Config& config, JsonDocument& doc) override {
     (void)config;
     std::istringstream input(*body);
-    return readDepartures(input, doc) == DeserializationError::Ok;
+    const bool ok = readDepartures(input, doc) == DeserializationError::Ok;
+    core::fetchCheckpoint();  // like the body reader at the last block
+    return ok;
   }
 };
 

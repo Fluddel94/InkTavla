@@ -32,6 +32,9 @@ Config parseConfig(JsonObjectConst section, core::ConfigIssues& issues);
 // a free range, never without spread_s (fair use). After a failure the core
 // doubles the wait from retry_s up to the interval and pauses 30 min after
 // HTTP 429 (core/http.h); overlaps only wait (one fetch after the other).
+// While it fetches, checkpoints draw the view (core/fetch_checkpoint.h): change
+// the visible data only at the end of fetch(), and call
+// core::fetchCheckpoint() in long calculations.
 class NoteSource : public DataSource {
  public:
   explicit NoteSource(Config config) : config_(std::move(config)) {}
