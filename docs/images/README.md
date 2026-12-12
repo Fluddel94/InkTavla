@@ -12,3 +12,7 @@ firmware in German and English (the reference images
 `test/fixtures/ui/sim_briefing_morning.png` and `sim_route_weather_en.png`
 in a drawn frame, made by `tools/frame_screen.py`); like the software they are
 under the GPL-3.0-or-later.
+
+`settings-page.png` is a screenshot of the settings page in English, taken
+from `tools/mock_device.py` (made-up data, no real device) in a window
+1100 px wide; it is under the GPL-3.0-or-later too.

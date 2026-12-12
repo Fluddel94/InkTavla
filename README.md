@@ -69,6 +69,10 @@ choose the station, the place for the weather, the calendar address and
 the arrangement of the screen, then **Speichern und neu starten** / **Save
 and restart**. The page closes by itself after 30 minutes.
 
+<p align="center">
+  <img alt="The settings page in a browser: the state of the display and the overview on the left, on the right the layout with a sketch of the screen" src="docs/images/settings-page.png">
+</p>
+
 More: [the settings page](docs/settings-page.md),
 [the screen and its sentence](docs/screen.md),
 [the configuration file](docs/configuration.md).
