@@ -140,7 +140,11 @@ of history are fine); only events of the coming days are kept, at most
   only show their first occurrence.
 - Time zones from the file (`VTIMEZONE`), so an event in New York appears
   at the right local time. Times without a zone and zones the file does not
-  describe use the device's `time_zone`.
+  describe use the device's `time_zone`; the system log notes the latter
+  (`calendar: … time zones without description: device time used`).
+- Entries that cannot be read are skipped, the other events stay; an event
+  with a broken rule only shows its first occurrence. The system log notes
+  how many (`calendar: … entries not readable`).
 
 
 ## Data source and limits
@@ -150,9 +154,10 @@ of history are fine); only events of the coming days are kept, at most
   else.
 - One calendar per display.
 - At most 400 events of the coming days per file are kept (series count
-  once; series that ended long ago do not count), and at most 200 entries
-  are shown across the days of the column; beyond that the latest days lose
-  their entries first. If a limit is reached, the system log notes it once
+  once; series without an occurrence in these days do not count) with at
+  most 2000 excluded dates in total, and at most 200 entries are shown
+  across the days of the column; beyond that the latest days lose their
+  entries first. If a limit is reached, the system log notes it once
   (`calendar: limit reached: …`, only numbers, no titles).
 - Every request loads the whole calendar file (up to 8 MB); meanwhile the
   buttons answer a little later. It runs at a second between 2 and 15, so

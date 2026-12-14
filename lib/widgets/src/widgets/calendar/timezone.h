@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "core/psram.h"
 #include "widgets/calendar/datetime.h"
 #include "widgets/calendar/rrule.h"
 
@@ -26,7 +27,7 @@ struct Observance {
 
 struct Zone {
   std::string name;  // TZID
-  std::vector<Observance> observances;
+  std::vector<Observance, core::PsramAllocator<Observance>> observances;
 };
 
 // UTC offset (seconds) the zone has at the instant utc.

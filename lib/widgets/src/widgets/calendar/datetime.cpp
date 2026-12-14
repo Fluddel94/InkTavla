@@ -138,8 +138,11 @@ bool parseDuration(std::string_view text, int64_t& seconds) {
     }
     int64_t n = 0;
     size_t start = i;
-    while (i < text.size() && text[i] >= '0' && text[i] <= '9') n = n * 10 + (text[i++] - '0');
-    if (i == start || i >= text.size() || n > 100000) return false;
+    while (i < text.size() && text[i] >= '0' && text[i] <= '9') {
+      n = n * 10 + (text[i++] - '0');
+      if (n > 100000) return false;  // before it can overflow
+    }
+    if (i == start || i >= text.size()) return false;
     const char unit = text[i++];
     if (!time_part && unit == 'W') {
       total += n * 7 * kSecondsPerDay;

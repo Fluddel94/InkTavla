@@ -12,6 +12,8 @@
 
 namespace widgets::calendar {
 
+int64_t localDay(int64_t utc) { return floorDiv(deviceLocalSeconds(utc), kSecondsPerDay); }
+
 namespace {
 
 int64_t toUtc(const Parser& parser, const DateTime& dt) {
@@ -20,9 +22,16 @@ int64_t toUtc(const Parser& parser, const DateTime& dt) {
   return zone != nullptr ? zoneToUtc(*zone, dt.localSeconds()) : deviceToUtc(dt.localSeconds());
 }
 
-// Identifies an occurrence for EXDATE and RECURRENCE-ID: the day for
-// all-day events, the instant otherwise.
-int64_t occurrenceKey(const Parser& parser, const DateTime& dt) {
+// The day of a date or time, as written; a UTC time on the local day.
+int64_t dayOf(const DateTime& dt) {
+  return !dt.date_only && dt.zone == kZoneUtc ? localDay(dt.localSeconds()) : dt.days();
+}
+
+// Identifies an occurrence for EXDATE and RECURRENCE-ID: the day for series
+// of all-day events (Exchange also writes a time there), the instant
+// otherwise.
+int64_t occurrenceKey(const Parser& parser, const DateTime& dt, bool all_day) {
+  if (all_day) return dayOf(dt);
   return dt.date_only ? dt.days() : toUtc(parser, dt);
 }
 
@@ -94,18 +103,11 @@ std::string countdown(int64_t now_s, int64_t start, ui::Language language) {
 
 }  // namespace
 
-int64_t localDay(int64_t utc) { return floorDiv(deviceLocalSeconds(utc), kSecondsPerDay); }
-
 Occurrences expandEvents(const Parser& parser, int64_t first_day, int64_t last_day,
                          bool* truncated) {
-  struct Override {
-    uint64_t uid;
-    int64_t key;
-  };
-  std::vector<Override> overrides;
+  std::vector<const Event*> overrides;
   for (const Event& e : parser.events()) {
-    if (e.recurrence_id.valid())
-      overrides.push_back({e.uid, occurrenceKey(parser, e.recurrence_id)});
+    if (e.recurrence_id.valid()) overrides.push_back(&e);
   }
 
   const auto earlier = [](const Occurrence& a, const Occurrence& b) {
@@ -141,16 +143,20 @@ Occurrences expandEvents(const Parser& parser, int64_t first_day, int64_t last_d
     // A series can take long (up to 20000 periods in rrule.cpp): the clock
     // and the buttons do not wait for it (core/fetch_checkpoint.h).
     core::fetchCheckpoint();
+    // Excluded and replaced occurrences.
+    const bool all_day = e.start.date_only;
     std::vector<int64_t> excluded;
-    for (const DateTime& x : e.exdates) excluded.push_back(occurrenceKey(parser, x));
+    for (const DateTime& x : e.exdates) excluded.push_back(occurrenceKey(parser, x, all_day));
+    for (const Event* o : overrides) {
+      if (o->uid == e.uid) excluded.push_back(occurrenceKey(parser, o->recurrence_id, all_day));
+    }
     const DateTime& until = e.rule.until;
     const int64_t span_days = e.start.date_only ? length : length / kSecondsPerDay + 1;
     expandRule(e.rule, e.start, first_day - span_days - 2, last_day + 2, [&](int64_t local) {
       const DateTime occurrence = fromLocalSeconds(local, e.start.date_only, e.start.zone);
       if (until.valid()) {
         if (until.date_only || e.start.date_only) {
-          const int64_t until_day = floorDiv(until.localSeconds(), kSecondsPerDay);
-          if (occurrence.days() > until_day) return false;
+          if (occurrence.days() > dayOf(until)) return false;
         } else if (until.zone == kZoneUtc) {
           if (toUtc(parser, occurrence) > until.localSeconds()) return false;
         } else if (local > until.localSeconds()) {
@@ -158,11 +164,8 @@ Occurrences expandEvents(const Parser& parser, int64_t first_day, int64_t last_d
         }
       }
       if (occurrence.days() > last_day + 1) return false;
-      const int64_t key = occurrenceKey(parser, occurrence);
+      const int64_t key = occurrenceKey(parser, occurrence, all_day);
       if (std::find(excluded.begin(), excluded.end(), key) != excluded.end()) return true;
-      for (const Override& o : overrides) {
-        if (o.uid == e.uid && o.key == key) return true;
-      }
       add(makeOccurrence(parser, e, occurrence, length));
       return true;
     });

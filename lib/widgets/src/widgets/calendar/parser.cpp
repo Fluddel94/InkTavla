@@ -1,17 +1,18 @@
 #include "widgets/calendar/parser.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace widgets::calendar {
 
 namespace {
 
-// True if an occurrence of the series with COUNT ends at or after from_local
-// (local seconds) and starts before to_local. Visits at most COUNT
-// occurrences, only up to that point.
-bool countReachesWindow(const Event& e, int64_t length_s, int64_t from_local, int64_t to_local) {
+// True if an occurrence of the series ends at or after from_local (local
+// seconds) and starts before to_local. Without COUNT, old periods are
+// skipped; with it, at most COUNT occurrences are visited.
+bool seriesReachesWindow(const Event& e, int64_t length_s, int64_t from_local, int64_t to_local) {
   bool reaches = false;
-  expandRule(e.rule, e.start, floorDiv(from_local, kSecondsPerDay),
+  expandRule(e.rule, e.start, floorDiv(from_local - length_s, kSecondsPerDay),
              floorDiv(to_local, kSecondsPerDay), [&](int64_t local) {
                if (local + length_s >= from_local) {
                  reaches = true;
@@ -31,6 +32,13 @@ constexpr size_t kMaxName = 192;
 constexpr int64_t kMargin = 2 * kSecondsPerDay;
 // More TZIDs in one file are treated as floating.
 constexpr size_t kMaxZones = 32;
+// Deeper blocks are skipped (calendars use three levels).
+constexpr size_t kMaxDepth = 16;
+// Excluded dates this far before the window are read: the series may have
+// occurrences of several days, and its length is only known at its end.
+constexpr int64_t kExceptionLookback = 31 * kSecondsPerDay;
+// RDATE onsets kept per part of a time zone.
+constexpr size_t kMaxRdates = 64;
 
 bool equalsUpper(std::string_view a, std::string_view upper) {
   if (a.size() != upper.size()) return false;
@@ -89,6 +97,23 @@ std::string unescapeText(std::string_view text) {
 
 Parser::Parser(int64_t from_utc, int64_t to_utc)
     : from_local_(from_utc - kMargin), to_local_(to_utc + kMargin) {}
+
+size_t Parser::unknownZones() const {
+  static_assert(kMaxZones <= 32, "one bit per zone");
+  uint32_t mask = 0;
+  auto note = [&](const DateTime& dt) {
+    if (dt.valid() && !dt.date_only && dt.zone < zones_.size() && zone(dt.zone) == nullptr) {
+      mask |= 1u << dt.zone;
+    }
+  };
+  for (const Event& e : events_) {
+    note(e.start);
+    note(e.end);
+  }
+  size_t count = 0;
+  for (; mask != 0; mask &= mask - 1) count++;
+  return count;
+}
 
 const Zone* Parser::zone(uint8_t index) const {
   if (index >= zones_.size() || zones_[index].observances.empty()) return nullptr;
@@ -151,6 +176,14 @@ void Parser::feedByte(char c) {
       name_ += c;
       return;
     case LineState::kValue:
+      // EXDATE lists can be of any length: each date is handled as soon as
+      // it is complete.
+      if (c == ',' && !stack_.empty() && stack_.back() == Component::kEvent &&
+          equalsUpper(std::string_view(name_).substr(0, name_.find(';')), "EXDATE")) {
+        handleLine();
+        value_.clear();
+        return;
+      }
       if (value_.size() < value_cap_) value_ += c;
       return;
     case LineState::kSkip:
@@ -172,7 +205,7 @@ bool Parser::startValue() {
             equalsUpper(name, "LOCATION")) {
           value_cap_ = 512;
         } else if (equalsUpper(name, "EXDATE")) {
-          value_cap_ = 2048;
+          value_cap_ = 32;  // one date of the list
         } else if (equalsUpper(name, "DTSTART") || equalsUpper(name, "DTEND") ||
                    equalsUpper(name, "DURATION") || equalsUpper(name, "RECURRENCE-ID") ||
                    equalsUpper(name, "STATUS") || equalsUpper(name, "RRULE")) {
@@ -255,7 +288,7 @@ void Parser::handleLine() {
   if (equalsUpper(name, "BEGIN")) {
     beginComponent(value);
   } else if (equalsUpper(name, "END")) {
-    endComponent();
+    endComponent(value);
   } else if (!stack_.empty() && stack_.back() == Component::kEvent) {
     handleEvent(name, value);
   } else if (!stack_.empty() && stack_.back() == Component::kTimezone) {
@@ -266,6 +299,15 @@ void Parser::handleLine() {
 }
 
 void Parser::beginComponent(std::string_view type) {
+  if (stack_.size() >= kMaxDepth) {
+    if (skipped_depth_++ == 0) unreadable_++;
+    return;
+  }
+  // An event without its END: skipped, so the following ones are not lost.
+  if (!stack_.empty() && stack_.back() == Component::kEvent && equalsUpper(type, "VEVENT")) {
+    stack_.pop_back();
+    unreadable_++;
+  }
   Component c = Component::kOther;
   const bool top = stack_.empty();
   const Component parent = top ? Component::kOther : stack_.back();
@@ -284,11 +326,22 @@ void Parser::beginComponent(std::string_view type) {
     observance_ = Observance();
     observance_rule_.clear();
   }
-  if (stack_.size() < 16) stack_.push_back(c);
+  stack_.push_back(c);
 }
 
-void Parser::endComponent() {
+void Parser::endComponent(std::string_view type) {
   if (stack_.empty()) return;
+  if (equalsUpper(type, "VCALENDAR")) {
+    // Blocks still open here are broken; the calendar itself is complete.
+    if (stack_.size() > 1 || skipped_depth_ > 0) {
+      if (skipped_depth_ == 0) unreadable_++;
+      stack_.resize(1);
+      skipped_depth_ = 0;
+    }
+  } else if (skipped_depth_ > 0) {
+    skipped_depth_--;
+    return;
+  }
   const Component c = stack_.back();
   stack_.pop_back();
   switch (c) {
@@ -309,7 +362,19 @@ void Parser::endComponent() {
         if (!observance_rule_.empty()) {
           parseRule(observance_rule_, kZoneFloating, observance_.rule);
         }
-        timezone_.observances.push_back(std::move(observance_));
+        auto& parts = timezone_.observances;
+        if (parts.size() >= kMaxObservances) {
+          // The oldest part that has ended gives way, else the oldest one.
+          auto older = [](const Observance& a, const Observance& b) {
+            const auto open = [](const Observance& o) {
+              return o.rule.frequency != Frequency::kNone && !o.rule.until.valid();
+            };
+            if (open(a) != open(b)) return open(b);
+            return a.start.localSeconds() < b.start.localSeconds();
+          };
+          parts.erase(std::min_element(parts.begin(), parts.end(), older));
+        }
+        parts.push_back(std::move(observance_));
       }
       break;
     case Component::kOther:
@@ -360,12 +425,16 @@ void Parser::handleEvent(std::string_view name, std::string_view value) {
   } else if (equalsUpper(name, "STATUS")) {
     event_.cancelled = equalsUpper(value, "CANCELLED");
   } else if (equalsUpper(name, "EXDATE")) {
-    forEachValue(value, [&](std::string_view item) {
-      DateTime dt;
-      if (!parseDateParam(item, dt)) return;
-      const int64_t t = dt.localSeconds();
-      if (t >= from_local_ && t <= to_local_) event_.exdates.push_back(dt);
-    });
+    // One date of the list (feedByte() splits it).
+    DateTime dt;
+    if (!parseDateParam(value, dt)) return;
+    const int64_t t = dt.localSeconds();
+    if (t < from_local_ - kExceptionLookback || t > to_local_) return;
+    if (exceptions_ + event_.exdates.size() >= kMaxExceptions) {
+      truncated_ = true;
+      return;
+    }
+    event_.exdates.push_back(dt);
   }
 }
 
@@ -382,7 +451,7 @@ void Parser::handleObservance(std::string_view name, std::string_view value) {
   } else if (equalsUpper(name, "RDATE")) {
     forEachValue(value, [&](std::string_view item) {
       DateTime dt;
-      if (parseDateTime(item, false, kZoneFloating, dt) && observance_.rdates.size() < 64) {
+      if (parseDateTime(item, false, kZoneFloating, dt) && observance_.rdates.size() < kMaxRdates) {
         observance_.rdates.push_back(dt);
       }
     });
@@ -392,9 +461,15 @@ void Parser::handleObservance(std::string_view name, std::string_view value) {
 void Parser::finishEvent() {
   events_read_++;
   Event& e = event_;
-  if (!e.start.valid()) return;
+  if (!e.start.valid()) {
+    if (!e.cancelled) unreadable_++;
+    return;
+  }
   if (!rule_text_.empty() && !e.recurrence_id.valid()) {
-    if (!parseRule(rule_text_, e.start.zone, e.rule)) e.rule = Rule();
+    if (!parseRule(rule_text_, e.start.zone, e.rule)) {
+      e.rule = Rule();
+      unreadable_++;  // only the first occurrence is shown
+    }
   }
   const bool recurring = e.rule.frequency != Frequency::kNone;
   if (e.cancelled && !e.recurrence_id.valid()) return;  // also whole cancelled series
@@ -411,12 +486,13 @@ void Parser::finishEvent() {
   if (recurring) {
     keep =
         start <= to_local_ && (!e.rule.until.valid() || e.rule.until.localSeconds() >= from_local_);
-    // A series with COUNT may have ended long ago ("10 times from 2019");
-    // such old series would only fill the kMaxEvents places.
-    if (keep && e.rule.count > 0) keep = countReachesWindow(e, end - start, from_local_, to_local_);
+    // Series without an occurrence in the window ("10 times from 2019", a
+    // birthday in another month) would only fill the kMaxEvents places.
+    if (keep) keep = seriesReachesWindow(e, end - start, from_local_, to_local_);
   } else if (e.recurrence_id.valid()) {
     const int64_t original = e.recurrence_id.localSeconds();
-    keep = overlaps || (original >= from_local_ && original <= to_local_);
+    // Also if the replaced occurrence reaches into the window.
+    keep = overlaps || (original + (end - start) >= from_local_ && original <= to_local_);
   } else {
     keep = overlaps;
   }
@@ -425,6 +501,12 @@ void Parser::finishEvent() {
     truncated_ = true;
     return;
   }
+  const int64_t length = end - start;
+  e.exdates.erase(
+      std::remove_if(e.exdates.begin(), e.exdates.end(),
+                     [&](const DateTime& x) { return x.localSeconds() + length < from_local_; }),
+      e.exdates.end());
+  exceptions_ += e.exdates.size();
   events_.push_back(std::move(e));
 }
 

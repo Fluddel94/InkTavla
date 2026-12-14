@@ -219,6 +219,19 @@ bool CalendarSource::fetch(int64_t wall_s) {
                      static_cast<unsigned>(kMaxOccurrences));
   }
   limit_reached_ = reached;
+  // Broken entries and undescribed time zones: noted the same way.
+  const size_t unreadable = parser.unreadable();
+  if (unreadable > 0 && !unreadable_noted_) {
+    core::logWarning("calendar", "%u entries not readable (skipped or incomplete)",
+                     static_cast<unsigned>(unreadable));
+  }
+  unreadable_noted_ = unreadable > 0;
+  const size_t zones = parser.unknownZones();
+  if (zones > 0 && !unknown_zone_noted_) {
+    core::logWarning("calendar", "%u time zones without description: device time used",
+                     static_cast<unsigned>(zones));
+  }
+  unknown_zone_noted_ = zones > 0;
   return true;
 }
 

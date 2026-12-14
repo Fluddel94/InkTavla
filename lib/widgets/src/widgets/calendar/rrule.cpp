@@ -1,6 +1,7 @@
 #include "widgets/calendar/rrule.h"
 
 #include <algorithm>
+#include <string>
 #include <utility>
 
 namespace widgets::calendar {
@@ -220,6 +221,12 @@ int64_t firstPeriod(const Rule& rule, const DateTime& start, int64_t first_day) 
 bool parseRule(std::string_view text, uint8_t zone, Rule& rule) {
   Rule r;
   bool ok = true;
+  // Names and values are case-insensitive.
+  std::string upper(text);
+  for (char& c : upper) {
+    if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+  }
+  text = upper;
   while (!text.empty() && ok) {
     const size_t semicolon = text.find(';');
     const std::string_view part = text.substr(0, semicolon);

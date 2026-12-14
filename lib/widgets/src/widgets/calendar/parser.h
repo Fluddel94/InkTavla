@@ -25,8 +25,13 @@ namespace widgets::calendar {
 // Longest title kept (bytes of UTF-8); longer ones are cut. The column shows
 // far less.
 inline constexpr size_t kMaxSummaryBytes = 96;  // also for LOCATION
-// Most events kept from one file; more are dropped (truncated()).
+// Upper bounds, so that no file can use up the memory: most events kept from
+// one file and most excluded dates of all kept series together (more are
+// dropped, truncated()), and most parts of one time zone (the oldest ended
+// ones give way).
 inline constexpr size_t kMaxEvents = 400;
+inline constexpr size_t kMaxExceptions = 2000;
+inline constexpr size_t kMaxObservances = 32;
 
 // Text kept in PSRAM on the device (titles of many events).
 using Text = std::basic_string<char, std::char_traits<char>, core::PsramAllocator<char>>;
@@ -39,7 +44,7 @@ struct Event {
   DateTime end;           // invalid if missing
   int64_t duration = -1;  // DURATION in seconds, -1 if missing
   Rule rule;              // frequency kNone: a single event
-  std::vector<DateTime> exdates;
+  std::vector<DateTime, core::PsramAllocator<DateTime>> exdates;
   DateTime recurrence_id;  // valid: replaces this occurrence of its series
   bool cancelled = false;  // STATUS:CANCELLED
 };
@@ -64,6 +69,13 @@ class Parser {
   bool notCalendar() const { return start_ == Start::kBad; }
   bool truncated() const { return truncated_; }
   size_t eventsRead() const { return events_read_; }
+  // Entries of a broken file that were skipped or only read in part: events
+  // without a readable start or rule, blocks without their END and blocks
+  // nested too deeply.
+  size_t unreadable() const { return unreadable_; }
+  // TZIDs of kept events without a VTIMEZONE (device time zone). Only
+  // meaningful after the whole file.
+  size_t unknownZones() const;
 
   const Events& events() const { return events_; }
   // Zone of a DateTime::zone index; nullptr for UTC, floating times and
@@ -84,7 +96,7 @@ class Parser {
   void handleEvent(std::string_view name, std::string_view value);
   void handleObservance(std::string_view name, std::string_view value);
   void beginComponent(std::string_view type);
-  void endComponent();
+  void endComponent(std::string_view type);
   void finishEvent();
   std::string_view param(std::string_view key) const;
   uint8_t zoneIndex(std::string_view tzid);
@@ -105,6 +117,9 @@ class Parser {
   size_t start_matched_ = 0;  // bytes of "BEGIN:VCALENDAR" seen so far
 
   std::vector<Component> stack_;
+  size_t skipped_depth_ = 0;  // open blocks beyond the deepest one followed
+  size_t unreadable_ = 0;
+  size_t exceptions_ = 0;  // excluded dates of the kept events
   bool calendar_done_ = false;
   bool truncated_ = false;
   size_t events_read_ = 0;

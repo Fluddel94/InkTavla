@@ -442,7 +442,120 @@ void test_occurrence_limit_keeps_the_first_days() {
   TEST_ASSERT_FALSE(truncated);
 }
 
+std::string event(const std::string& lines) {
+  return "BEGIN:VEVENT\r\n" + lines + "END:VEVENT\r\n";
+}
+
+void test_parser_long_and_many_exceptions() {
+  // One EXDATE line far longer than any line buffer: every date counts, also
+  // the last one, also when fed byte by byte.
+  std::string dates;
+  for (int i = 0; i < 300; i++) dates += "20250101T090000Z,";
+  const std::string text =
+      calendar(event("DTSTART:20261020T090000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\n"
+                     "EXDATE:" +
+                     dates + "20261022T090000Z\r\n"));
+  cal::Parser pieces(kNow - 2 * kDay, kNow + 10 * kDay);
+  for (size_t i = 0; i < text.size(); i++) pieces.feed(text.substr(i, 1));
+  pieces.finish();
+  TEST_ASSERT_EQUAL_size_t(1, pieces.events()[0].exdates.size());
+  TEST_ASSERT_EQUAL_size_t(3, cal::expandEvents(pieces, 20746, 20753).size());
+
+  // The excluded dates of all series together are bounded.
+  std::string many;
+  for (size_t i = 0; i < cal::kMaxExceptions; i++) many += "20261021T090000Z,";
+  const std::string series = event(
+      "DTSTART:20261020T090000Z\r\nRRULE:FREQ=DAILY\r\n"
+      "EXDATE:" +
+      many + "20261022T090000Z\r\n");
+  const cal::Parser full = parse(calendar(series + series));
+  TEST_ASSERT_TRUE(full.truncated());
+  TEST_ASSERT_EQUAL_size_t(cal::kMaxExceptions, full.events()[0].exdates.size());
+  TEST_ASSERT_EQUAL_size_t(0, full.events()[1].exdates.size());
+}
+
+void test_parser_open_series_and_zone_parts() {
+  // Series without end that do not reach the window take no place.
+  const cal::Parser open = parse(
+      calendar(event("SUMMARY:Mai\r\nDTSTART;VALUE=DATE:20200510\r\nRRULE:FREQ=YEARLY\r\n") +
+               event("SUMMARY:Oktober\r\nDTSTART;VALUE=DATE:20201021\r\nRRULE:FREQ=YEARLY\r\n")));
+  TEST_ASSERT_EQUAL_size_t(1, open.events().size());
+  TEST_ASSERT_EQUAL_STRING("Oktober", open.events()[0].summary.c_str());
+
+  // A time zone with a long history: the current rules stay.
+  std::string history =
+      "BEGIN:VTIMEZONE\r\nTZID:Z\r\n"
+      "BEGIN:STANDARD\r\nDTSTART:19701025T030000\r\n"
+      "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\n"
+      "TZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\n";
+  for (int i = 0; i < 40; i++) {
+    history += "BEGIN:STANDARD\r\nDTSTART:" + std::to_string(1900 + i) +
+               "0101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\n";
+  }
+  const cal::Parser zones =
+      parse(calendar(history + "END:VTIMEZONE\r\n" + event("DTSTART;TZID=Z:20261022T090000\r\n")));
+  const cal::Zone* zone = zones.zone(zones.events()[0].start.zone);
+  TEST_ASSERT_NOT_NULL(zone);
+  TEST_ASSERT_EQUAL_size_t(cal::kMaxObservances, zone->observances.size());
+  TEST_ASSERT_EQUAL_INT(10, zone->observances.front().start.month);
+}
+
+void test_parser_broken_entries() {
+  std::string nested, closing;
+  for (int i = 0; i < 30; i++) {
+    nested += "BEGIN:X-BOX\r\n";
+    closing += "END:X-BOX\r\n";
+  }
+  const cal::Parser parser = parse(calendar(
+      "BEGIN:VEVENT\r\nSUMMARY:Tief\r\nDTSTART:20261021T090000Z\r\n" + nested + closing +
+      "END:VEVENT\r\n" + "BEGIN:VEVENT\r\nSUMMARY:Ohne Ende\r\nDTSTART:20261021T090000Z\r\n" +
+      event("SUMMARY:Kaputter Beginn\r\nDTSTART:morgen\r\n") +
+      event("SUMMARY:Kaputte Regel\r\nDTSTART:20261021T090000Z\r\nRRULE:FREQ=OFT\r\n") +
+      event("SUMMARY:Unbekannte Zone\r\nDTSTART;TZID=Nirgendwo:20261021T090000\r\n")));
+  TEST_ASSERT_TRUE(parser.valid());
+  TEST_ASSERT_EQUAL_size_t(3, parser.events().size());
+  TEST_ASSERT_EQUAL_STRING("Tief", parser.events()[0].summary.c_str());
+  TEST_ASSERT_EQUAL_STRING("Kaputte Regel", parser.events()[1].summary.c_str());
+  TEST_ASSERT_EQUAL_size_t(4, parser.unreadable());
+  TEST_ASSERT_EQUAL_size_t(1, parser.unknownZones());
+
+  // A block left open at the end does not spoil the calendar.
+  const cal::Parser open = parse(calendar("BEGIN:VEVENT\r\nDTSTART:20261021T090000Z\r\n"));
+  TEST_ASSERT_TRUE(open.valid());
+  TEST_ASSERT_EQUAL_size_t(1, open.unreadable());
+
+  // Huge durations are rejected before they overflow.
+  int64_t seconds = 0;
+  TEST_ASSERT_FALSE(cal::parseDuration("P99999999999999999999999W", seconds));
+}
+
 // --- Occurrences ----------------------------------------------------------------------
+
+void test_expand_exception_forms() {
+  // Lower-case rule; UNTIL in UTC at local midnight of the last day; an
+  // excluded and a cancelled day written with a time (Exchange).
+  const std::string daily =
+      calendar(event("UID:d\r\nSUMMARY:Tag\r\nDTSTART;VALUE=DATE:20261020\r\n"
+                     "RRULE:freq=daily;until=20261023t220000z\r\n"
+                     "EXDATE;TZID=W. Europe Standard Time:20261021T000000\r\n") +
+               event("UID:d\r\nSTATUS:CANCELLED\r\nRECURRENCE-ID:20261021T220000Z\r\n"
+                     "DTSTART;VALUE=DATE:20261022\r\n"));
+  TEST_ASSERT_EQUAL_STRING("Tag@20261020+0 | Tag@20261023+0 | Tag@20261024+0",
+                           expanded(parse(daily), 20746, 20753).c_str());
+
+  // Five days every other week: the excluded and the moved occurrence began
+  // before the window but would still reach into it.
+  const std::string weeks =
+      calendar(event("UID:w\r\nSUMMARY:Lang\r\nDTSTART;VALUE=DATE:20261005\r\n"
+                     "DTEND;VALUE=DATE:20261010\r\nRRULE:FREQ=WEEKLY;COUNT=4\r\n"
+                     "EXDATE;VALUE=DATE:20261012\r\n") +
+               event("UID:w\r\nSUMMARY:Weg\r\nRECURRENCE-ID;VALUE=DATE:20261019\r\n"
+                     "DTSTART;VALUE=DATE:20261201\r\nDTEND;VALUE=DATE:20261206\r\n"));
+  const cal::Parser from_friday = parse(weeks, utc(2026, 10, 23, 0, 0), utc(2026, 10, 30, 0, 0));
+  TEST_ASSERT_EQUAL_STRING("Lang@20261026+4", expanded(from_friday, 20749, 20756).c_str());
+  const cal::Parser from_16th = parse(weeks, utc(2026, 10, 16, 0, 0), utc(2026, 10, 18, 0, 0));
+  TEST_ASSERT_EQUAL_STRING("", expanded(from_16th, 20742, 20744).c_str());
+}
 
 void test_expand_week() {
   const cal::Parser parser = parse(readFile("test/fixtures/calendar/week.ics"));
@@ -958,6 +1071,10 @@ int main(int, char**) {
   RUN_TEST(test_parser_lines);
   RUN_TEST(test_parser_window);
   RUN_TEST(test_occurrence_limit_keeps_the_first_days);
+  RUN_TEST(test_parser_long_and_many_exceptions);
+  RUN_TEST(test_parser_open_series_and_zone_parts);
+  RUN_TEST(test_parser_broken_entries);
+  RUN_TEST(test_expand_exception_forms);
   RUN_TEST(test_expand_week);
   RUN_TEST(test_expand_exceptions);
   RUN_TEST(test_expand_zones_and_lengths);

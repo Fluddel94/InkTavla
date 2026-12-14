@@ -39,6 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stations.
 - Settings page: several smaller things, among them a note when the code of
   the QR link is no longer valid, and messages that screen readers announce.
+- Calendar: cancelled dates of a series could show up again, when the list
+  of excluded dates was very long, when a series of all-day events gave
+  them with a time (Exchange) or for events of several days.
+- Calendar: a series of all-day events could miss its last day, and rules
+  written in lower case were ignored.
+- Calendar: broken entries no longer take other events with them, series
+  that do not reach the coming days no longer count towards the limit of 400,
+  and very large or broken files can no longer use up the memory.
 
 ## [1.1.0] - 2026-12-11
 

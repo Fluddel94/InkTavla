@@ -101,7 +101,9 @@ class CalendarSource : public DataSource {
   Config config_;
   Occurrences occurrences_;
   FetchError error_ = FetchError::kNone;
-  bool limit_reached_ = false;  // logged once when a limit is first reached
+  bool limit_reached_ = false;       // logged once when a limit is first reached
+  bool unreadable_noted_ = false;    // the same for unreadable entries
+  bool unknown_zone_noted_ = false;  // and for undescribed time zones
 };
 
 // For the list of widgets (generated_widgets.cpp, from widget.json): reads
