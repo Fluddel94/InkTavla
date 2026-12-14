@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
+The display stays responsive during updates: clock and buttons no longer wait
+for a slow server. This version also fixes several calendar errors and makes
+the settings page more robust.
+
 ### Added
 
 - Releases carry `SHA256SUMS` and an attestation that GitHub Actions built
@@ -31,9 +37,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A button press could be lost when the contacts bounced at the press.
+- Calendar: cancelled dates of a series could show up again, when the list
+  of excluded dates was very long, when a series of all-day events gave
+  them with a time (Exchange) or for events of several days.
+- Calendar: a series could lose its last day or its last occurrence while
+  it was still running (all-day events, events of several days with an end
+  date).
+- Calendar: times given in the time zone `UTC` without a description of the
+  zone were shown one or two hours off.
+- Calendar: rules written in lower case were ignored.
+- Calendar: broken entries no longer take other events with them, series
+  that do not reach the coming days no longer count towards the limit of 400,
+  and very large or broken files can no longer use up the memory.
 - Route map: the number of an alternative could sit where two routes split or
   share their way; it now sits on a stretch of its own.
-- A button press could be lost when the contacts bounced at the press.
 - Settings page: it no longer stays on *Loading* after an error of the
   display or with wrong values in a configuration written by hand.
 - Settings page: place names are shortened to what the display accepts, and
@@ -41,18 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stations.
 - Settings page: several smaller things, among them a note when the code of
   the QR link is no longer valid, and messages that screen readers announce.
-- Calendar: cancelled dates of a series could show up again, when the list
-  of excluded dates was very long, when a series of all-day events gave
-  them with a time (Exchange) or for events of several days.
-- Calendar: a series of all-day events could miss its last day, and rules
-  written in lower case were ignored.
-- Calendar: broken entries no longer take other events with them, series
-  that do not reach the coming days no longer count towards the limit of 400,
-  and very large or broken files can no longer use up the memory.
-- Calendar: a series of events of several days with an end date could
-  disappear while its last occurrence was still running.
-- Calendar: times given in the time zone `UTC` without a description of the
-  zone were shown one or two hours off.
 
 ## [1.1.0] - 2026-12-11
 
