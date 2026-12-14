@@ -25,10 +25,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   time spent drawing in between.
 - The route widget computes its routes in a fraction of a second instead
   of 5–8 s (the `rest` time in the system log).
+- Settings page: *Close* asks first if there are unsaved changes.
+- Settings page: saving removes `widgets.mvg.transport_types`, which the
+  page does not show; the ticked lines say which departures are shown.
 
 ### Fixed
 
 - A button press could be lost when the contacts bounced at the press.
+- Settings page: it no longer stays on *Loading* after an error of the
+  display or with wrong values in a configuration written by hand.
+- Settings page: place names are shortened to what the display accepts, and
+  a long station name no longer blocks saving in the layout with two
+  stations.
+- Settings page: several smaller things, among them a note when the code of
+  the QR link is no longer valid, and messages that screen readers announce.
 
 ## [1.1.0] - 2026-12-11
 

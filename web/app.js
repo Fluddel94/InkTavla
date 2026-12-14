@@ -13,6 +13,12 @@ const TEXTS = {
     login: "Anmelden",
     loginQr: "Mit dem QR-Code auf dem Display entfällt dieser Schritt. Nach 5 falschen Codes schließt sich die Seite.",
     loginWrong: "Der Code stimmt nicht.",
+    codeExpired: "Der Code aus dem Link gilt nicht mehr. Gib den Code ein, der jetzt auf dem Display steht.",
+    loadFailed: "Die Seite ließ sich nicht laden (Fehler {s}). Bitte neu laden.",
+    fillFailed: "Die gespeicherten Einstellungen ließen sich nicht anzeigen. Die Seite zeigt die Standardwerte; Speichern ersetzt die gespeicherten.",
+    closeAsk: "Nicht gespeicherte Änderungen gehen verloren.",
+    closeAnyway: "Trotzdem schließen",
+    openNet: "offen",
     closedHint: "Die Einstellungsseite ist geschlossen. Zum Öffnen die Taste am Display drücken; der neue Code steht dann auf dem Display.",
     replacedHint: "Abgemeldet: Ein anderes Gerät hat sich mit dem Code angemeldet. Warst du das nicht, schließe die Seite mit Taste 3 am Display. Zum erneuten Anmelden die Seite neu laden.",
     replacedLogin: "Abgemeldet: Ein anderes Gerät hat sich mit dem Code angemeldet.",
@@ -138,6 +144,12 @@ const TEXTS = {
     login: "Log in",
     loginQr: "With the QR code on the display you can skip this step. After 5 wrong codes the page closes.",
     loginWrong: "The code is not correct.",
+    codeExpired: "The code from the link is no longer valid. Enter the code the display shows now.",
+    loadFailed: "The page could not be loaded (error {s}). Please reload it.",
+    fillFailed: "The saved settings could not be shown. The page shows the defaults; saving replaces the saved ones.",
+    closeAsk: "Unsaved changes will be lost.",
+    closeAnyway: "Close anyway",
+    openNet: "open",
     closedHint: "The settings page is closed. Press the button on the display to open it; the new code then appears on the display.",
     replacedHint: "Logged out: another device has logged in with the code. If that was not you, close the page with button 3 on the display. To log in again, reload the page.",
     replacedLogin: "Logged out: another device has logged in with the code.",
@@ -288,12 +300,31 @@ const REFRESH_CHOICES = [15, 30, 60, 120, 180, 360, 720, 1440];
 
 const $ = (id) => document.getElementById(id);
 let lang = "de";
-const t = (key, vars) => {
-  let s = (TEXTS[lang] && TEXTS[lang][key]) || TEXTS.de[key] || key;
-  if (vars) for (const k of Object.keys(vars)) s = s.replace("{" + k + "}", vars[k]);
+const withVars = (s, vars) => {
+  for (const k of Object.keys(vars || {})) s = s.split("{" + k + "}").join(vars[k]);
   return s;
 };
+const t = (key, vars) => withVars((TEXTS[lang] && TEXTS[lang][key]) || TEXTS.de[key] || key, vars);
 const bytes = (s) => new TextEncoder().encode(s).length;
+// At most max bytes, cut between characters.
+function clipBytes(s, max) {
+  let out = "";
+  for (const c of s) {
+    if (bytes(out + c) > max) break;
+    out += c;
+  }
+  return out.trimEnd();
+}
+const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const str = (v) => (typeof v === "string" ? v : "");
+// A configuration (from the display or a file) without the parts the forms
+// cannot work with: the sections have to be objects.
+function usable(c) {
+  const out = isObject(c) ? clone(c) : {};
+  for (const k of ["widgets", "layout", "display"]) if (!isObject(out[k])) delete out[k];
+  for (const id of Object.keys(out.widgets || {})) if (!isObject(out.widgets[id])) delete out.widgets[id];
+  return out;
+}
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function el(tag, attrs, ...children) {
   const e = document.createElement(tag);
@@ -481,7 +512,7 @@ function renderPlace(w, f, keepClosed) {
       results.replaceChildren(el("div", { class: "hits" }, hits.map((h) =>
         el("button", { type: "button", onclick: () => {
           w.places[key] = h;
-          if (f.name_key) w.input(f.name_key).value = h.name;
+          if (f.name_key) w.input(f.name_key).value = clipBytes(h.name, w.fields.find((x) => x.key === f.name_key).max);
           w.input(key + "-lat").value = String(h.lat);
           w.input(key + "-lon").value = String(h.lon);
           if (w.extra.changed) w.extra.changed(w);
@@ -577,7 +608,7 @@ const FILL = {
   place: (w, f, c) => {
     const key = f.key || "place", p = f.key ? c[f.key] || {} : c;
     const set = typeof p.latitude === "number" && typeof p.longitude === "number";
-    w.places[key] = set ? { name: (f.name_key ? c[f.name_key] : p.name) || "", region: "", lat: p.latitude, lon: p.longitude } : null;
+    w.places[key] = set ? { name: str(f.name_key ? c[f.name_key] : p.name), region: "", lat: p.latitude, lon: p.longitude } : null;
     w.input(key + "-lat").value = set ? String(p.latitude) : "";
     w.input(key + "-lon").value = set ? String(p.longitude) : "";
   },
@@ -620,7 +651,7 @@ const COLLECT = {
       delete k[f.key];
     } else {
       const p = {}, name = w.places[key] && w.places[key].name;
-      if (name) p.name = name.slice(0, 32);
+      if (name) p.name = clipBytes(name, 32);
       p.latitude = pos.lat;
       p.longitude = pos.lon;
       k[f.key] = p;
@@ -753,6 +784,7 @@ function showOpenUntil() {
 }
 function setDirty(on) {
   dirty = on;
+  if (!on) armClose(false);
   const bar = $("bar");
   bar.className = "bar" + (on ? " dirty" : "");
   $("barText").textContent = on ? t("unsaved") : t("noChanges");
@@ -776,23 +808,31 @@ async function start() {
   applyTexts();
   const params = new URLSearchParams(location.search);
   const code = params.get("code");
+  let refused = false;
   if (code) {
     history.replaceState(null, "", location.pathname + location.hash);
-    try { await api("api/login", { method: "POST", json: { code } }); } catch (e) { /* login form */ }
+    try { await api("api/login", { method: "POST", json: { code } }); } catch (e) { refused = e.status === 403; }
   }
   await loadState();
+  if (refused && !$("login").hidden) {
+    $("loginError").textContent = t("codeExpired");
+    $("loginError").hidden = false;
+  }
 }
 
+function showClosed(text) {
+  show("closed");
+  $("closed").querySelector(".hint").textContent = text;
+}
 async function loadState() {
   let r;
   try {
     r = await fetch("api/state", { credentials: "same-origin" });
   } catch (e) {
-    show("closed");
-    $("closed").querySelector(".hint").textContent = t("connectionLost");
-    return;
+    return showClosed(t("connectionLost"));
   }
-  const body = await r.json().catch(() => ({}));
+  const body = await r.json().catch(() => null);
+  if (!body || (!r.ok && r.status !== 401)) return showClosed(t("loadFailed", { s: r.status }));
   if (r.status === 401) {
     lang = body.lang === "en" ? "en" : "de";
     applyTexts();
@@ -808,14 +848,27 @@ async function loadState() {
   lang = S.lang === "en" ? "en" : "de";
   applyTexts();
   closesAt = Date.now() + S.closes_in_s * 1000;
-  config = S.config && typeof S.config === "object" ? S.config : {};
+  config = usable(S.config);
   // The card "Zustand" first: the display answers one request after the
   // other, and the forms ask for slow things (the lines of a station).
   loadStatus();
-  fillForm();
+  let broken = false;
+  try {
+    fillForm();
+  } catch (e) {
+    console.error(e);
+    broken = true;
+    config = {};
+    fillForm();
+  }
   show("main");
   setDirty(false);
   baseline = areaState();
+  if (broken) {
+    $("issues").replaceChildren(el("p", {}, t("fillFailed")));
+    $("issues").hidden = false;
+    setDirty(true);
+  }
   route();
   showOpenUntil();
 }
@@ -837,11 +890,31 @@ $("login").addEventListener("submit", async (e) => {
   }
 });
 
-$("closeButton").addEventListener("click", async () => {
+async function closePage() {
   try { await api("api/close", { method: "POST", passive: true }); } catch (e) { /* closed anyway */ }
   S = null;
+  dirty = false;  // discarded: leaving the browser needs no warning now
   show("closed");
+}
+// With unsaved changes the first tap only warns: the button turns red and
+// reads "Close anyway". Any other tap (except on Save) or Esc takes it back.
+function armClose(on) {
+  const b = $("closeButton");
+  b.classList.toggle("armed", on);
+  b.dataset.t = on ? "closeAnyway" : "close";
+  b.textContent = t(b.dataset.t);
+  $("closeAsk").hidden = !on;
+  document.querySelector("header.top .open").classList.toggle("armed", on);
+}
+$("closeButton").addEventListener("click", () => {
+  if (!dirty || $("closeButton").classList.contains("armed")) return closePage();
+  armClose(true);
 });
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#closeButton, #save")) return;
+  armClose(false);
+}, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") armClose(false); });
 
 // Checks once a minute whether the page is still open (does not count as
 // an action).
@@ -1073,7 +1146,7 @@ function fillWifi() {
   const [b, word] = bars(w.rssi || -100);
   $("wifiInfo").replaceChildren(
     el("dt", {}, t("wifiConnected")), el("dd", {}, w.ssid || "–"),
-    el("dt", {}, t("signal")), el("dd", {}, b, " " + word + " (" + w.rssi + " dBm)"),
+    el("dt", {}, t("signal")), el("dd", {}, w.rssi ? [b, " " + word + " (" + w.rssi + " dBm)"] : "–"),
     el("dt", {}, t("address")), el("dd", {}, w.ip || "–"));
   $("wifiNets").replaceChildren();
   $("wifiNets").hidden = true;
@@ -1092,7 +1165,7 @@ $("wifiScan").addEventListener("click", async () => {
         box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === e.currentTarget)));
         $("wifiSsid").value = n.ssid;
         $("wifiPassword").focus();
-      } }, n.ssid + (n.secure ? "" : " (offen)"), b);
+      } }, n.ssid + (n.secure ? "" : " (" + t("openNet") + ")"), b);
     }));
     if (!nets.length) box.replaceChildren(el("p", { class: "hint", style: "padding:8px 10px;margin:0" }, t("noHits")));
   } catch (e) {
@@ -1178,9 +1251,16 @@ $("uploadFile").addEventListener("change", async (e) => {
   out.hidden = false;
   try {
     const parsed = JSON.parse(await file.text());
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
-    config = parsed;
-    fillForm();
+    if (!isObject(parsed)) throw new Error("not an object");
+    const before = buildConfig().config;
+    try {
+      config = usable(parsed);
+      fillForm();
+    } catch (err) {
+      config = before;
+      fillForm();
+      throw err;
+    }
     setDirty(true);
     out.className = "hint";
     out.textContent = t("uploadLoaded");
@@ -1382,11 +1462,7 @@ function buildConfig() {
 
 // The tab is always English, like the log itself and the system page on the
 // display (KEY2), so a screenshot or the download can be shared to get help.
-const te = (key, vars) => {
-  let s = TEXTS.en[key] || key;
-  if (vars) for (const k of Object.keys(vars)) s = s.replace("{" + k + "}", vars[k]);
-  return s;
-};
+const te = (key, vars) => withVars(TEXTS.en[key] || key, vars);
 const STATE_KEYS = { "ok": "stateOk", "stale": "stateStale", "waiting": "stateWaiting", "no data": "stateNoData", "not set up": "stateNotSetUp" };
 // One line of GET /api/log (core::formatLogLine()).
 const LOG_LINE = /^(.{19}) (INFO |WARN |ERROR) (\S+) +(.*)$/;
@@ -1413,10 +1489,10 @@ function renderSystem(r) {
   $("sysInfo").replaceChildren(
     ...kv(te("sysFirmware"), d.firmware || "–"),
     ...kv(te("sysUptime"), duration(d.uptime_s || 0, te)),
-    ...kv(te("sysRestart"), d.restart_reason + (d.restart_unplanned ? " – " + te("sysUnplanned") : "") + " · " + te("sysStart", { n: d.boot || 1 }),
+    ...kv(te("sysRestart"), (d.restart_reason || "–") + (d.restart_unplanned ? " – " + te("sysUnplanned") : "") + " · " + te("sysStart", { n: d.boot || 1 }),
       d.restart_unplanned ? "error" : ""),
     // A warning only without a connection; a weak signal is said in words.
-    ...kv(te("sysWifi"), d.wifi_connected ? te("sysConnected", { rssi: d.rssi, q: quality(d.rssi) }) : te("sysNotConnected"),
+    ...kv(te("sysWifi"), d.wifi_connected ? te("sysConnected", { rssi: d.rssi ?? "–", q: d.rssi ? quality(d.rssi) : "–" }) : te("sysNotConnected"),
       d.wifi_connected ? "" : "warn"),
     ...kv(te("sysDrops"), te("sysDropsText", { n: (r.wifi || {}).drops || 0, day: (r.wifi || {}).drops_24h || 0 })),
     ...kv(te("sysClock"), te(d.time_valid ? "sysClockSet" : "sysClockNotSet"), d.time_valid ? "" : "warn"),
@@ -1425,14 +1501,14 @@ function renderSystem(r) {
     ...kv(te("sysCounts"), r.log.warnings + (r.log.warnings === 1 ? " warning, " : " warnings, ") + r.log.errors + (r.log.errors === 1 ? " error" : " errors"), r.log.errors ? "error" : r.log.warnings ? "warn" : ""));
   $("sysSources").replaceChildren(...(r.sources || []).flatMap((s) => {
     const parts = [te(STATE_KEYS[s.state] || s.state)];
-    if (s.last_success) parts.push(te("sysLastOk", { time: sysTime(s.last_success), s: num(s.duration_ms / 1000, 1) }));
-    if (s.failures_in_row) parts.push(te("sysFailing", { time: sysTime(s.last_failure), problem: s.problem, n: s.failures_in_row }));
-    else if (s.failures) parts.push(te("sysLastFailure", { time: sysTime(s.last_failure), problem: s.problem }));
+    if (s.last_success) parts.push(te("sysLastOk", { time: sysTime(s.last_success), s: num((s.duration_ms || 0) / 1000, 1) }));
+    if (s.failures_in_row) parts.push(te("sysFailing", { time: sysTime(s.last_failure), problem: s.problem || "–", n: s.failures_in_row }));
+    else if (s.failures) parts.push(te("sysLastFailure", { time: sysTime(s.last_failure), problem: s.problem || "–" }));
     const bad = s.state === "stale" || s.state === "no data" || s.failures_in_row > 0;
     // Second line, like on the display: the fails (a fail is a series of
     // failed attempts until the source works again) and the attempts.
     const counts = te("sysFails", { n: s.fails || 0, day: s.fails_24h || 0 }) + " · " +
-      te("sysTotals", { ok: s.successes, failed: s.failures });
+      te("sysTotals", { ok: s.successes || 0, failed: s.failures || 0 });
     return kv(PAGES[s.name] ? te(PAGES[s.name].page.name) : s.name, [parts.join(" · "), el("br"), counts], bad ? "warn" : "");
   }));
 }
@@ -1503,7 +1579,7 @@ $("sysRefresh").addEventListener("click", loadSystem);
 let page = null;           // name of the page shown ("" = overview)
 let fromOverview = false;  // the page was opened from the overview (back = history.back())
 let pageErrors = {};       // page -> number of entries to correct
-const pageEl = (name) => document.querySelector('main .page[data-page="' + name + '"]');
+const pageEl = (name) => document.querySelector('main .page[data-page="' + CSS.escape(name) + '"]');
 function hashPage() {
   const m = /^#\/([a-z0-9_]*)$/.exec(location.hash);
   return m && pageEl(m[1]) ? m[1] : "";
@@ -1722,18 +1798,22 @@ function pageOfPath(path) {
 }
 
 function showFieldErrors(errors) {
-  document.querySelectorAll(".bad").forEach((e) => e.classList.remove("bad"));
+  document.querySelectorAll(".bad").forEach((e) => { e.classList.remove("bad"); e.removeAttribute("aria-invalid"); });
   document.querySelectorAll("[data-err]").forEach((e) => { e.hidden = true; });
   document.querySelectorAll(".fielderr").forEach((e) => e.remove());
   for (const [id, msg] of errors) {
     const target = $(id);
     if (!target) continue;
     if (target.classList.contains("err")) {
+      target.setAttribute("role", "alert");
       target.textContent = msg;
       target.hidden = false;
     } else {
-      if (target.tagName === "INPUT" || target.tagName === "SELECT") target.classList.add("bad");
-      target.after(el("p", { class: "err fielderr" }, msg));
+      if (target.tagName === "INPUT" || target.tagName === "SELECT") {
+        target.classList.add("bad");
+        target.setAttribute("aria-invalid", "true");
+      }
+      target.after(el("p", { class: "err fielderr", role: "alert" }, msg));
     }
   }
   markPageErrors(errors);
@@ -1784,6 +1864,7 @@ function showIssues(issues) {
 }
 
 async function save(force) {
+  if (saving) return;
   const built = buildConfig();
   showFieldErrors(built.errors);
   const bar = $("bar");

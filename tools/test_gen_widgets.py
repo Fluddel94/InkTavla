@@ -119,8 +119,9 @@ class GenWidgetsTest(unittest.TestCase):
             (fields({"type": "text", "key": "a", "label": text, "max": 9},
                     {"type": "text", "key": "a", "label": text, "max": 9}), "twice"),
             (dict(good, band=True), "band and sketch"),
-            (fields({"type": "secret", "label": text, "states": {}, "check": {}, "test": text,
-                     "remove": text}), "one secret field"),
+            (fields({"type": "secret", "label": text, "test": text, "remove": text,
+                     "states": dict.fromkeys(("set", "unset", "removing", "replacing"), text),
+                     "check": {"pattern": "^x", "message": text}}), "one secret field"),
         ]
         for widget, message in cases:
             root = tempfile.mkdtemp()
@@ -131,6 +132,51 @@ class GenWidgetsTest(unittest.TestCase):
                 self.assertIn(message, str(raised.exception))
             finally:
                 shutil.rmtree(root)
+
+    def test_wrong_values_in_the_settings_are_reported(self):
+        text = {"de": "Probe", "en": "Demo"}
+        choice = {"type": "choice", "key": "c", "label": text, "default": 1, "choices": [1, 2]}
+        cases = [
+            ({"type": "text", "key": "t", "label": text, "max": "32"}, "max of a text field"),
+            ({"type": "text", "key": "t", "label": "Demo", "max": 32}, "label of a text field"),
+            ({"type": "switch", "key": "s", "label": text, "default": "no"}, "default of s"),
+            (dict(choice, default="1"), "default of c"),
+            (dict(choice, choices=[1, "2"]), "choices of a choice field"),
+            (dict(choice, style="buttons"), "style of a choice field"),
+            ({"type": "place", "name_key": "nothing", "placeholder": text, "empty": text}, "no text field"),
+        ]
+        for field, message in cases:
+            root = tempfile.mkdtemp()
+            try:
+                self.write(root, "demo", {"id": "demo", "order": 50, "name": text, "min_step": "S", "band": False,
+                                          "settings": {"icon": "blank", "provider": "Demo",
+                                                       "groups": [{"title": text, "fields": [field]}]}})
+                with self.assertRaises(SystemExit) as raised:
+                    gen_widgets.load(root)
+                self.assertIn(message, str(raised.exception))
+            finally:
+                shutil.rmtree(root)
+
+    def test_texts_cannot_be_numbers_and_names_are_escaped(self):
+        text = {"de": "Probe", "en": "Demo"}
+        widget = {"id": "demo", "order": 50, "min_step": "S", "band": False,
+                  "name": {"de": 'Der "QR"', "en": "a\\b"}}
+        root = tempfile.mkdtemp()
+        try:
+            self.write(root, "demo", dict(widget, settings={
+                "icon": "blank", "provider": "Demo", "texts": {"0": text},
+                "groups": [{"title": text, "fields": [{"type": "hint", "text": text}]}]}))
+            with self.assertRaises(SystemExit) as raised:
+                gen_widgets.load(root)
+            self.assertIn("not a number", str(raised.exception))
+            self.write(root, "demo", widget)
+            header = gen_widgets.header(gen_widgets.load(root))
+            self.assertIn('? "a\\\\b" : "Der \\"QR\\"";', header)
+            self.write(root, "demo", dict(widget, name={"de": "two\nlines", "en": "x"}))
+            with self.assertRaises(SystemExit):
+                gen_widgets.load(root)
+        finally:
+            shutil.rmtree(root)
 
     def test_the_page_of_a_widget(self):
         root = tempfile.mkdtemp()

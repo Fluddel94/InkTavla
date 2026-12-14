@@ -18,7 +18,7 @@
   <h1 class="brand"></h1>
   <p class="hint" data-t="loginHint"></p>
   <input id="code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" aria-label="Code">
-  <p id="loginError" class="err" hidden></p>
+  <p id="loginError" class="err" role="alert" hidden></p>
   <button class="primary wide" id="loginButton" type="submit" data-t="login"></button>
   <p class="hint" data-t="loginQr"></p>
 </form>
@@ -47,6 +47,9 @@
       <h1 class="brand"></h1>
       <div class="open"><span id="openUntil"></span><button class="pillbtn" id="closeButton" type="button" data-t="close"></button></div>
     </header>
+    <div id="closeAsk" class="closeask" hidden>
+      <p data-t="closeAsk" role="status"></p>
+    </div>
     <div id="issues" class="issues" hidden></div>
     <div id="status"></div>
     <div id="home"></div>
@@ -93,7 +96,7 @@
         <label for="wifiPassword" data-t="wifiPassword"></label>
         <input id="wifiPassword" type="password" maxlength="64" autocomplete="off">
         <div class="notice" data-t="wifiHow"></div>
-        <p id="wifiResult" class="err" hidden></p>
+        <p id="wifiResult" role="status" class="err" hidden></p>
         <div class="actions"><button class="primary" type="button" id="wifiTest" data-t="wifiTest"></button></div>
       </details>
     </div>
@@ -105,7 +108,7 @@
       <p id="firmwareVersion" class="lead"></p>
       <p class="hint" data-t="updateHint"></p>
       <div class="actions"><button type="button" id="updateCheck" data-t="updateCheck"></button></div>
-      <p id="updateResult" class="hint" hidden></p>
+      <p id="updateResult" role="status" class="hint" hidden></p>
       <div class="actions" id="updateOffer" hidden>
         <button type="button" id="updateInstall" class="primary" data-t="updateInstall"></button>
         <a id="updateNotes" class="button" target="_blank" rel="noopener noreferrer" data-t="updateNotes"></a>
@@ -118,7 +121,7 @@
         <button type="button" id="firmwareButton" data-t="firmwareChoose"></button>
         <input id="firmwareFile" type="file" accept=".bin,application/octet-stream" hidden>
       </div>
-      <p id="firmwareResult" class="hint" hidden></p>
+      <p id="firmwareResult" role="status" class="hint" hidden></p>
     </div>
   </section>
 
@@ -131,7 +134,7 @@
         <button type="button" id="uploadButton" data-t="upload"></button>
         <input id="uploadFile" type="file" accept=".json,application/json" hidden>
       </div>
-      <p id="uploadResult" class="hint" hidden></p>
+      <p id="uploadResult" role="status" class="hint" hidden></p>
     </div>
   </section>
 
@@ -182,12 +185,12 @@
         <button type="button" id="sysRefresh" data-t="sysRefresh"></button>
         <a class="button" href="api/log?download=1" data-t="sysDownload"></a>
       </div>
-      <p id="sysProblem" class="err" hidden></p>
+      <p id="sysProblem" role="status" class="err" hidden></p>
       <div id="sysLog" class="log"></div>
       <p class="hint" data-t="sysLogHint"></p>
     </div>
   </section>
-  <div id="bar" class="bar" hidden><div><span id="barText"></span><button class="primary" id="save" type="button" data-t="save"></button></div></div>
+  <div id="bar" class="bar" hidden><div><span id="barText" role="status"></span><button class="primary" id="save" type="button" data-t="save"></button></div></div>
 </main>
 </div>
 

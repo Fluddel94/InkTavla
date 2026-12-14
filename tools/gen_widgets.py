@@ -138,8 +138,13 @@ RESERVED = {"core", "hal", "ui", "fonts", "std"}
 
 
 def text(value):
-    """Text that can go into a C++ string as it is."""
-    return isinstance(value, str) and value != "" and '"' not in value and "\\" not in value
+    """A line of text for a C++ string (written with cpp())."""
+    return isinstance(value, str) and value != "" and value.isprintable()
+
+
+def cpp(value):
+    """A C++ string literal (same escapes as JSON for printable text)."""
+    return json.dumps(value, ensure_ascii=False)
 
 
 def check(path, widget):
@@ -194,57 +199,156 @@ def is_text(value):
         isinstance(v, str) and v for v in value.values())
 
 
+def is_name(value):
+    return isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,23}", value) is not None
+
+
+def is_string(value):
+    return isinstance(value, str) and value != ""
+
+
+def is_flag(value):
+    return isinstance(value, bool)
+
+
+def is_count(value):
+    return type(value) is int and value > 0
+
+
+def is_text_or_string(value):
+    return is_text(value) or is_string(value)
+
+
+def is_check(value):
+    if not isinstance(value, dict) or set(value) != {"pattern", "message"} or not is_text(value["message"]):
+        return False
+    try:
+        re.compile(value["pattern"])
+    except (re.error, TypeError):
+        return False
+    return True
+
+
+def is_states(value):
+    return isinstance(value, dict) and set(value) == {"set", "unset", "removing", "replacing"} and all(
+        map(is_text, value.values()))
+
+
+def is_help(value):
+    return (isinstance(value, dict) and set(value) == {"title", "steps", "note"} and is_text(value["title"])
+            and isinstance(value["steps"], list) and all(map(is_text, value["steps"])) and is_text(value["note"]))
+
+
+def is_choices(value):
+    """value, [value, label] or [value, label, small]; all values alike."""
+    if not isinstance(value, list) or not value:
+        return False
+    rows = [c if isinstance(c, list) else [c] for c in value]
+    return all(1 <= len(r) <= 3 and all(map(is_text_or_string, r[1:])) for r in rows) and (
+        all(type(r[0]) is int for r in rows) or all(is_string(r[0]) for r in rows))
+
+
+# What the value of a field key has to be ("default" and "fields" depend on
+# the type of the field, see check_fields()).
+VALUES = {
+    "key": is_name, "name": is_name, "place": is_name, "name_key": is_name,
+    "label": is_text, "title": is_text, "text": is_text, "hint": is_text, "remove": is_text, "test": is_text,
+    "too_many": is_text, "empty": is_text, "placeholder": is_text_or_string,
+    "max": is_count, "max_items": is_count, "max_length": is_count,
+    "sep": is_flag, "keep": is_flag, "required": is_flag,
+    "style": lambda v: v == "seg", "unit": lambda v: v == "minutes",
+    "search": lambda v: is_string(v) and v.startswith("api/"),
+    "choices": is_choices, "check": is_check, "states": is_states, "help": is_help,
+}
+
+
 def check_fields(path, fields, keys, inner=False):
     if not isinstance(fields, list) or not fields:
         fail(path, "settings: fields must be a list")
     for f in fields:
         kind = f.get("type") if isinstance(f, dict) else None
-        if kind not in FIELDS or (kind == "coords") != inner:
+        if not isinstance(kind, str) or kind not in FIELDS or (kind == "coords") != inner:
             fail(path, "settings: unknown field type %r here" % kind)
         need, may = FIELDS[kind]
         if not need <= set(f) - {"type"} or set(f) - {"type"} - need - may:
             fail(path, "settings: field %s needs %s, may have %s" % (
                 kind, ", ".join(sorted(need)), ", ".join(sorted(may))))
+        for name, value in f.items():
+            if name in VALUES and not VALUES[name](value):
+                fail(path, "settings: %s of a %s field has a wrong value: %r" % (name, kind, value))
         if "key" in f:
-            if not re.fullmatch(r"[a-z][a-z0-9_]{0,23}", f["key"]) or f["key"] in keys:
-                fail(path, "settings: key %r twice or not lower case" % f["key"])
-            keys.add(f["key"])
-        if kind == "choice":
-            values = [c[0] if isinstance(c, list) else c for c in f["choices"]]
-            if f["default"] not in values:
-                fail(path, "settings: default of %s is not one of its choices" % f["key"])
+            if f["key"] in keys:
+                fail(path, "settings: key %r twice" % f["key"])
+            keys[f["key"]] = kind
+        default_ok = {"switch": is_flag, "text": is_text,
+                      "choice": lambda v: any(type(v) is type(c) and v == c for c in (
+                          c[0] if isinstance(c, list) else c for c in f["choices"]))}.get(kind)
+        if "default" in f and not default_ok(f["default"]):
+            fail(path, "settings: default of %s %s" % (
+                f["key"], "is not one of its choices" if kind == "choice" else "does not fit a %s field" % kind))
         if kind == "advanced":
             check_fields(path, f["fields"], keys, True)
+
+
+def check_languages(path, value, where):
+    """A dict with "de" or "en" has to have both."""
+    if isinstance(value, dict) and {"de", "en"} & set(value) and not is_text(value):
+        fail(path, "settings: %s needs a text in de and en" % where)
+    if isinstance(value, dict):
+        for k, v in value.items():
+            check_languages(path, v, where + "." + k)
+    elif isinstance(value, list):
+        for v in value:
+            check_languages(path, v, where)
+
+
+def all_fields(groups):
+    for group in groups:
+        for f in group["fields"]:
+            yield f
+            yield from f.get("fields", [])
 
 
 def check_settings(path, widget):
     s = widget["settings"]
     if not isinstance(s, dict) or set(s) - SETTINGS_KEYS or not {"icon", "provider", "groups"} <= set(s):
         fail(path, "settings needs icon, provider, groups and may have " + ", ".join(sorted(SETTINGS_KEYS)))
+    check_languages(path, s, "settings")
     if ("band" in s) != widget["band"] or ("sketch" in s) != widget["band"]:
         fail(path, "settings: band and sketch belong to a widget with band (and only there)")
-    keys = set()
+    if not is_string(s["icon"]) or not is_string(s["provider"]):
+        fail(path, "settings: icon and provider must be text")
+    if "foot" in s and not is_text_or_string(s["foot"]):
+        fail(path, "settings: foot must be a text")
+    if "band" in s:
+        band = s["band"]
+        if not (isinstance(band, dict) and {"label"} <= set(band) <= {"label", "hint", "hint_off"}
+                and is_text(band["label"]) and is_text(band.get("hint", band["label"]))
+                and is_flag(band.get("hint_off", False))):
+            fail(path, "settings: band needs a label and may have hint and hint_off")
+        sketch = s["sketch"]
+        if not (isinstance(sketch, dict) and set(sketch) == {"rank", "alone", "pair", "many"}
+                and type(sketch["rank"]) is int and all(is_text(sketch[k]) for k in ("alone", "pair", "many"))):
+            fail(path, "settings: sketch needs a number rank and the texts alone, pair, many")
+    if not isinstance(s["groups"], list):
+        fail(path, "settings: groups must be a list")
+    keys = {}  # key -> field type
     for group in s["groups"]:
         if not isinstance(group, dict) or set(group) != {"title", "fields"} or not is_text(group["title"]):
             fail(path, "settings: every group needs title and fields")
         check_fields(path, group["fields"], keys)
-    secrets = [f for g in s["groups"] for f in g["fields"] if f["type"] == "secret"]
-    if len(secrets) != ("secret" in widget):
+    fields = list(all_fields(s["groups"]))
+    for f in fields:
+        if "name_key" in f and keys.get(f["name_key"]) != "text":
+            fail(path, "settings: name_key %r is no text field" % f["name_key"])
+        if f["type"] == "coords" and "place" in f and keys.get(f["place"]) != "place":
+            fail(path, "settings: coords for %r, which is no place field" % f["place"])
+    if sum(f["type"] == "secret" for f in fields) != ("secret" in widget):
         fail(path, "settings: one secret field if and only if the widget has a secret")
-
-    def texts_ok(value, where):
-        if isinstance(value, dict) and {"de", "en"} & set(value) and not is_text(value):
-            fail(path, "settings: %s needs a text in de and en" % where)
-        if isinstance(value, dict):
-            for k, v in value.items():
-                texts_ok(v, where + "." + k)
-        elif isinstance(value, list):
-            for v in value:
-                texts_ok(v, where)
-    texts_ok(s, "settings")
+    # A number as a name would overwrite the keys of the other texts (web()).
     for name, value in s.get("texts", {}).items():
-        if not re.fullmatch(r"[A-Za-z0-9_]+", name) or not is_text(value):
-            fail(path, "settings: texts." + name + " must be a text")
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) or not is_text(value):
+            fail(path, "settings: texts." + name + " must be a text with a name that is not a number")
 
 
 def load(project_dir):
@@ -284,12 +388,12 @@ def header(widgets):
     for w in widgets:
         out.append("\nnamespace widgets::%s {\n\n" % w["id"])
         out.append("inline const char* name(ui::Language language) {\n"
-                   "  return language == ui::Language::kEnglish ? \"%s\" : \"%s\";\n}\n"
-                   % (w["name"]["en"], w["name"]["de"]))
+                   "  return language == ui::Language::kEnglish ? %s : %s;\n}\n"
+                   % (cpp(w["name"]["en"]), cpp(w["name"]["de"])))
         secret = w.get("secret")
         if secret:
-            keys = ", ".join('"%s"' % k for k in secret["config_keys"])
-            args = ['"%s"' % w["id"], '"%s"' % secret["name"], '"%s"' % secret["label"],
+            keys = ", ".join(map(cpp, secret["config_keys"]))
+            args = [cpp(w["id"]), cpp(secret["name"]), cpp(secret["label"]),
                     "{%s}" % keys] + (["true"] if secret.get("spaces") else [])
             spec = ", ".join(args) + "};"
             line = "inline constexpr core::SecretSpec kSecret = {"

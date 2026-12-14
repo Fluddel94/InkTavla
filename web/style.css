@@ -67,6 +67,11 @@ svg.i { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor;
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 6px; flex-wrap: wrap; }
 .open { font-size: 13px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
 button.pillbtn { min-height: 44px; padding: 0 14px; border-radius: 22px; border-color: var(--line); font-size: 14px; }
+/* "Schließen" with unsaved changes: a quiet question below the button. */
+.closeask { padding: 0 16px 6px; }
+.closeask p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+button.pillbtn.armed { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); font-weight: 600; }
+.open.armed #openUntil { display: none; }  /* keeps the header on one line */
 .ph { padding: 8px 16px 2px; }
 .ph a.back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -6px; padding-right: 8px; font-size: 15px; text-decoration: none; }
 .ph a.back svg { width: 20px; height: 20px; }

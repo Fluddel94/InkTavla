@@ -39,7 +39,6 @@ backup never contains it.
     "mvg": {
       "station": "de:09162:10",
       "name": "Pasing",
-      "transport_types": ["SBAHN", "BUS", "REGIONAL_BUS", "BAHN"],
       "lines": ["S3:B:S", "RE80:R:Z"],
       "direction": "all",
       "time_format": "clock"
