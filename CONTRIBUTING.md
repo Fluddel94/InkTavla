@@ -293,7 +293,9 @@ notes (see [Contributing](README.md#contributing) in the README), the unit tests
 the sanitizers, `native_asan`) and the firmware build. The run summary shows the flash and RAM usage, and the built
 `firmware.bin` and `firmware-full.bin` can be downloaded from the run for
 30 days. The web installer is built as a check, and published on GitHub
-Pages for every release by `.github/workflows/pages.yml`.
+Pages for every release by `.github/workflows/pages.yml`. The release
+workflow (`.github/workflows/release.yml`) runs the same jobs before it
+attaches the firmware to a draft release.
 
 ## Tools
 
@@ -326,9 +328,14 @@ Every device build writes two files to `.pio/build/xiao_esp32s3_plus/`
   is merged by the platform with esptool, using the offsets of the build).
   Used by the web installer.
 
-A release has exactly these two files, with exactly these names. The update
-button looks for `firmware.bin`; the web installer workflow takes
-`firmware-full.bin`.
+A release has these two files, with exactly these names, and
+`SHA256SUMS`; all three are attached by the release workflow
+(`.github/workflows/release.yml`, see [docs/releasing.md](docs/releasing.md)),
+which also attests that it built both files from the commit of the tag. The
+update button looks for `firmware.bin`; the web installer workflow takes
+`firmware-full.bin` and checks the attestation first. To check a downloaded
+file yourself (releases from 1.2.0 on):
+`gh attestation verify firmware.bin --repo Fluddel94/InkTavla`.
 
 The web installer (`installer/index.html`, built by
 `tools/build_installer.py`) is published on GitHub Pages for every release
@@ -336,8 +343,9 @@ by `.github/workflows/pages.yml`.
 
 - GitHub serves release files without CORS headers, so a browser cannot
   load them from a page on another site. The workflow therefore takes
-  `firmware-full.bin` from the release and publishes it together with the
-  page and the manifest. No firmware is committed to the repository.
+  `firmware-full.bin` from the release, checks its attestation and
+  publishes it together with the page and the manifest. No firmware is
+  committed to the repository.
 - ESP Web Tools (Apache-2.0) is downloaded from npm in a pinned version and
   checked against its SHA-512 when the site is built; it is not kept in the
   repository and not loaded from a CDN.

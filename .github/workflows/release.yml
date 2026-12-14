@@ -1,0 +1,150 @@
+# Release: builds the firmware of a release commit on main and prepares a
+# draft release with it (docs/releasing.md).
+#
+# Started by hand (Actions → Release → Run workflow, branch main) after the
+# release commit is pushed. It reads the version from version.h, runs all
+# jobs of ci.yml for this commit, attests where firmware.bin and
+# firmware-full.bin come from (workflow and commit, checked by pages.yml),
+# writes SHA256SUMS and creates a draft release vX.Y.Z with the three files
+# and the CHANGELOG section of the version as its text. A draft is seen by
+# no device and no visitor. Publishing it creates the tag on exactly the
+# commit that was built; then pages.yml publishes the web installer.
+#
+# Every action is pinned to the commit of a release tag (the tag is noted
+# behind it); update them deliberately, one at a time.
+
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time; a running one is finished, not cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check the branch
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "Releases are made from main, not $GITHUB_REF" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # no token left in .git/config
+
+      - id: version
+        name: Check version.h, CHANGELOG.md and the tag
+        run: |
+          version=$(sed -n 's/.*kFirmwareVersion\[\] = "\(.*\)";.*/\1/p' lib/core/src/core/version.h)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || [[ "$version" == *-dev ]]; then
+            echo "version.h says '$version': not a release version (release commit missing?)" >&2
+            exit 1
+          fi
+          if ! grep -q "^## \[$version\] - " CHANGELOG.md; then
+            echo "CHANGELOG.md has no section '## [$version] - <date>'" >&2
+            exit 1
+          fi
+          # Tags are never moved; a fix is a new PATCH version.
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "The tag v$version exists already" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: CI
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Draft release
+    needs: [check, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the draft release
+      id-token: write # sign the attestation
+      attestations: write # store the attestation
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # no token left in .git/config
+
+      - name: Download the firmware of the build job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: firmware-${{ github.sha }}
+          path: dist
+
+      - name: Write SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum firmware.bin firmware-full.bin > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Attest where the firmware comes from
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/firmware.bin
+            dist/firmware-full.bin
+
+      # The text of the release: the section of the version in CHANGELOG.md
+      # without its heading, up to the next version.
+      - name: Take the release text from CHANGELOG.md
+        run: |
+          awk -v head="## [$VERSION] - " '
+            index($0, head) == 1 { inside = 1; next }
+            inside && /^## \[/ { exit }
+            inside { print }
+          ' CHANGELOG.md > notes.md
+          sed -i -e '/./,$!d' notes.md # no blank lines at the start
+          if ! grep -q . notes.md; then
+            echo "The section of $VERSION in CHANGELOG.md is empty" >&2
+            exit 1
+          fi
+
+      # A version with a suffix (1.2.0-rc.1) becomes a pre-release: the
+      # update button does not offer it, pages.yml does not publish it.
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Drafts are only seen with write access, so this is checked here.
+          # An old draft of the same version is deleted by hand first
+          # (Releases → the draft → Delete).
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "A release or draft v$VERSION exists already" >&2
+            exit 1
+          fi
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then
+            flags=(--prerelease --latest=false)
+          fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft \
+            --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md "${flags[@]}" \
+            dist/firmware.bin dist/firmware-full.bin dist/SHA256SUMS
+          {
+            echo "### Draft release v$VERSION"
+            echo
+            echo "Check it under Releases, then publish it. The tag v$VERSION is created on ${GITHUB_SHA:0:7}."
+          } >> "$GITHUB_STEP_SUMMARY"

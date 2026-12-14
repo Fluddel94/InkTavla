@@ -3,9 +3,11 @@
 # Runs when a release is published, or by hand for an existing release tag.
 # It takes firmware-full.bin from that release (the browser cannot load
 # release files from GitHub itself: they are served without CORS headers),
-# adds the page, the manifest and ESP Web Tools (pinned npm package with
-# checksum) and publishes the site. No firmware is committed to the
-# repository. Pre-releases are not published.
+# checks that release.yml built it from the commit of the tag (attestation,
+# which includes its SHA-256), adds the page, the manifest and ESP Web Tools
+# (pinned npm package with checksum) and publishes the site. No firmware is
+# committed to the repository. Pre-releases and drafts are not published,
+# also not by hand. Releases before 1.2.0 have no attestation.
 #
 # Setup once (when the repository is public): Settings → Pages → Source:
 # "GitHub Actions"; then Settings → Environments → github-pages →
@@ -45,6 +47,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read # gh attestation verify
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
@@ -55,9 +60,22 @@ jobs:
             exit 1
           fi
 
+      # Started by hand, the release is looked up: a pre-release would else
+      # reach every visitor of the installer.
+      - name: Check the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')
+          if [ "$state" != "false false" ]; then
+            echo "$TAG is a draft or a pre-release (isDraft isPrerelease: $state)" >&2
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false # no token left in .git/config
 
       - name: Check the firmware version
         run: |
@@ -75,6 +93,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download "$TAG" --pattern firmware-full.bin --dir release
+
+      # Built by release.yml of this repository on a GitHub runner, from the
+      # commit the tag points to; a file uploaded by hand fails here.
+      - name: Check where firmware-full.bin comes from
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify release/firmware-full.bin --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-digest "$(git rev-parse HEAD)" --deny-self-hosted-runners
 
       - name: Build the site
         run: python tools/build_installer.py --firmware release/firmware-full.bin --version "${TAG#v}" --out site

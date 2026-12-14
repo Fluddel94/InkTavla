@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Releases carry `SHA256SUMS` and an attestation that GitHub Actions built
+  `firmware.bin` and `firmware-full.bin` from the tagged commit; the web
+  installer is only published with a firmware that passes this check.
+
 ### Changed
 
 - The clock and the buttons KEY2 and KEY3 no longer wait for an update:
