@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Route map: the number of an alternative could sit where two routes split or
+  share their way; it now sits on a stretch of its own.
 - A button press could be lost when the contacts bounced at the press.
 - Settings page: it no longer stays on *Loading* after an error of the
   display or with wrong values in a configuration written by hand.

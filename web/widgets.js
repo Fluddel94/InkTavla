@@ -715,13 +715,29 @@ function routeMap(w, routes, width, height) {
     s.append(svg("polyline", { points: line(pts), class: full ? "jam" : "jam hollow-o" }));
     if (!full) s.append(svg("polyline", { points: line(pts), class: "jam hollow-i" }));
   }
-  // Marks of the alternatives where they are farthest from the main route.
+  // Marks of the alternatives as on the display: the point farthest from all
+  // other lines, the ends and the marks before it, so a number never sits
+  // where routes share their way or split.
+  const distance = (p, pts) => Math.min(...pts.slice(1).map((b, i) => {
+    const a = pts[i], dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  }));
+  const placed = [mainPts[0], mainPts[mainPts.length - 1]];
   alts.forEach((pts, i) => {
-    let best = pts[0], far = -1;
-    for (const p of pts) {
-      const d = Math.min(...mainPts.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
-      if (d > far) { far = d; best = p; }
+    let best = null, score = -1;
+    for (let j = 1; j < pts.length; j++) {
+      const a = pts[j - 1], b = pts[j], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let d = 0; d < len; d += 2) {
+        const q = [a[0] + (b[0] - a[0]) * d / len, a[1] + (b[1] - a[1]) * d / len];
+        if (q[0] < 8 || q[0] > width - 8 || q[1] < 8 || q[1] > height - 8) continue;
+        let far = Math.min(distance(q, mainPts), ...placed.map((o) => Math.hypot(q[0] - o[0], q[1] - o[1]) - 7));
+        for (const other of alts) if (other !== pts && far > score) far = Math.min(far, distance(q, other));
+        if (far > score) { score = far; best = q; }
+      }
     }
+    if (!best) return;
+    placed.push(best);
     const [x, y] = best;
     s.append(svg("circle", { cx: x, cy: y, r: 7, class: "mark" }));
     const n = svg("text", { x, y: y + 3.5, class: "markn" });

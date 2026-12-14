@@ -604,6 +604,44 @@ void test_map_line_is_smoothed() {
   TEST_ASSERT_EQUAL_size_t(2, route::smoothLine({line[0], line[1]}).size());
 }
 
+// Distance from a point to a line on the screen.
+double clearance(const ui::PointF& p, const std::vector<ui::PointF>& line) {
+  double best = 1e9;
+  for (size_t i = 1; i < line.size(); i++) {
+    const double dx = line[i].x - line[i - 1].x, dy = line[i].y - line[i - 1].y;
+    const double t = std::clamp(
+        ((p.x - line[i - 1].x) * dx + (p.y - line[i - 1].y) * dy) / (dx * dx + dy * dy), 0.0, 1.0);
+    best = std::min(best, std::hypot(p.x - line[i - 1].x - t * dx, p.y - line[i - 1].y - t * dy));
+  }
+  return best;
+}
+
+// Two alternatives that share their first part (mirrored: their last part):
+// no number may sit on the shared part or where the two split.
+void test_marks_keep_clear_of_the_other_routes() {
+  for (const bool mirrored : {false, true}) {
+    auto line = [mirrored](std::vector<ui::PointF> points) {
+      if (mirrored) {
+        for (ui::PointF& p : points) p.x = 300 - p.x;
+        std::reverse(points.begin(), points.end());
+      }
+      return points;
+    };
+    const auto main = line({{20, 40}, {280, 40}});
+    const auto back = line({{20, 40}, {60, 100}, {140, 100}, {170, 40}, {280, 40}});
+    const auto far = line({{20, 40}, {60, 100}, {140, 100}, {200, 130}, {240, 100}, {280, 40}});
+    for (const auto& alternatives : {std::vector{back, far}, std::vector{far, back}}) {
+      const auto marks = route::markPoints(main, alternatives, 0, 0, 300, 150);
+      for (size_t n = 0; n < alternatives.size(); n++) {
+        TEST_ASSERT_TRUE(marks[n].has_value());
+        TEST_ASSERT_TRUE(clearance(*marks[n], alternatives[n]) < 1);
+        TEST_ASSERT_TRUE(clearance(*marks[n], alternatives[1 - n]) > 9);
+        TEST_ASSERT_TRUE(clearance(*marks[n], main) > 9);
+      }
+    }
+  }
+}
+
 void test_view_morning() {
   FakeApi api;
   route::RouteSource source(placesSet(), api);
@@ -832,6 +870,7 @@ int main() {
   RUN_TEST(test_source_schedule_setup_and_errors);
   RUN_TEST(test_jam_text);
   RUN_TEST(test_map_line_is_smoothed);
+  RUN_TEST(test_marks_keep_clear_of_the_other_routes);
   RUN_TEST(test_view_morning);
   RUN_TEST(test_view_free_road_one_alternative_long_name_english);
   RUN_TEST(test_view_title);

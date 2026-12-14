@@ -190,8 +190,8 @@ void numberMark(ui::Canvas& canvas, int x, int y, int number) {
   ui::drawText(canvas, font, pen, baseline, text, Color::kWhite);
 }
 
-// Main route thick with its jams, alternatives dotted with numbered marks at
-// the point farthest from the main route, the ends and the other marks.
+// Main route thick with its jams, alternatives dotted with numbered marks
+// (markPoints()).
 void drawMap(ui::Canvas& canvas, const Trip& trip, bool with_traffic, bool north_up, int x, int y,
              int w, int h) {
   std::vector<const Route*> routes;
@@ -223,30 +223,11 @@ void drawMap(ui::Canvas& canvas, const Trip& trip, bool with_traffic, bool north
   canvas.fillCircle(static_cast<int>(start.x), static_cast<int>(start.y), 3, Color::kWhite);
   canvas.fillRect(static_cast<int>(goal.x) - 5, static_cast<int>(goal.y) - 5, 11, 11,
                   Color::kBlack);
-  std::vector<PointF> placed{start, goal};
-  for (size_t n = 0; n < alternatives.size(); n++) {
-    const std::vector<PointF>& line = alternatives[n];
-    PointF best{0, 0};
-    double score = -1;
-    for (size_t i = 1; i < line.size(); i++) {
-      const double len = std::hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
-      for (double d = 0; d < len; d += 2) {
-        const PointF q{static_cast<float>(line[i - 1].x + (line[i].x - line[i - 1].x) * d / len),
-                       static_cast<float>(line[i - 1].y + (line[i].y - line[i - 1].y) * d / len)};
-        if (q.x < x + kMarkRadius + 1 || q.x > x + w - kMarkRadius - 1 ||
-            q.y < y + kMarkRadius + 1 || q.y > y + h - kMarkRadius - 1) {
-          continue;
-        }
-        double s = distanceToLine(q, main);
-        for (const PointF& o : placed)
-          s = std::min(s, std::hypot(q.x - o.x, q.y - o.y) - kMarkRadius);
-        if (s > score) score = s, best = q;
-      }
-    }
-    if (score < 0) continue;
-    numberMark(canvas, static_cast<int>(std::lround(best.x)), static_cast<int>(std::lround(best.y)),
-               static_cast<int>(n) + 1);
-    placed.push_back(best);
+  const auto marks = markPoints(main, alternatives, x, y, w, h);
+  for (size_t n = 0; n < marks.size(); n++) {
+    if (!marks[n]) continue;
+    numberMark(canvas, static_cast<int>(std::lround(marks[n]->x)),
+               static_cast<int>(std::lround(marks[n]->y)), static_cast<int>(n) + 1);
   }
 }
 
@@ -317,6 +298,39 @@ void centred(ui::Canvas& canvas, const ui::Font& font, int left, int right, int 
 }
 
 }  // namespace
+
+std::vector<std::optional<PointF>> markPoints(const std::vector<PointF>& main,
+                                              const std::vector<std::vector<PointF>>& alternatives,
+                                              int x, int y, int w, int h) {
+  std::vector<std::optional<PointF>> marks(alternatives.size());
+  std::vector<PointF> placed{main.front(), main.back()};
+  for (size_t n = 0; n < alternatives.size(); n++) {
+    const std::vector<PointF>& line = alternatives[n];
+    double score = -1;
+    for (size_t i = 1; i < line.size(); i++) {
+      const double len = std::hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
+      for (double d = 0; d < len; d += 2) {
+        const PointF q{static_cast<float>(line[i - 1].x + (line[i].x - line[i - 1].x) * d / len),
+                       static_cast<float>(line[i - 1].y + (line[i].y - line[i - 1].y) * d / len)};
+        if (q.x < x + kMarkRadius + 1 || q.x > x + w - kMarkRadius - 1 ||
+            q.y < y + kMarkRadius + 1 || q.y > y + h - kMarkRadius - 1) {
+          continue;
+        }
+        double s = distanceToLine(q, main);
+        for (const PointF& o : placed)
+          s = std::min(s, std::hypot(q.x - o.x, q.y - o.y) - kMarkRadius);
+        // Where routes share their way or split, the distance is zero. A
+        // point that is no better already needs no further look.
+        for (size_t m = 0; m < alternatives.size() && s > score; m++) {
+          if (m != n) s = std::min(s, distanceToLine(q, alternatives[m]));
+        }
+        if (s > score) score = s, marks[n] = q;
+      }
+    }
+    if (marks[n]) placed.push_back(*marks[n]);
+  }
+  return marks;
+}
 
 std::vector<MapPoint> smoothLine(const std::vector<MapPoint>& line, int passes) {
   std::vector<MapPoint> cur = line;
