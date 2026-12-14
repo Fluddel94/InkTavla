@@ -15,6 +15,7 @@
 #include <sstream>
 #include <string>
 
+#include "../support/reference_image.h"
 #include "core/config.h"
 #include "core/syslog.h"
 #include "core/time.h"
@@ -219,26 +220,8 @@ struct Rig {
   core::ConfigIssues issues;
 };
 
-std::string readFile(const std::string& path) {
-  std::ifstream file(path, std::ios::binary);
-  std::stringstream buffer;
-  buffer << file.rdbuf();
-  return buffer.str();
-}
-
 void checkPanel(const hal::PngDisplay& display, const char* name) {
-  const std::string png = display.png();
-  std::filesystem::create_directories(".pio/preview");
-  std::ofstream(std::string(".pio/preview/") + name + ".png", std::ios::binary) << png;
-  const std::string reference = std::string("test/fixtures/ui/") + name + ".png";
-  if (std::getenv("INKTAVLA_UPDATE_PREVIEWS") != nullptr) {
-    std::ofstream(reference, std::ios::binary) << png;
-    return;
-  }
-  const std::string expected = readFile(reference);
-  TEST_ASSERT_TRUE_MESSAGE(!expected.empty(), ("missing reference " + reference).c_str());
-  TEST_ASSERT_TRUE_MESSAGE(hal::png::criticalChunks(expected) == png,
-                           ("differs from " + reference + ", see .pio/preview/").c_str());
+  test_support::checkPng(display.png(), name);
 }
 
 bool contains(const std::vector<hal::Rect>& regions, int x, int y) {
@@ -251,7 +234,7 @@ bool contains(const std::vector<hal::Rect>& regions, int x, int y) {
 }  // namespace
 
 void setUp() {}
-void tearDown() {}
+void tearDown() { test_support::ignoreIfReferencesWritten(); }
 
 void test_normal_operation_and_refresh_types() {
   Rig rig(kConfig, "normal");
@@ -304,6 +287,7 @@ void test_short_outage_is_bridged_then_age_is_shown() {
   rig.runUntil(30000 + 59000);
   TEST_ASSERT_TRUE(rig.app.controller().state().network_connected);
   rig.runUntil(30000 + 60000 + 59000);
+  TEST_ASSERT_FALSE(rig.app.controller().state().contents.empty());
   TEST_ASSERT_TRUE(rig.app.controller().state().contents[0].state == core::DataState::kFresh);
   TEST_ASSERT_FALSE(rig.app.controller().state().network_connected);
   // Then the age badge "Stand 22:25".
@@ -360,6 +344,7 @@ void test_mvg_fetch_is_spread_over_the_minute() {
   rig.source.fail = false;
   rig.runUntil(173000);  // 22:27:43 works again
   TEST_ASSERT_EQUAL_INT(5, rig.source.requests);
+  TEST_ASSERT_FALSE(rig.app.controller().state().contents.empty());
   TEST_ASSERT_TRUE(rig.app.controller().state().contents[0].state == core::DataState::kFresh);
 
   // KEY1 at second 1 (22:28:01): everything is fetched at once and drawn
@@ -382,6 +367,7 @@ void test_no_connection_from_the_start() {
   rig.source.fail = true;
   rig.runUntil(30000);
   TEST_ASSERT_TRUE(rig.app.controller().starting());
+  TEST_ASSERT_FALSE(rig.app.controller().state().contents.empty());
   TEST_ASSERT_TRUE(rig.app.controller().state().contents[0].state == core::DataState::kWaiting);
   TEST_ASSERT_EQUAL_size_t(1, rig.display.updates().size());
   checkPanel(rig.display, "sim_waiting");
@@ -410,6 +396,7 @@ void test_update_failed() {
   rig.source.fail = true;
   rig.app.controller().setNetworkConnected(true);
   rig.runUntil(95000);
+  TEST_ASSERT_FALSE(rig.app.controller().state().contents.empty());
   TEST_ASSERT_TRUE(rig.app.controller().state().contents[0].state == core::DataState::kNoData);
   checkPanel(rig.display, "sim_update_failed");
 }
@@ -484,6 +471,7 @@ void test_missing_settings_and_unknown_widget() {
   rig.runUntil(120000);
   TEST_ASSERT_EQUAL_INT(0, rig.source.requests);    // no station: nothing fetched
   TEST_ASSERT_EQUAL_INT(0, rig.calendar.requests);  // no address: nothing fetched
+  TEST_ASSERT_FALSE(rig.app.controller().state().contents.empty());
   TEST_ASSERT_TRUE(rig.app.controller().state().contents[0].state == core::DataState::kNotSetUp);
   checkPanel(rig.display, "sim_not_set_up");
 }
@@ -638,10 +626,12 @@ void test_briefing_morning() {
   TEST_ASSERT_EQUAL_size_t(0, rig.issues.size());
   rig.app.controller().setNetworkConnected(true);
   // Order of the design: departures, calendar, weather.
+  TEST_ASSERT_GREATER_THAN_size_t(2, rig.app.sources().size());
   TEST_ASSERT_EQUAL_STRING("mvg", rig.app.sources()[0]->id());
   TEST_ASSERT_EQUAL_STRING("calendar", rig.app.sources()[1]->id());
   TEST_ASSERT_EQUAL_STRING("weather", rig.app.sources()[2]->id());
   rig.runUntil(0);
+  TEST_ASSERT_FALSE(rig.display.updates().empty());
   TEST_ASSERT_TRUE(rig.display.updates()[0].mode == hal::Refresh::kFull);
   checkPanel(rig.display, "sim_briefing_morning");
 

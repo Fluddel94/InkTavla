@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/reference_image.h"
 #include "hal/png.h"
 #include "ui/bitmap.h"
 #include "ui/fonts.h"
@@ -22,27 +23,9 @@ namespace {
 
 using widgets::wifi_qr::Config;
 
-std::string readFile(const std::string& path) {
-  std::ifstream file(path, std::ios::binary);
-  std::stringstream buffer;
-  buffer << file.rdbuf();
-  return buffer.str();
-}
-
 void check(const ui::Bitmap& bitmap, const char* name) {
-  const std::string png =
-      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride());
-  std::filesystem::create_directories(".pio/preview");
-  std::ofstream(std::string(".pio/preview/") + name + ".png", std::ios::binary) << png;
-  const std::string reference = std::string("test/fixtures/ui/") + name + ".png";
-  if (std::getenv("INKTAVLA_UPDATE_PREVIEWS") != nullptr) {
-    std::ofstream(reference, std::ios::binary) << png;
-    return;
-  }
-  const std::string expected = readFile(reference);
-  TEST_ASSERT_TRUE_MESSAGE(!expected.empty(), ("missing reference " + reference).c_str());
-  TEST_ASSERT_TRUE_MESSAGE(hal::png::criticalChunks(expected) == png,
-                           ("differs from " + reference + ", see .pio/preview/").c_str());
+  test_support::checkPng(
+      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride()), name);
 }
 
 void draw(ui::Bitmap& bitmap, int x, int y, ui::SizeStep step, const std::string& ssid,
@@ -60,7 +43,7 @@ void draw(ui::Bitmap& bitmap, int x, int y, ui::SizeStep step, const std::string
 }  // namespace
 
 void setUp() {}
-void tearDown() {}
+void tearDown() { test_support::ignoreIfReferencesWritten(); }
 
 void test_content_of_the_code() {
   using widgets::wifi_qr::qrPayload;

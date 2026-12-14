@@ -112,6 +112,7 @@ void test_too_large_file_is_rejected() {
   JsonDocument doc;
   TEST_ASSERT_FALSE(core::readConfig(text.data(), text.size(), doc, issues));
   TEST_ASSERT_TRUE(doc.isNull());
+  TEST_ASSERT_FALSE(issues.empty());
   TEST_ASSERT_TRUE(issues[0].message.find("larger") != std::string::npos);
 }
 

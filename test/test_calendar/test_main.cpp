@@ -238,6 +238,15 @@ void test_rrule_monthly() {
   // Months without a 31st are skipped.
   TEST_ASSERT_EQUAL_STRING("20260131 20260331 20260531",
                            occurrences("FREQ=MONTHLY;BYMONTHDAY=31", "20260131T100000", 3).c_str());
+  // Negative days count from the end of each month.
+  TEST_ASSERT_EQUAL_STRING("20260131 20260228 20260331 20260430",
+                           occurrences("FREQ=MONTHLY;BYMONTHDAY=-1", "20260131T100000", 4).c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "20260101 20260130 20260201 20260227",
+      occurrences("FREQ=MONTHLY;BYMONTHDAY=1,-2", "20260101T100000", 4).c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "20270228 20280229 20290228",
+      occurrences("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1", "20270228T100000", 3).c_str());
   // Last working day of the month.
   TEST_ASSERT_EQUAL_STRING(
       "20260130 20260227 20260331",
@@ -374,6 +383,7 @@ void test_parser_lines() {
   const cal::Parser titled = parse(calendar("BEGIN:VEVENT\r\nSUMMARY:" + long_title +
                                             "\xC3\xA4\xC3\xA4\r\nDTSTART:20261021T090000Z\r\n"
                                             "END:VEVENT\r\n"));
+  TEST_ASSERT_FALSE(titled.events().empty());
   TEST_ASSERT_EQUAL_size_t(cal::kMaxSummaryBytes - 1, titled.events()[0].summary.size());
 }
 
@@ -458,6 +468,7 @@ void test_parser_long_and_many_exceptions() {
   cal::Parser pieces(kNow - 2 * kDay, kNow + 10 * kDay);
   for (size_t i = 0; i < text.size(); i++) pieces.feed(text.substr(i, 1));
   pieces.finish();
+  TEST_ASSERT_FALSE(pieces.events().empty());
   TEST_ASSERT_EQUAL_size_t(1, pieces.events()[0].exdates.size());
   TEST_ASSERT_EQUAL_size_t(3, cal::expandEvents(pieces, 20746, 20753).size());
 
@@ -470,6 +481,7 @@ void test_parser_long_and_many_exceptions() {
       many + "20261022T090000Z\r\n");
   const cal::Parser full = parse(calendar(series + series));
   TEST_ASSERT_TRUE(full.truncated());
+  TEST_ASSERT_GREATER_THAN_size_t(1, full.events().size());
   TEST_ASSERT_EQUAL_size_t(cal::kMaxExceptions, full.events()[0].exdates.size());
   TEST_ASSERT_EQUAL_size_t(0, full.events()[1].exdates.size());
 }
@@ -494,6 +506,7 @@ void test_parser_open_series_and_zone_parts() {
   }
   const cal::Parser zones =
       parse(calendar(history + "END:VTIMEZONE\r\n" + event("DTSTART;TZID=Z:20261022T090000\r\n")));
+  TEST_ASSERT_FALSE(zones.events().empty());
   const cal::Zone* zone = zones.zone(zones.events()[0].start.zone);
   TEST_ASSERT_NOT_NULL(zone);
   TEST_ASSERT_EQUAL_size_t(cal::kMaxObservances, zone->observances.size());
@@ -634,6 +647,69 @@ void test_expand_zones_and_lengths() {
   }
 }
 
+void test_expand_until_keeps_the_running_occurrence() {
+  // Five days every week, the last one starts on the UNTIL day (19th) and
+  // runs to the 23rd, where the window begins.
+  const std::string weeks =
+      calendar(event("SUMMARY:Lang\r\nDTSTART;VALUE=DATE:20261005\r\n"
+                     "DTEND;VALUE=DATE:20261010\r\nRRULE:FREQ=WEEKLY;UNTIL=20261019\r\n"));
+  const cal::Parser last_day = parse(weeks, utc(2026, 10, 23, 0, 0), utc(2026, 10, 30, 0, 0));
+  TEST_ASSERT_EQUAL_STRING("Lang@20261019+4", expanded(last_day, 20749, 20756).c_str());
+  // Long after the end the series takes no place.
+  const cal::Parser later = parse(weeks, utc(2026, 11, 9, 0, 0), utc(2026, 11, 16, 0, 0));
+  TEST_ASSERT_EQUAL_size_t(0, later.events().size());
+}
+
+void test_expand_until_as_a_date() {
+  // UNTIL without a time includes the whole day, also for timed events.
+  const cal::Parser parser = parse(calendar(
+      event("SUMMARY:T\r\nDTSTART:20261020T170000Z\r\nRRULE:FREQ=DAILY;UNTIL=20261022\r\n")));
+  TEST_ASSERT_EQUAL_STRING("T@20261020T1900 | T@20261021T1900 | T@20261022T1900",
+                           expanded(parser, 20746, 20753).c_str());
+}
+
+void test_expand_all_day_series_across_clock_changes() {
+  // Summer time ends on 2026-10-25 and begins on 2027-03-28: every day
+  // once, none moved.
+  const std::string autumn =
+      calendar(event("SUMMARY:D\r\nDTSTART;VALUE=DATE:20261024\r\nRRULE:FREQ=DAILY;COUNT=3\r\n"));
+  TEST_ASSERT_EQUAL_STRING(
+      "D@20261024+0 | D@20261025+0 | D@20261026+0",
+      expanded(parse(autumn, utc(2026, 10, 23, 0, 0), utc(2026, 10, 30, 0, 0)),
+               cal::daysFromCivil(2026, 10, 23), cal::daysFromCivil(2026, 10, 30))
+          .c_str());
+  const std::string spring =
+      calendar(event("SUMMARY:W\r\nDTSTART;VALUE=DATE:20270321\r\nDTEND;VALUE=DATE:20270323\r\n"
+                     "RRULE:FREQ=WEEKLY;COUNT=3\r\n"));
+  TEST_ASSERT_EQUAL_STRING(
+      "W@20270321+1 | W@20270328+1 | W@20270404+1",
+      expanded(parse(spring, utc(2027, 3, 20, 0, 0), utc(2027, 4, 10, 0, 0)),
+               cal::daysFromCivil(2027, 3, 20), cal::daysFromCivil(2027, 4, 10))
+          .c_str());
+}
+
+void test_expand_range_this_and_future() {
+  // RANGE=THISANDFUTURE is not supported: only the named occurrence is
+  // replaced, the later ones stay as the series has them.
+  const cal::Parser parser = parse(calendar(
+      event("UID:t\r\nSUMMARY:Alt\r\nDTSTART:20261020T090000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\n") +
+      event("UID:t\r\nSUMMARY:Neu\r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20261021T090000Z\r\n"
+            "DTSTART:20261021T110000Z\r\n")));
+  TEST_ASSERT_EQUAL_STRING("Alt@20261020T1100 | Neu@20261021T1300 | Alt@20261022T1100",
+                           expanded(parser, 20746, 20753).c_str());
+}
+
+void test_expand_utc_as_time_zone_name() {
+  // No VTIMEZONE needed for UTC; an excluded date in the same zone counts.
+  const cal::Parser parser = parse(
+      calendar(event("SUMMARY:U\r\nDTSTART;TZID=UTC:20261020T090000\r\nRRULE:FREQ=DAILY;COUNT=2\r\n"
+                     "EXDATE;TZID=UTC:20261021T090000\r\n") +
+               event("SUMMARY:E\r\nDTSTART;TZID=Etc/UTC:20261020T100000\r\n")));
+  TEST_ASSERT_EQUAL_STRING("U@20261020T1100 | E@20261020T1200",
+                           expanded(parser, 20746, 20753).c_str());
+  TEST_ASSERT_EQUAL_size_t(0, parser.unknownZones());
+}
+
 // --- Agenda ----------------------------------------------------------------------------
 
 void test_agenda_morning() {
@@ -658,6 +734,7 @@ void test_agenda_during_the_day() {
   // 12:50: the stand-up is over (it stays until midnight), lunch is running,
   // the dentist is next.
   auto agenda = weekAgenda(kNow + 308 * 60);
+  TEST_ASSERT_GREATER_THAN_size_t(1, agenda.size());
   TEST_ASSERT_EQUAL_STRING(
       "08:30 Team-Standup | 12:30 Mittagessen mit Jonas (läuft) | 17:15 *Zahnarzt (in 4 h)",
       entries(agenda[0]).c_str());
@@ -687,6 +764,7 @@ void test_agenda_multi_day() {
   const int64_t today = cal::localDay(kNow);
   const auto agenda =
       cal::buildAgenda(cal::expandEvents(parser, today, today + 7), kNow, ui::Language::kGerman);
+  TEST_ASSERT_GREATER_THAN_size_t(6, agenda.size());
   TEST_ASSERT_EQUAL_STRING("[Urlaub] bis 30.10. | 18:00 *Messe (in 10 h)",
                            entries(agenda[0]).c_str());
   TEST_ASSERT_EQUAL_STRING("[Urlaub] bis 30.10. | [Messe] bis Do", entries(agenda[1]).c_str());
@@ -1078,6 +1156,11 @@ int main(int, char**) {
   RUN_TEST(test_expand_week);
   RUN_TEST(test_expand_exceptions);
   RUN_TEST(test_expand_zones_and_lengths);
+  RUN_TEST(test_expand_until_keeps_the_running_occurrence);
+  RUN_TEST(test_expand_until_as_a_date);
+  RUN_TEST(test_expand_all_day_series_across_clock_changes);
+  RUN_TEST(test_expand_range_this_and_future);
+  RUN_TEST(test_expand_utc_as_time_zone_name);
   RUN_TEST(test_agenda_morning);
   RUN_TEST(test_emoji_in_titles);
   RUN_TEST(test_agenda_during_the_day);

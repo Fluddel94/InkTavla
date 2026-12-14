@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/reference_image.h"
 #include "core/time.h"
 #include "hal/png.h"
 #include "ui/bitmap.h"
@@ -53,37 +54,15 @@ std::vector<Section> list(const char* fixture) {
                                              all, 20)}};
 }
 
-std::string readFile(const std::string& path) {
-  std::ifstream file(path, std::ios::binary);
-  std::stringstream buffer;
-  buffer << file.rdbuf();
-  return buffer.str();
-}
-
-void writeFile(const std::string& path, const std::string& data) {
-  std::filesystem::create_directories(std::filesystem::path(path).parent_path());
-  std::ofstream(path, std::ios::binary) << data;
-}
-
 void check(const ui::Bitmap& bitmap, const char* name) {
-  const std::string png =
-      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride());
-  writeFile(std::string(".pio/preview/") + name + ".png", png);
-  const std::string reference = std::string("test/fixtures/ui/") + name + ".png";
-  if (std::getenv("INKTAVLA_UPDATE_PREVIEWS") != nullptr) {
-    writeFile(reference, png);
-    return;
-  }
-  const std::string expected = readFile(reference);
-  TEST_ASSERT_TRUE_MESSAGE(!expected.empty(), ("missing reference " + reference).c_str());
-  TEST_ASSERT_TRUE_MESSAGE(hal::png::criticalChunks(expected) == png,
-                           ("differs from " + reference + ", see .pio/preview/").c_str());
+  test_support::checkPng(
+      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride()), name);
 }
 
 }  // namespace
 
 void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
-void tearDown() {}
+void tearDown() { test_support::ignoreIfReferencesWritten(); }
 
 // Departures from real responses in columns of the screen: minutes with a
 // cancellation, coupled trains and a replacement bus (Holzkirchen), the

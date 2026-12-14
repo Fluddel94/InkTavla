@@ -253,6 +253,7 @@ void test_controller_first_step_fetches_and_shows_full() {
   TEST_ASSERT_EQUAL_size_t(1, a.calls.size());
   TEST_ASSERT_EQUAL_size_t(1, display.updates().size());
   TEST_ASSERT_TRUE(display.updates()[0].mode == hal::Refresh::kFull);
+  TEST_ASSERT_GREATER_THAN_size_t(1, c.state().contents.size());
   TEST_ASSERT_TRUE(c.state().contents[0].state == DataState::kFresh);
   TEST_ASSERT_TRUE(c.state().contents[1].state == DataState::kFresh);  // nothing to fetch
   TEST_ASSERT_EQUAL_HEX8(0xFF, display.panel()[0]);
@@ -297,6 +298,7 @@ void test_controller_bridges_failures_then_shows_age() {
   // counts as fresh for 60 s.
   while (clock.ms < 200000) {
     const int64_t wait = c.step();
+    TEST_ASSERT_FALSE(c.state().contents.empty());
     if (c.state().contents[0].state != DataState::kFresh) break;
     clock.advance(std::max<int64_t>(wait, 1));
   }
@@ -325,6 +327,7 @@ void test_controller_not_set_up_is_never_fetched() {
   c.setNetworkConnected(true);
   for (int i = 0; i < 5; i++) clock.advance(c.step());
   TEST_ASSERT_EQUAL_size_t(0, a.calls.size());
+  TEST_ASSERT_FALSE(c.state().contents.empty());
   TEST_ASSERT_TRUE(c.state().contents[0].state == DataState::kNotSetUp);
 }
 
@@ -339,6 +342,7 @@ void test_controller_one_failing_content_does_not_stop_others() {
   c.addContent(good);
   c.setNetworkConnected(true);
   for (int i = 0; i < 30; i++) clock.advance(std::max<int64_t>(c.step(), 1));
+  TEST_ASSERT_GREATER_THAN_size_t(1, c.state().contents.size());
   TEST_ASSERT_TRUE(c.state().contents[0].state == DataState::kNoData);
   TEST_ASSERT_TRUE(c.state().contents[1].state == DataState::kFresh);
   TEST_ASSERT_TRUE(good.calls.size() >= 2);
@@ -555,6 +559,7 @@ void test_controller_logs_retry_after() {
       "fetch failed: HTTP 429 (0.0 s), retry-after Tue, 08 Dec 2026 17:22:00 GMT", w[1].c_str());
   // Fits with a two-digit duration ("12.3 s", the limit of the requests).
   TEST_ASSERT_TRUE(w[1].size() + 1 < core::kLogTextSize);
+  TEST_ASSERT_FALSE(c.sourceReports().empty());
   TEST_ASSERT_EQUAL_STRING("HTTP 429", c.sourceReports()[0].problem.c_str());
   core::setLogClock(nullptr, nullptr);
 }
@@ -588,11 +593,13 @@ void test_controller_logs_failures_once_and_the_recovery() {
   TEST_ASSERT_EQUAL_size_t(1, e.size());
   TEST_ASSERT_EQUAL_STRING("failing for 30 min (33 attempts): timed out after 0 bytes",
                            e[0].c_str());
+  TEST_ASSERT_FALSE(c.sourceReports().empty());
   const core::SourceReport r = c.sourceReports()[0];
   TEST_ASSERT_EQUAL_STRING("test", r.name.c_str());
   TEST_ASSERT_TRUE(r.failures_in_row > 30);
   TEST_ASSERT_EQUAL_STRING("timed out after 0 bytes", r.problem.c_str());
   TEST_ASSERT_TRUE(r.state == DataState::kStale);
+  TEST_ASSERT_FALSE(core::publishedSourceReports().empty());
   TEST_ASSERT_EQUAL_STRING("timed out after 0 bytes",
                            core::publishedSourceReports()[0].problem.c_str());
   TEST_ASSERT_TRUE(core::publishedSourceReports()[0].state == DataState::kStale);
@@ -700,6 +707,8 @@ void test_controller_draws_in_the_checkpoints_of_a_long_fetch() {
     return ms;
   });
   clock.advance(c.step());  // first fetch: nothing shown yet, nothing drawn
+  TEST_ASSERT_FALSE(slow.frames_before.empty());
+  TEST_ASSERT_FALSE(slow.frames_after.empty());
   TEST_ASSERT_EQUAL(slow.frames_before[0], slow.frames_after[0]);
 
   slow.duration_ms = 130000;  // over two minutes
@@ -708,6 +717,8 @@ void test_controller_draws_in_the_checkpoints_of_a_long_fetch() {
   };
   c.requestUpdate();
   c.step();
+  TEST_ASSERT_GREATER_THAN_size_t(1, slow.frames_before.size());
+  TEST_ASSERT_GREATER_THAN_size_t(1, slow.frames_after.size());
   const size_t from = slow.frames_before[1];
   const size_t to = slow.frames_after[1];
   TEST_ASSERT_EQUAL(from + 3, to);  // the page, then the minutes 1 and 2
@@ -715,6 +726,7 @@ void test_controller_draws_in_the_checkpoints_of_a_long_fetch() {
   TEST_ASSERT_EQUAL_INT64(1, renderer.states[from + 1].wall_s % 60);
   TEST_ASSERT_EQUAL_INT64(1, renderer.states[from + 2].wall_s % 60);
   TEST_ASSERT_TRUE(renderer.states[from + 2].wall_s - renderer.states[from + 1].wall_s == 60);
+  TEST_ASSERT_FALSE(c.sourceReports().empty());
   const core::SourceReport report = c.sourceReports()[0];
   TEST_ASSERT_EQUAL_UINT32(130000, report.last_duration_ms);
   TEST_ASSERT_EQUAL_UINT32(2, report.successes);
@@ -868,9 +880,11 @@ void test_controller_fetches_nothing_before_the_first_connection() {
   TEST_ASSERT_EQUAL(0, a.calls.size());
   TEST_ASSERT_EQUAL(0, b.calls.size());
   TEST_ASSERT_EQUAL(0, logged(seq, core::LogLevel::kWarning).size());
+  TEST_ASSERT_FALSE(c.sourceReports().empty());
   TEST_ASSERT_EQUAL_UINT32(0, c.sourceReports()[0].failures);
   TEST_ASSERT_EQUAL_UINT32(0, core::faultCounts().sinceStart("test"));
   TEST_ASSERT_EQUAL_UINT32(0, core::faultCounts().sinceStart(core::kWifiFaults));
+  TEST_ASSERT_FALSE(c.state().contents.empty());
   TEST_ASSERT_TRUE(c.state().contents[0].state == DataState::kNoData);  // as before
 
   c.setNetworkConnected(true);
@@ -901,7 +915,8 @@ void test_controller_counts_drops_and_failures_after_the_first_connection() {
   const std::vector<std::string> w = logged(seq, core::LogLevel::kWarning);
   TEST_ASSERT_EQUAL_size_t(1, w.size());
   TEST_ASSERT_EQUAL_STRING("fetch failed: no network (0.0 s)", w[0].c_str());
-  TEST_ASSERT_FALSE(c.state().network_connected);        // after the grace period
+  TEST_ASSERT_FALSE(c.state().network_connected);  // after the grace period
+  TEST_ASSERT_FALSE(c.sourceReports().empty());
   TEST_ASSERT_TRUE(c.sourceReports()[0].failures >= 4);  // attempts (10, 20, 40, 60 s ...)
   TEST_ASSERT_EQUAL_UINT32(1, core::faultCounts().sinceStart(core::kWifiFaults));
   TEST_ASSERT_EQUAL_UINT32(1, core::faultCounts().sinceStart("test"));
@@ -919,6 +934,7 @@ void test_controller_counts_drops_and_failures_after_the_first_connection() {
   core::addFaultCounts(report, clock.wallTime());
   TEST_ASSERT_EQUAL_UINT32(1, report.wifi_drops);
   TEST_ASSERT_EQUAL_UINT32(1, report.wifi_drops_24h);
+  TEST_ASSERT_FALSE(report.sources.empty());
   TEST_ASSERT_EQUAL_UINT32(2, report.sources[0].fails);
   TEST_ASSERT_EQUAL_UINT32(2, report.sources[0].fails_24h);
 }

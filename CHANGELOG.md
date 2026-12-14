@@ -47,6 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Calendar: broken entries no longer take other events with them, series
   that do not reach the coming days no longer count towards the limit of 400,
   and very large or broken files can no longer use up the memory.
+- Calendar: a series of events of several days with an end date could
+  disappear while its last occurrence was still running.
+- Calendar: times given in the time zone `UTC` without a description of the
+  zone were shown one or two hours off.
 
 ## [1.1.0] - 2026-12-11
 

@@ -96,6 +96,7 @@ void test_read_reports_broken_json() {
 
 void test_read_fixture_and_convert_fields() {
   const std::vector<Departure> d = parse("parse_deps.json");
+  TEST_ASSERT_GREATER_THAN_size_t(6, d.size());
   TEST_ASSERT_EQUAL_STRING("S3", d[0].line.c_str());
   TEST_ASSERT_TRUE(d[0].planned == 1791030060);  // ms -> s
   TEST_ASSERT_TRUE(d[0].transport == TransportType::kSBahn);
@@ -126,6 +127,7 @@ void test_messages_incident_warns_info_is_ignored() {
 
 void test_messages_missing_fields_and_product_fallback() {
   const std::vector<Departure> d = parse("rules_messages.json");
+  TEST_ASSERT_GREATER_THAN_size_t(4, d.size());
   TEST_ASSERT_FALSE(d[2].realtime);                          // no "realtime" field
   TEST_ASSERT_FALSE(d[2].warning);                           // no "infos" field
   TEST_ASSERT_TRUE(d[3].transport == TransportType::kTram);  // "product" fallback
@@ -138,11 +140,13 @@ void test_messages_missing_fields_and_product_fallback() {
 void test_early_termination_stopping_here_shows_new_destination() {
   // "Fährt nur bis Ostbahnhof." in the fixture: the dot is not shown.
   const std::vector<Departure> d = parse("rules_early_termination.json");
+  TEST_ASSERT_FALSE(d.empty());
   TEST_ASSERT_EQUAL_STRING("S2>Ostbahnhof!", describe({d[0]}).c_str());
 }
 
 void test_early_termination_cancelled_keeps_original_destination() {
   const std::vector<Departure> d = parse("rules_early_termination.json");
+  TEST_ASSERT_GREATER_THAN_size_t(1, d.size());
   TEST_ASSERT_EQUAL_STRING("S2>Petershausen!x", describe({d[1]}).c_str());
 }
 
@@ -165,6 +169,7 @@ void test_early_termination_without_stop_name_keeps_destination() {
 
 void test_split_train_fixed_short_form_in_both_orders() {
   const std::vector<Departure> d = parse("rules_split_trains.json");
+  TEST_ASSERT_GREATER_THAN_size_t(1, d.size());
   TEST_ASSERT_EQUAL_STRING("S1>Flugh./Freising", describe({d[0]}).c_str());
   TEST_ASSERT_FALSE(d[0].multi_destination);
   TEST_ASSERT_EQUAL_STRING("S1>Flugh./Freising", describe({d[1]}).c_str());
@@ -172,6 +177,7 @@ void test_split_train_fixed_short_form_in_both_orders() {
 
 void test_split_train_coupled_regional_trains_sorted_by_line() {
   const std::vector<Departure> d = parse("rules_split_trains.json");
+  TEST_ASSERT_GREATER_THAN_size_t(3, d.size());
   TEST_ASSERT_EQUAL_STRING("RB>Bayrischzell/Lenggries/Tegernsee", describe({d[2]}).c_str());
   TEST_ASSERT_TRUE(d[2].multi_destination);
   TEST_ASSERT_TRUE(d[2].transport == TransportType::kTrain);
@@ -180,12 +186,14 @@ void test_split_train_coupled_regional_trains_sorted_by_line() {
 
 void test_split_train_unknown_pairing_keeps_api_order() {
   const std::vector<Departure> d = parse("rules_split_trains.json");
+  TEST_ASSERT_GREATER_THAN_size_t(4, d.size());
   TEST_ASSERT_EQUAL_STRING("S6>Tutzing/Starnberg", describe({d[4]}).c_str());
   TEST_ASSERT_TRUE(d[4].multi_destination);
 }
 
 void test_split_train_duplicate_destination_gives_one_row_with_warning() {
   const std::vector<Departure> d = parse("rules_split_trains.json");
+  TEST_ASSERT_GREATER_THAN_size_t(5, d.size());
   TEST_ASSERT_EQUAL_STRING("S4>Geltendorf!", describe({d[5]}).c_str());
   TEST_ASSERT_FALSE(d[5].multi_destination);
 }
@@ -208,6 +216,7 @@ void test_split_train_not_combined() {
 
 void test_combined_delay_is_smallest_realtime_delay() {
   const std::vector<Departure> d = parse("rules_split_trains.json");
+  TEST_ASSERT_GREATER_THAN_size_t(2, d.size());
   TEST_ASSERT_EQUAL_INT(1, d[0].delay_minutes);  // S1: 3 and 1
   TEST_ASSERT_TRUE(d[0].realtime);
   TEST_ASSERT_EQUAL_INT(2, d[2].delay_minutes);  // RB: 2 and 4, 5 without real time
@@ -216,6 +225,7 @@ void test_combined_delay_is_smallest_realtime_delay() {
 
 void test_combined_delay_without_realtime_keeps_first_part() {
   const std::vector<Departure> d = parse("rules_split_trains.json");
+  TEST_ASSERT_GREATER_THAN_size_t(3, d.size());
   TEST_ASSERT_EQUAL_INT(3, d[3].delay_minutes);  // RE: first part 3, second 0
   TEST_ASSERT_FALSE(d[3].realtime);
 }
@@ -288,6 +298,7 @@ void test_replacement_duplicate_result_stays_sorted() {
 void test_sev_labels_and_flags() {
   const std::vector<Departure> d = parse("parse_deps.json");
   // S-Bahn replacement: BUS with label "S3"
+  TEST_ASSERT_GREATER_THAN_size_t(5, d.size());
   TEST_ASSERT_EQUAL_STRING("SEV>Deisenhofen", describe({d[4]}).c_str());
   TEST_ASSERT_TRUE(d[4].replacement && d[4].bus);
   TEST_ASSERT_TRUE(d[4].transport == TransportType::kBus);
@@ -304,6 +315,7 @@ void test_selection_none_shows_all_lines() {
       "RB55>M\xC3\xBCnchen Hbf | SEV>Deisenhofen | SEV>Rosenheim | 361>Schliersee, Bahnhof | "
       "S3>Holzkirchen",
       d);
+  TEST_ASSERT_GREATER_THAN_size_t(2, d.size());
   TEST_ASSERT_EQUAL_INT(0, d[2].delay_minutes);
 }
 
@@ -338,6 +350,7 @@ void test_selection_rb55_both_directions() {
 void test_selection_regional_bus_without_train_replacement() {
   const std::vector<Departure> d = parse("parse_deps.json", "361:H:R");
   assertRows("361>Schliersee, Bahnhof", d);
+  TEST_ASSERT_FALSE(d.empty());
   TEST_ASSERT_TRUE(d[0].bus);
 }
 
@@ -348,6 +361,7 @@ void test_sorted_by_planned_plus_delay_stable() {
   // S3 +0 (5 late) = +5, S4 +2, S6 +4 (1 early, shown on time) = +4, S8 +5
   // (tie with S3). Sorted as shown, so 1 or 2 minutes early count as on time.
   assertRows("S4>Trudering | S6>Zorneding | S3>Holzkirchen | S8>Flughafen M\xC3\xBCnchen", d);
+  TEST_ASSERT_GREATER_THAN_size_t(2, d.size());
   TEST_ASSERT_TRUE(d[1].expected() == kRulesStart + 4 * 60);
   TEST_ASSERT_TRUE(d[2].planned == kRulesStart);
   TEST_ASSERT_TRUE(d[2].expected() == kRulesStart + 5 * 60);
@@ -401,12 +415,14 @@ void test_real_early_termination_still_stopping_here() {
   // Gmund is before Schaftlach: the train still stops here, the API marks it
   // as not cancelled, so the new destination is shown.
   const std::vector<Departure> d = parse("gmund_20261019.json");
+  TEST_ASSERT_FALSE(d.empty());
   TEST_ASSERT_EQUAL_STRING("RB57>Schaftlach!", describe({d[0]}).c_str());
 }
 
 void test_real_early_termination_cancelled_here() {
   // Holzkirchen is after Schaftlach: cancelled here, original destination.
   const std::vector<Departure> d = parse("holzkirchen_20261019.json");
+  TEST_ASSERT_FALSE(d.empty());
   TEST_ASSERT_EQUAL_STRING("RB57>M\xC3\xBCnchen Hbf!x", describe({d[0]}).c_str());
 }
 
@@ -415,6 +431,7 @@ void test_real_coupled_train_with_one_part_cancelled() {
   // its own; RB 55/56 are combined (same destination -> one destination) and
   // get the real-time delay of RB 55, as RB 56 has no real-time data.
   const std::vector<Departure> d = parse("holzkirchen_20261019.json");
+  TEST_ASSERT_GREATER_THAN_size_t(2, d.size());
   TEST_ASSERT_EQUAL_STRING("RB>M\xC3\xBCnchen Hbf", describe({d[2]}).c_str());
   TEST_ASSERT_TRUE(d[2].planned == d[0].planned);
   TEST_ASSERT_EQUAL_INT(6, d[2].delay_minutes);
@@ -430,11 +447,13 @@ void test_real_s1_split_train() {
       "S1>Leuchtenbergring | S1>Flugh./Freising! | S1>Leuchtenbergring | S1>Flugh./Freising | "
       "S1>Leuchtenbergring | S1>Flugh./Freising | S1>Leuchtenbergring | S1>Leuchtenbergring",
       d);
+  TEST_ASSERT_GREATER_THAN_size_t(1, d.size());
   TEST_ASSERT_EQUAL_INT(3, d[1].delay_minutes);
 }
 
 void test_real_coupled_regional_trains() {
   const std::vector<Departure> d = parse("schaftlach_20261019.json", "", DirectionFilter::kAll, 14);
+  TEST_ASSERT_GREATER_THAN_size_t(11, d.size());
   TEST_ASSERT_EQUAL_STRING("RB>M\xC3\xBCnchen Hbf", describe({d[8]}).c_str());
   TEST_ASSERT_FALSE(d[8].multi_destination);
   TEST_ASSERT_EQUAL_STRING("RB>Lenggries/Tegernsee", describe({d[11]}).c_str());
@@ -445,11 +464,13 @@ void test_real_train_replacement_buses() {
   // Replacement buses for regional trains now also come as BUS: with the
   // line as label ("RB56", Schaftlach) or with an empty label (Pasing).
   const std::vector<Departure> s = parse("schaftlach_20261019.json");
+  TEST_ASSERT_FALSE(s.empty());
   TEST_ASSERT_EQUAL_STRING("SEV>Holzkirchen", describe({s[0]}).c_str());
   TEST_ASSERT_TRUE(s[0].replacement && s[0].bus);
   TEST_ASSERT_TRUE(s[0].transport == TransportType::kBus);
   // The label matches the line selection directly.
   const std::vector<Departure> rb56 = parse("schaftlach_20261019.json", "RB56:H:Z");
+  TEST_ASSERT_FALSE(rb56.empty());
   TEST_ASSERT_EQUAL_STRING("SEV>Lenggries", describe({rb56[0]}).c_str());
 
   bool found = false;
@@ -508,6 +529,7 @@ void test_sections_split_one_response() {
   load("pasing_20261019.json", doc);
   widgets::mvg::Config config;
   config.sections.resize(2);
+  TEST_ASSERT_GREATER_THAN_size_t(1, config.sections.size());
   config.sections[0].name = "Stadt";
   config.sections[0].lines.parse("S4:H:S,19:H:T");
   config.sections[1].name = "Raus";
@@ -539,6 +561,7 @@ void test_departed_trips_are_dropped_before_drawing() {
   widgets::mvg::Config config;
   config.lines.parse("S4:H:S");
   const auto sections = widgets::mvg::departureSections(doc, config, 3);
+  TEST_ASSERT_FALSE(sections.empty());
   assertRows("S4>Trudering | S4>Trudering | S4>Ostbahnhof", sections[0].departures);
   const int64_t first = sections[0].departures[0].expected();  // 22:27
   const int64_t second = sections[0].departures[1].expected();
@@ -613,6 +636,7 @@ void test_incidents_belong_to_their_trip() {
 // kept.
 void test_incident_text_is_cleaned() {
   const std::vector<Departure> d = parse("rules_messages.json");
+  TEST_ASSERT_GREATER_THAN_size_t(1, d.size());
   TEST_ASSERT_EQUAL_size_t(0, d[0].incidents.size());  // INFO only
   TEST_ASSERT_EQUAL_size_t(1, d[1].incidents.size());
   TEST_ASSERT_EQUAL_STRING("Verspätungen wegen einer Signalstörung",
@@ -654,6 +678,7 @@ void test_incidents_merged_and_lines_sorted() {
   std::vector<widgets::mvg::Incident> odd;
   odd.push_back({"y", {"S12345678901234567890123", "S2"}});
   const std::vector<std::string> odd_sorted = widgets::mvg::incidentLines(odd);
+  TEST_ASSERT_FALSE(odd_sorted.empty());
   TEST_ASSERT_EQUAL_STRING("S2", odd_sorted[0].c_str());
   // Long texts are cut at a character boundary and end with "…", at most
   // kMaxIncidents texts.
@@ -673,6 +698,7 @@ void test_incidents_merged_and_lines_sorted() {
                                                 return u;
                                               }(),
                                           {"S1"}}});
+  TEST_ASSERT_FALSE(umlauts.empty());
   TEST_ASSERT_EQUAL_size_t(widgets::mvg::kMaxIncidentLength - 1, umlauts[0].message.size());
 }
 

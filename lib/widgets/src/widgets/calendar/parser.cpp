@@ -278,7 +278,10 @@ uint8_t Parser::zoneIndex(std::string_view tzid) {
 
 bool Parser::parseDateParam(std::string_view value, DateTime& out) {
   const bool date_only = equalsUpper(param("VALUE"), "DATE");
-  return parseDateTime(value, date_only, zoneIndex(param("TZID")), out);
+  // UTC needs no VTIMEZONE: the same as a value ending in "Z".
+  const std::string_view tzid = param("TZID");
+  const bool utc = equalsUpper(tzid, "UTC") || equalsUpper(tzid, "ETC/UTC");
+  return parseDateTime(value, date_only, utc ? kZoneUtc : zoneIndex(tzid), out);
 }
 
 void Parser::handleLine() {
@@ -484,8 +487,10 @@ void Parser::finishEvent() {
   const bool overlaps = start <= to_local_ && end >= from_local_;
   bool keep = false;
   if (recurring) {
-    keep =
-        start <= to_local_ && (!e.rule.until.valid() || e.rule.until.localSeconds() >= from_local_);
+    // UNTIL limits the starts: the last occurrence may still be running.
+    keep = start <= to_local_ &&
+           (!e.rule.until.valid() ||
+            e.rule.until.localSeconds() + std::max<int64_t>(0, end - start) >= from_local_);
     // Series without an occurrence in the window ("10 times from 2019", a
     // birthday in another month) would only fill the kMaxEvents places.
     if (keep) keep = seriesReachesWindow(e, end - start, from_local_, to_local_);

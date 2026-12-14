@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/reference_image.h"
 #include "core/config.h"
 #include "core/time.h"
 #include "hal/png.h"
@@ -226,31 +227,9 @@ core::ConfigIssues parse(const char* json, route::Config& out) {
 
 // --- Reference images ---------------------------------------------------------
 
-std::string readFile(const std::string& path) {
-  std::ifstream file(path, std::ios::binary);
-  std::stringstream buffer;
-  buffer << file.rdbuf();
-  return buffer.str();
-}
-
-void writeFile(const std::string& path, const std::string& data) {
-  std::filesystem::create_directories(std::filesystem::path(path).parent_path());
-  std::ofstream(path, std::ios::binary) << data;
-}
-
 void check(const ui::Bitmap& bitmap, const char* name) {
-  const std::string png =
-      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride());
-  writeFile(std::string(".pio/preview/") + name + ".png", png);
-  const std::string reference = std::string("test/fixtures/ui/") + name + ".png";
-  if (std::getenv("INKTAVLA_UPDATE_PREVIEWS") != nullptr) {
-    writeFile(reference, png);
-    return;
-  }
-  const std::string expected = readFile(reference);
-  TEST_ASSERT_TRUE_MESSAGE(!expected.empty(), ("missing reference " + reference).c_str());
-  TEST_ASSERT_TRUE_MESSAGE(hal::png::criticalChunks(expected) == png,
-                           ("differs from " + reference + ", see .pio/preview/").c_str());
+  test_support::checkPng(
+      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride()), name);
 }
 
 // Columns of the steps M and L side by side (gap 26 px like the screen).
@@ -277,7 +256,7 @@ void drawColumns(route::RouteSource& source, int64_t now, ui::Language language,
 }  // namespace
 
 void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
-void tearDown() {}
+void tearDown() { test_support::ignoreIfReferencesWritten(); }
 
 // --- Configuration ---------------------------------------------------------------
 
@@ -328,6 +307,7 @@ void test_config_always_and_long_windows_every_3_minutes() {
 // The road of each jam and a closure on the route.
 void test_jam_roads_and_closure() {
   route::Trip trip = build({northA7()});
+  TEST_ASSERT_FALSE(trip.routes.empty());
   TEST_ASSERT_TRUE(trip.routes[0].jams.size() >= 1);
   for (const route::Jam& j : trip.routes[0].jams) TEST_ASSERT_EQUAL_STRING("A7", j.road.c_str());
   TEST_ASSERT_FALSE(trip.routes[0].closure);
@@ -405,6 +385,7 @@ void test_alternatives_limit() {
 
 void test_jams_from_two_minutes_road_works_never() {
   const route::Trip trip = build({northA7()});
+  TEST_ASSERT_FALSE(trip.routes.empty());
   const auto& jams = trip.routes[0].jams;
   TEST_ASSERT_EQUAL(2, static_cast<int>(jams.size()));  // 300 s and 150 s; not 60 s, 0 s
   TEST_ASSERT_TRUE(jams[0].full);                       // JAM, magnitude 2
@@ -415,6 +396,7 @@ void test_jams_from_two_minutes_road_works_never() {
 
 void test_shape_is_simplified() {
   const route::Trip trip = build({northA7()});
+  TEST_ASSERT_FALSE(trip.routes.empty());
   const auto& shape = trip.routes[0].shape;
   TEST_ASSERT_TRUE(shape.size() >= 5);
   TEST_ASSERT_TRUE(shape.size() <= route::kMaxShapePoints);
@@ -425,6 +407,7 @@ void test_shape_is_simplified() {
 
 void test_names_from_the_own_part() {
   const route::Trip trip = build({northA7(), southB19(), middleSt2290()});
+  TEST_ASSERT_GREATER_THAN_size_t(2, trip.routes.size());
   TEST_ASSERT_EQUAL_STRING("A7", route::routeName(trip.routes[0], ui::Language::kGerman).c_str());
   // The Hauptstraße is longer on its own part, but a number ranks first.
   TEST_ASSERT_EQUAL_STRING("St2290",
@@ -438,8 +421,10 @@ void test_side_when_no_road_and_equal_names() {
   // Two routes on the same road number, one north and one south.
   Fake north = northA7();
   Fake south = southB19();
+  TEST_ASSERT_FALSE(south.sections.empty());
   south.sections[0].number = "A7";
   const route::Trip trip = build({north, south});
+  TEST_ASSERT_GREATER_THAN_size_t(1, trip.routes.size());
   TEST_ASSERT_EQUAL_STRING("A7 Nord",
                            route::routeName(trip.routes[0], ui::Language::kGerman).c_str());
   TEST_ASSERT_EQUAL_STRING("A7 South",
@@ -448,6 +433,7 @@ void test_side_when_no_road_and_equal_names() {
   Fake plain = southB19();
   plain.sections.clear();
   const route::Trip sides = build({northA7(), plain});
+  TEST_ASSERT_GREATER_THAN_size_t(1, sides.routes.size());
   TEST_ASSERT_EQUAL_STRING("Süd", route::routeName(sides.routes[1], ui::Language::kGerman).c_str());
 }
 
@@ -465,12 +451,15 @@ void test_route_keeps_its_name() {
   // Next update: the St2290 is gone, so the B19 alone would be named after
   // a different part; it keeps "B19" anyway. A renamed previous trip shows it.
   route::Trip previous = first;
+  TEST_ASSERT_GREATER_THAN_size_t(2, previous.routes.size());
   previous.routes[2].road = "B19 alt";
   const route::Trip next = build({northA7(), southB19()}, 2, previous);
+  TEST_ASSERT_GREATER_THAN_size_t(1, next.routes.size());
   TEST_ASSERT_EQUAL_STRING("B19 alt", next.routes[1].road.c_str());
   // Not if another route has that name now.
   previous.routes[2].road = "A7";
   const route::Trip clash = build({northA7(), southB19()}, 2, previous);
+  TEST_ASSERT_GREATER_THAN_size_t(1, clash.routes.size());
   TEST_ASSERT_EQUAL_STRING("B19", clash.routes[1].road.c_str());
 }
 
@@ -811,6 +800,7 @@ void test_route_test_places_and_reply() {
   TEST_ASSERT_EQUAL_STRING("A7", routes[0]["name"]);
   TEST_ASSERT_EQUAL(41 * 60, routes[0]["travel_s"].as<int>());
   TEST_ASSERT_EQUAL(390, routes[0]["delay_s"].as<int>());
+  TEST_ASSERT_FALSE(trip.routes.empty());
   TEST_ASSERT_EQUAL_size_t(trip.routes[0].shape.size(), routes[0]["shape"].size());
   TEST_ASSERT_EQUAL(0, routes[0]["shape"][0][2].as<int>());  // along the route
   TEST_ASSERT_EQUAL_size_t(2, routes[0]["jams"].size());

@@ -102,6 +102,17 @@ void checkField(const std::string& id, JsonObjectConst f) {
     doc[key] = value;
     return doc;
   };
+  // A missing entry is reported here instead of crashing further down.
+  const std::string what = id + "." + key + " (" + type + "): incomplete in widget.json";
+  if (type != "place") TEST_ASSERT_TRUE_MESSAGE(!key.empty(), what.c_str());
+  if (type == "choice") {
+    TEST_ASSERT_TRUE_MESSAGE(f["choices"].size() > 0, what.c_str());
+  } else if (type == "text") {
+    TEST_ASSERT_TRUE_MESSAGE(f["max"].is<size_t>(), what.c_str());
+  } else if (type == "list") {
+    TEST_ASSERT_TRUE_MESSAGE(f["max_items"].is<size_t>() && f["max_length"].is<size_t>(),
+                             what.c_str());
+  }
   if (type == "place") {
     // Latitude -90..90, longitude -180..180 (the page checks the same).
     for (const char* coords : {"[90, 180]", "[-90, -180]", "[90.5, 0]", "[0, 180.5]"}) {

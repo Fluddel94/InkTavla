@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <sstream>
 #include <string>
@@ -209,6 +210,193 @@ void test_token_from_the_cookie_header() {
       "abc", SettingsSession::tokenFromCookie("x=1; inktavla_session=abc; y=2").c_str());
   TEST_ASSERT_EQUAL_STRING("", SettingsSession::tokenFromCookie("my_inktavla_session=abc").c_str());
   TEST_ASSERT_EQUAL_STRING("", SettingsSession::tokenFromCookie("").c_str());
+}
+
+void test_no_access_before_the_login() {
+  Counter random;
+  SettingsSession s(std::ref(random));
+  std::string token;
+  TEST_ASSERT_TRUE(s.login("482913", 0, token) == SettingsSession::Login::kClosed);
+  s.open(0);
+  // Nobody is logged in yet: an empty cookie must not match.
+  TEST_ASSERT_FALSE(s.authorized("", 1000));
+  TEST_ASSERT_FALSE(s.replaced("", 1000));
+  TEST_ASSERT_TRUE(s.login("482913", 1000, token) == SettingsSession::Login::kOk);
+  s.close();
+  TEST_ASSERT_FALSE(s.authorized(token, 2000));
+  TEST_ASSERT_EQUAL_UINT32(0, s.snapshot(2000).magic);
+}
+
+void test_wrong_codes_are_counted_from_the_last_login() {
+  Counter random;
+  SettingsSession s(std::ref(random));
+  s.open(0);
+  std::string token;
+  for (int i = 0; i < 4; i++) s.login("000000", 1000, token);
+  TEST_ASSERT_TRUE(s.login("482913", 1000, token) == SettingsSession::Login::kOk);
+  for (int i = 0; i < 4; i++) {
+    TEST_ASSERT_TRUE(s.login("000000", 1000, token) == SettingsSession::Login::kWrongCode);
+  }
+  TEST_ASSERT_TRUE(s.isOpen(1000));
+}
+
+void test_a_damaged_snapshot_is_not_trusted() {
+  Counter random;
+  SettingsSession s(std::ref(random));
+  s.open(0);
+  std::string token;
+  s.login("482913", 0, token);
+  const SettingsSession::Snapshot good = s.snapshot(kMinute);
+  const auto opens = [&](const SettingsSession::Snapshot& snap) {
+    SettingsSession other(std::ref(random));
+    other.restore(snap, 0);
+    return other.isOpen(0);
+  };
+  TEST_ASSERT_TRUE(opens(good));
+  SettingsSession::Snapshot bad = good;
+  bad.magic++;
+  TEST_ASSERT_FALSE(opens(bad));
+  bad = good;
+  bad.remaining_ms = 0;
+  TEST_ASSERT_FALSE(opens(bad));
+  bad.remaining_ms = SettingsSession::kTimeoutMs + 1;
+  TEST_ASSERT_FALSE(opens(bad));
+  bad = good;
+  bad.code[5] = '\0';  // too short
+  TEST_ASSERT_FALSE(opens(bad));
+  bad = good;
+  bad.code[0] = 'x';
+  TEST_ASSERT_FALSE(opens(bad));
+  // A cut token: the page opens, but nobody is logged in.
+  bad = good;
+  bad.token[31] = '\0';
+  SettingsSession other(std::ref(random));
+  other.restore(bad, 0);
+  TEST_ASSERT_TRUE(other.isOpen(0));
+  TEST_ASSERT_FALSE(other.authorized("", 0));
+  TEST_ASSERT_FALSE(other.authorized(token.substr(0, 31), 0));
+}
+
+// --- Routes ------------------------------------------------------------------
+// The web server (core/settings_server.cpp) is only built for the device, so
+// these tests read its source: every route has to be listed here with the
+// login check it makes.
+
+enum class Access {
+  kOpen,     // without login
+  kAction,   // login; starts the 30 minutes again
+  kPassive,  // login; only looks (or closes the page)
+  kUpload,   // login checked while the file arrives
+};
+
+struct Route {
+  const char* path;
+  const char* handler;
+  Access access;
+};
+
+constexpr Route kRoutes[] = {
+    {"/", "handlePage", Access::kOpen},
+    {"/api/login", "handleLogin", Access::kOpen},
+    {"/api/state", "handleState", Access::kAction},
+    {"/api/ping", "handlePing", Access::kPassive},
+    {"/api/close", "handleClose", Access::kPassive},
+    {"/api/config", "handleSave", Access::kAction},
+    {"/api/reset", "handleReset", Access::kAction},
+    {"/api/restart", "handleRestart", Access::kAction},
+    {"/api/config/download", "handleDownload", Access::kAction},
+    {"/api/wifi/scan", "handleScan", Access::kAction},
+    {"/api/wifi", "handleWifi", Access::kAction},
+    {"/api/wifi/status", "handleWifiStatus", Access::kPassive},
+    {"/api/firmware", "handleFirmwareDone", Access::kUpload},
+    {"/api/update/check", "handleUpdateCheck", Access::kAction},
+    {"/api/update/install", "handleUpdateInstall", Access::kAction},
+    {"/api/update/status", "handleUpdateStatus", Access::kPassive},
+    {"/api/system", "handleSystem", Access::kPassive},
+    {"/api/log", "handleLog", Access::kPassive},
+};
+
+std::string serverSource() {
+  std::ifstream file("lib/core/src/core/settings_server.cpp", std::ios::binary);
+  std::stringstream buffer;
+  buffer << file.rdbuf();
+  std::string text = buffer.str();
+  text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
+  return text;
+}
+
+// The lines between "void name(...) {" and its closing brace, "" if missing.
+std::string functionBody(const std::string& source, const std::string& name) {
+  size_t pos = source.find("\nvoid " + name + "(");
+  if (pos == std::string::npos) return "";
+  pos = source.find("{\n", pos);
+  const size_t end = source.find("\n}\n", pos);
+  if (pos == std::string::npos || end == std::string::npos) return "";
+  return source.substr(pos + 2, end - pos - 1);
+}
+
+bool startsWith(const std::string& text, const std::string& start) {
+  return text.rfind(start, 0) == 0;
+}
+
+size_t countOf(const std::string& text, const std::string& part) {
+  size_t count = 0;
+  for (size_t pos = text.find(part); pos != std::string::npos; pos = text.find(part, pos + 1)) {
+    count++;
+  }
+  return count;
+}
+
+void test_every_route_is_listed() {
+  const std::string source = serverSource();
+  const std::string registered = functionBody(source, "registerRoutes");
+  TEST_ASSERT_FALSE(registered.empty());
+  for (const Route& r : kRoutes) {
+    const std::string start = std::string("server.on(\"") + r.path + "\", ";
+    const size_t pos = registered.find(start);
+    TEST_ASSERT_TRUE_MESSAGE(pos != std::string::npos, r.path);
+    const std::string line = registered.substr(pos, registered.find('\n', pos) - pos);
+    TEST_ASSERT_TRUE_MESSAGE(line.find(std::string(", ") + r.handler) != std::string::npos, r.path);
+  }
+  // Besides them only the loop over the routes of the widgets. A new route
+  // belongs into kRoutes above.
+  TEST_ASSERT_EQUAL_size_t(std::size(kRoutes) + 1, countOf(source, "server.on("));
+  TEST_ASSERT_TRUE(registered.find("[&r] { handleRoute(r); }") != std::string::npos);
+  TEST_ASSERT_EQUAL_size_t(0, countOf(source, "server.addHandler("));
+  TEST_ASSERT_EQUAL_size_t(0, countOf(source, "server.serveStatic("));
+}
+
+void test_routes_ask_for_the_login_first() {
+  const std::string source = serverSource();
+  for (const Route& r : kRoutes) {
+    const std::string body = functionBody(source, r.handler);
+    TEST_ASSERT_FALSE_MESSAGE(body.empty(), r.handler);
+    switch (r.access) {
+      case Access::kOpen:
+        TEST_ASSERT_TRUE_MESSAGE(body.find("authorized(") == std::string::npos, r.handler);
+        break;
+      case Access::kAction:
+        TEST_ASSERT_TRUE_MESSAGE(startsWith(body, "  if (!authorized()) return;"), r.handler);
+        break;
+      case Access::kPassive:
+        TEST_ASSERT_TRUE_MESSAGE(startsWith(body, "  if (!authorized(true)) return;"), r.handler);
+        break;
+      case Access::kUpload:
+        TEST_ASSERT_TRUE_MESSAGE(startsWith(body, "  if (upload == nullptr || !upload->allowed) {"),
+                                 r.handler);
+        break;
+    }
+  }
+  TEST_ASSERT_TRUE(startsWith(functionBody(source, "handleRoute"), "  if (!authorized()) return;"));
+  // The uploaded file: refused before anything is written.
+  const std::string part = functionBody(source, "handleFirmwarePart");
+  const size_t check = part.find("upload->allowed = session.authorized(cookieToken(), now);");
+  const size_t refuse = part.find("if (!upload->allowed) {");
+  const size_t write = part.find("upload->writer.begin();");
+  TEST_ASSERT_TRUE(check != std::string::npos);
+  TEST_ASSERT_TRUE(refuse != std::string::npos);
+  TEST_ASSERT_TRUE(write != std::string::npos);
+  TEST_ASSERT_TRUE(check < refuse && refuse < write);
 }
 
 // --- Saving ------------------------------------------------------------------
@@ -451,6 +639,7 @@ void test_mvg_lines_with_example_destinations() {
 
   const JsonDocument out = parse(catalog.toJson());
   // S-Bahn first, by number: S2, S3, S4, ...
+  TEST_ASSERT_GREATER_THAN_size_t(1, out.size());
   TEST_ASSERT_EQUAL_STRING("S2", out[0]["key"]);
   TEST_ASSERT_EQUAL_STRING("S", out[0]["type"]);
   TEST_ASSERT_EQUAL_STRING("S3", out[1]["key"]);
@@ -585,6 +774,11 @@ int main() {
   RUN_TEST(test_open_again_after_a_restart);
   RUN_TEST(test_closing_time_on_the_display);
   RUN_TEST(test_token_from_the_cookie_header);
+  RUN_TEST(test_no_access_before_the_login);
+  RUN_TEST(test_wrong_codes_are_counted_from_the_last_login);
+  RUN_TEST(test_a_damaged_snapshot_is_not_trusted);
+  RUN_TEST(test_every_route_is_listed);
+  RUN_TEST(test_routes_ask_for_the_login_first);
   RUN_TEST(test_save_a_valid_configuration_and_a_secret);
   RUN_TEST(test_problems_are_returned_and_nothing_is_saved);
   RUN_TEST(test_a_bad_secret_is_never_saved);

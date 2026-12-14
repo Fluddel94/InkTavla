@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/reference_image.h"
 #include "core/fault_counts.h"
 #include "core/log_texts.h"
 #include "core/time.h"
@@ -47,6 +48,8 @@
 
 namespace {
 
+using test_support::readFile;
+
 namespace br = widgets::briefing;
 namespace cal = widgets::calendar;
 namespace wx = widgets::weather;
@@ -61,31 +64,9 @@ constexpr int64_t kMvgNow = 1792441500;
 
 // --- Helpers ----------------------------------------------------------------------
 
-std::string readFile(const std::string& path) {
-  std::ifstream file(path, std::ios::binary);
-  std::stringstream buffer;
-  buffer << file.rdbuf();
-  return buffer.str();
-}
-
-void writeFile(const std::string& path, const std::string& data) {
-  std::filesystem::create_directories(std::filesystem::path(path).parent_path());
-  std::ofstream(path, std::ios::binary) << data;
-}
-
 void check(const ui::Bitmap& bitmap, const char* name) {
-  const std::string png =
-      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride());
-  writeFile(std::string(".pio/preview/") + name + ".png", png);
-  const std::string reference = std::string("test/fixtures/ui/") + name + ".png";
-  if (std::getenv("INKTAVLA_UPDATE_PREVIEWS") != nullptr) {
-    writeFile(reference, png);
-    return;
-  }
-  const std::string expected = readFile(reference);
-  TEST_ASSERT_TRUE_MESSAGE(!expected.empty(), ("missing reference " + reference).c_str());
-  TEST_ASSERT_TRUE_MESSAGE(hal::png::criticalChunks(expected) == png,
-                           ("differs from " + reference + ", see .pio/preview/").c_str());
+  test_support::checkPng(
+      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride()), name);
 }
 
 // A forecast for the day of `midnight`: 24 hourly temperatures and rain
@@ -189,7 +170,7 @@ widgets::mvg::Departure departure(const char* line, const char* destination, int
 }  // namespace
 
 void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
-void tearDown() {}
+void tearDown() { test_support::ignoreIfReferencesWritten(); }
 
 // --- Sentence ---------------------------------------------------------------------
 
@@ -2738,9 +2719,15 @@ void test_preview_band_traffic() {
   TEST_ASSERT_EQUAL_STRING("Guten Morgen. 9 Minuten Stau auf der A99.", sentences[0].c_str());
   TEST_ASSERT_TRUE(sentences[1].find("A99") != std::string::npos);
   // The weather first, then the cancellation, then the jam.
-  TEST_ASSERT_TRUE(sentences[1].find("sonnig") < sentences[1].find("Stau"));
-  TEST_ASSERT_TRUE(sentences[2].find("sonnig") < sentences[2].find("fällt aus"));
-  TEST_ASSERT_TRUE(sentences[2].find("fällt aus") < sentences[2].find("Stau"));
+  const auto before = [](const std::string& text, const char* first, const char* second) {
+    const size_t a = text.find(first), b = text.find(second);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, (first + (" missing: " + text)).c_str());
+    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, (second + (" missing: " + text)).c_str());
+    TEST_ASSERT_TRUE_MESSAGE(a < b, text.c_str());
+  };
+  before(sentences[1], "sonnig", "Stau");
+  before(sentences[2], "sonnig", "fällt aus");
+  before(sentences[2], "fällt aus", "Stau");
   // Without the switch nothing about the traffic.
   Band off;
   off.trip = &trip;

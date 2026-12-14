@@ -235,11 +235,17 @@ void test_malformed_chunks_fail() {
   decodeChunked("3\r\nabcXY", e);  // no CRLF after the data
   TEST_ASSERT_TRUE(e.failed());
   core::ChunkedDecoder f;
-  decodeChunked("3\r\nabcX\n", f);  // CR missing
+  decodeChunked("3\r\nabc\n", f);  // only LF after the data
   TEST_ASSERT_TRUE(f.failed());
   core::ChunkedDecoder g;
   decodeChunked("3\r\nabc\rX", g);  // LF missing
   TEST_ASSERT_TRUE(g.failed());
+  // A length with more than 32 bits is refused instead of wrapping around.
+  core::ChunkedDecoder h;
+  decodeChunked("FFFFFFFF", h);
+  TEST_ASSERT_FALSE(h.failed());
+  decodeChunked("F", h);
+  TEST_ASSERT_TRUE(h.failed());
 }
 
 // --- Wi-Fi reconnection ----------------------------------------------------------------
