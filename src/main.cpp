@@ -67,7 +67,7 @@ bool notice_whole_screen = false;
 // No settings yet: the settings page opens once Wi-Fi is connected.
 bool open_settings_once = false;
 std::string wifi_network;  // name of the saved network, for the notice
-// KEY1 pressed during a fetch: it waits until the fetch is done (AP2).
+// KEY1 pressed during a fetch: it waits until the fetch is done.
 bool refresh_waiting = false;
 
 void printIssues(const core::ConfigIssues& issues) {

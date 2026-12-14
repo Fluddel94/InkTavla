@@ -186,7 +186,7 @@ std::vector<HyphenPoint> hyphenationPoints(std::string_view word) {
   // its start and end, and its own syllable breaks. A linking letter
   // ("Stellwerk-s-störung", "Weiche-n-störung") stays with the first part,
   // but only if a known stem follows it: "Signal|störung" and "Unfall|stelle"
-  // have no linking "s" (CR2b M5). Stems are found first, so each end knows
+  // have no linking "s". Stems are found first, so each end knows
   // whether another stem starts right after it.
   struct Found {
     size_t at;

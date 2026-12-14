@@ -412,7 +412,7 @@ void Parser::finishEvent() {
     keep =
         start <= to_local_ && (!e.rule.until.valid() || e.rule.until.localSeconds() >= from_local_);
     // A series with COUNT may have ended long ago ("10 times from 2019");
-    // such old series would only fill the kMaxEvents places (CR2 M3).
+    // such old series would only fill the kMaxEvents places.
     if (keep && e.rule.count > 0) keep = countReachesWindow(e, end - start, from_local_, to_local_);
   } else if (e.recurrence_id.valid()) {
     const int64_t original = e.recurrence_id.localSeconds();

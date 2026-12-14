@@ -16,7 +16,7 @@
 // same way as an uploaded file (core/firmware_writer.h).
 //
 // GitHub sees the address (IP) of the network when the button is pressed;
-// nothing else is sent (Grundsatz 12).
+// nothing else is sent (see "Security and privacy" in CONTRIBUTING.md).
 
 #include <string>
 
@@ -30,7 +30,7 @@ inline constexpr char kUpdateRepository[] = INKTAVLA_UPDATE_REPOSITORY;
 inline constexpr char kUpdateRepository[] = "Fluddel94/InkTavla";
 #endif
 
-// The file of a release that the device installs (Grundsatz 4).
+// The file of a release that the device installs (docs/releasing.md).
 inline constexpr char kReleaseFirmwareFile[] = "firmware.bin";
 
 // MAJOR.MINOR.PATCH with an optional pre-release ("-dev", "-rc.1"); build

@@ -104,7 +104,7 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
   http.collectHeaders(header_keys, 2);
 
   // The name is looked up first on its own, so the log can tell the name
-  // lookup from the connection (phases, AP1); the network library then
+  // lookup from the connection (phases); the network library then
   // finds the address in the DNS cache.
   const uint32_t start_ms = millis();
   const uint32_t held_start_ms = fetchHeldMs();  // checkpoints do not count (phases)

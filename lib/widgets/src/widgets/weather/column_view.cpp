@@ -21,7 +21,7 @@ using ui::Color;
 // relative to the column title.
 constexpr int kChartMargin = 6;
 constexpr int kDaysTop = ui::kColumnTitleBaseline + 130;
-// W3 (2026-11-24): the curve reaches down to 8 px above the dotted line of
+// The curve reaches down to 8 px above the dotted line of
 // the days; above its highest point there is room for symbol (30 px, 4 px
 // gap), temperature (12 px) and 8 px to the point, 6 px below the title.
 constexpr int kCurveTop = ui::kColumnTitleBaseline + 6 + kChartIconSize + 4 + 12 + 8;
@@ -29,7 +29,7 @@ constexpr int kCurveBottom = kDaysTop - 8;
 // Labels keep their centre this far from the edges of the column.
 constexpr int kLabelEdge = 15;
 // The three days below the dotted line, spread evenly down to the bottom of
-// the column (2026-10-31, variant B of the probe): weekday, 44 px symbol and
+// the column (2026-10-31): weekday, 44 px symbol and
 // temperatures with gaps of about 11 px; offsets from kDaysTop.
 struct DaysLayout {
   int icon_size, weekday_baseline, icon_top, temperatures_baseline;
@@ -38,7 +38,7 @@ constexpr DaysLayout kDays{kColumnDayIconSize, 23, 34, 100};
 constexpr int kLabelHoursFour[] = {5, 10, 15, 20};
 constexpr int kLabelHoursSix[] = {2, 6, 10, 14, 18, 22};
 constexpr double kCurveWidth = 2;
-// The curve up to now: thin and solid (2026-11-24, variant C of the probe;
+// The curve up to now: thin and solid (2026-11-24;
 // dashed before).
 constexpr double kPastWidth = 1.0;
 constexpr int kNowRing = 7;  // white
@@ -186,7 +186,7 @@ void drawPart(ui::Canvas& c, const DayPart& p, int cx) {
                ui::Align::kCenter);
 }
 
-// Step L (V1): tomorrow in three parts under its weekday, then two whole days.
+// Step L: tomorrow in three parts under its weekday, then two whole days.
 void drawDayParts(ui::Canvas& c, const Forecast& f, int64_t now_s, ui::Language lang) {
   const int width = c.width();
   c.dottedHLine(0, kDaysTop, width, 2);
@@ -257,7 +257,7 @@ ui::WeatherIcon nightIcon(ui::WeatherIcon icon) {
   }
 }
 
-// 0-24 h of the local day of now_s (W3, 2026-11-24: on all steps).
+// 0-24 h of the local day of now_s (on all steps).
 Window chartWindow(const Forecast& forecast, int64_t now_s, ChartPoints points) {
   Window w;
   w.hours = 24;
@@ -446,7 +446,7 @@ void ForecastColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
   options.note_alert = context.note_alert;
   options.language = context.language;
   options.now_s = context.now_s;
-  // Step L (2026-11-16): six points; tomorrow in parts and two days (V1).
+  // Step L (2026-11-16): six points; tomorrow in parts and two days.
   if (step_ == ui::SizeStep::kL) {
     options.points = ChartPoints::kSix;
     options.day_parts = true;

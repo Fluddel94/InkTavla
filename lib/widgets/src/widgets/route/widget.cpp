@@ -110,7 +110,7 @@ Part bandPart(const Trip& trip, const BandContext& context) {
       where.empty() ? (de ? " unterwegs" : " on the way") : (several ? ", " : " ") + where;
   part.longer = de ? m + " Minuten Stau" + place + "." : "A " + m + "-minute delay" + place + ".";
   part.text = de ? m + " min Stau" + place + "." : m + " min delay" + place + ".";
-  // No form without the road: on a full day the jam rather goes (BT1).
+  // No form without the road: on a full day the jam rather goes.
   part.shorter =
       road.empty() ? "" : road + (de ? ": " + m + " min Stau." : ": " + m + " min delay.");
   return part;

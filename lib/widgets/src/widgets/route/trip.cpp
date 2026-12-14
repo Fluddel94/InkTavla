@@ -15,7 +15,7 @@ constexpr double kOwnMinM = 1000;  // own part of a road to name a route after i
 constexpr float kSampleM = 100;    // step when comparing two routes
 
 // Float, not double: the ESP32-S3 computes float in hardware and double in
-// software, about 20 times slower (AP2: with double the comparisons below
+// software, about 20 times slower (with double the comparisons below
 // took 5-8 s per answer). Within ~100 km of the start a float is exact to a
 // centimetre.
 struct Xy {

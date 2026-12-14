@@ -36,14 +36,14 @@ enum class WeatherIcon {
   kRainHeavy,     // three strokes
   kShowers,       // sun, cloud and rain
   kFreezingRain,  // rain and a snow star (also sleet)
-  // W1 (2026-11-22). kSnow (three stars) is also the heavy snow of the
+  // kSnow (three stars) is also the heavy snow of the
   // columns; kSnowHeavy differs from it only in the band (three flakes).
   kSnowLight,        // one star; in the band the flake of kSnow
   kSnowHeavy,        // columns: as kSnow
   kShowersLight,     // sun, cloud, one stroke (80); kShowers is 82
   kShowersModerate,  // two strokes (81)
   kThunderHail,      // bolt and hail grains (96, 99)
-  // Only in the band, from the storm threshold (W1).
+  // Only in the band, from the storm threshold.
   kWindSock,
   kStormRain,  // windsock with driven rain
   kSnowWind,   // snowflake with wind lines

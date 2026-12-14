@@ -1,6 +1,7 @@
 #pragma once
 
-// Access to the settings page (Grundsatz 12 of the project): the page is
+// Access to the settings page (see "Security and privacy" in
+// CONTRIBUTING.md): the page is
 // only open on request (a button) and closes 30 minutes after the last
 // action. Opening it shows a one-time code of six digits on the display;
 // whoever enters it (or scans the QR code with it) gets a session cookie.

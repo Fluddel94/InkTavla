@@ -151,7 +151,7 @@ bool MvgSource::fetch(int64_t wall_s) {
   sections_ = std::move(sections);
   // The station name once, after the departures (a failure here is not a
   // failure of the update). After a failure it is tried again after 1, 2,
-  // 4 ... minutes, at most every hour (G12), not with every update.
+  // 4 ... minutes, at most every hour, not with every update.
   if (config_.name.empty() && station_name_.empty() && !config_.station.empty() &&
       wall_s >= next_name_try_s_) {
     if (!api_.fetchStationName(config_.station, station_name_)) {

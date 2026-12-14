@@ -33,7 +33,7 @@ bool endsSentence(const std::string& text) {
   return !text.empty() && (text.back() == '.' || text.back() == '!' || text.back() == '?');
 }
 
-// Wordings of the event (2026-11-16, V1), chosen like the weather sentence;
+// Wordings of the event, chosen like the weather sentence;
 // without the full stop (added unless the title ends a sentence). A no-break
 // space joins "um"/"at" and the time.
 const std::vector<briefing::Text>& eventWordings(bool timed, bool tomorrow) {
@@ -210,7 +210,7 @@ bool CalendarSource::fetch(int64_t wall_s) {
   bool cut = false;
   occurrences_ = expandEvents(parser, today, last_day, &cut);
   // A limit leaves events out: a warning in the system log, only numbers,
-  // never titles (CR2 M3). Once, not with every update.
+  // never titles. Once, not with every update.
   const bool reached = parser.truncated() || cut;
   if (reached && !limit_reached_) {
     core::logWarning("calendar", "limit reached: %u of %u events kept, at most %u entries",

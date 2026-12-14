@@ -226,7 +226,7 @@ void test_briefing_symbols() {
   check(bitmap, "briefing_symbols");
 }
 
-// Weather symbols of W1 (2026-11-22): the band pictures by intensity, with
+// Weather symbols (2026-11-22): the band pictures by intensity, with
 // hail and the wind pictures from the storm threshold; light snow, showers
 // by intensity and the thunderstorm with hail in 44 and 30 px.
 void test_briefing_symbols_w1() {

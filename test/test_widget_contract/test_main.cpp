@@ -281,7 +281,7 @@ void setUp() {
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
 }
-// A failed test must not leave a checkpoint pointing to its stack (T1).
+// A failed test must not leave a checkpoint pointing to its stack.
 void tearDown() { core::setFetchCheckpoint(nullptr); }
 
 int main() {

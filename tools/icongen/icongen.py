@@ -48,14 +48,14 @@ DAY_ONLY = [
     ("kRainHeavy", "rain_heavy"),
     ("kShowers", "showers"),
     ("kFreezingRain", "freezing"),
-    # W1 (2026-11-22): light snow (one star; kSnow with three stars is the
+    # Light snow (one star; kSnow with three stars is the
     # heavy snow), showers by intensity, thunderstorm with hail.
     ("kSnowLight", "snow_light"),
     ("kShowersLight", "showers_light"),
     ("kShowersModerate", "showers_moderate"),
     ("kThunderHail", "thunder_hail"),
 ]
-# Band pictures beyond WEATHER (W1, 2026-11-22): the umbrella with two or six
+# Band pictures beyond WEATHER: the umbrella with two or six
 # drops for light or heavy rain, heavy snow, thunderstorm with hail; wind
 # from the storm threshold: windsock, windsock with driven rain, snowflake
 # with wind lines.
@@ -187,7 +187,7 @@ def weather(kind, size, stroke):
                            "rain_heavy": (0.32, 0.52, 0.72)}[kind], st)
         elif kind in ("showers", "showers_light", "showers_moderate"):
             # Sun behind the cloud (rays only where they show), rain below:
-            # one, two or three strokes (W1: codes 80, 81, 82).
+            # one, two or three strokes (codes 80, 81, 82).
             cx, cy, r = n * 0.33, n * 0.30, n * 0.11
             d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
             for i in range(3, 8):

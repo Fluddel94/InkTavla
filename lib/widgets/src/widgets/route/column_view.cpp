@@ -436,8 +436,8 @@ void RouteColumnView::draw(ui::Canvas& canvas, const DrawContext& context) {
     heading(canvas, width, Label::kAlternatives, language);
     alternativeRows(canvas, trip, width, language);
   } else if (!live && !waiting) {
-    // Centred at the bottom of the whole column, without a rule (R5, "Fix zu
-    // R5": not below the map).
+    // Centred at the bottom of the whole column, without a rule (not
+    // below the map).
     centred(canvas, f::kRobotoCondensedMedium15, 0, width, kNextBaseline,
             label(language, Label::kNextUpdate));
     centred(canvas, f::kRobotoCondensedMedium20, 0, width, kNextTimeBaseline,

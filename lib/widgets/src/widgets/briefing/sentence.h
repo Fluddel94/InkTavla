@@ -6,7 +6,7 @@
 //     shorter "Kein WLAN – Stand 07:12."), or, with Wi-Fi, widgets whose
 //     updates fail ("Die Abfahrten lassen sich gerade nicht abrufen – Stand
 //     07:12.", shorter without the time)
-//  2. the parts of the widgets on the screen (WB1, 2026-12-07; see
+//  2. the parts of the widgets on the screen (see
 //     widgets::Part and DataSource::bandPart()), ordered by their rank.
 //     The weather sentence (below) is the weather widget's part:
 //     - before kMorningEndHour the whole day ("Heute wird es sonnig, bis
@@ -18,9 +18,9 @@
 //       sonnig, bis 12°."); from the same hour the event is of tomorrow
 //       (BandContext::tomorrow).
 // The parts stand side by side; the rank decides their order and which part
-// gets shorter first or gives way when the sentence does not fit (BT1,
-// 2026-12-10: weather 10, cancellation 20, jam 30, event 40).
-// Lengths (2026-11-24, 1a): every widget gives its part in up to three
+// gets shorter first or gives way when the sentence does not fit
+// (weather 10, cancellation 20, jam 30, event 40).
+// Lengths (2026-11-24): every widget gives its part in up to three
 // forms, longer, the usual one and shorter; the band picks them so that the
 // sentence fills at least half and at most about 85 % of its three lines (see
 // layoutParts()). Only one widget with something to say tells more, several
@@ -54,7 +54,7 @@ namespace widgets::briefing {
 
 inline constexpr int kMaybeRainPercent = 30;
 inline constexpr int kRainPercent = 70;
-// Wind (W1, 2026-11-22): a sentence from weather::kWindyGustKmh ("Dazu windig
+// Wind: a sentence from weather::kWindyGustKmh ("Dazu windig
 // mit kräftigen Böen.", only in the full form), from kStormGustKmh
 // ("Stürmisch, Sturmböen möglich.", "– Kapuze statt Schirm." instead of
 // "– Schirm mit.") and from kHurricaneGustKmh ("Achtung, orkanartige
@@ -76,15 +76,15 @@ inline constexpr int kMorningEndHour = 11;
 inline constexpr int kEveningEarliestHour = 18;
 inline constexpr int kEveningLatestHour = 21;
 inline constexpr int kEveningSummerHour = 19;
-// "Es kann glatt werden." (GL1, 2026-12-10): when it is likely wet and a wet
+// "Es kann glatt werden.": when it is likely wet and a wet
 // hour of the span (today from now to 23 h, tomorrow 6-22 h) is at or below
 // this temperature, whatever falls (rain, sleet, snow, thunder).
 inline constexpr int kSlipperyDegrees = 1;
 
-// kNight is only a greeting, never a period of the weather sentence (F1).
+// kNight is only a greeting, never a period of the weather sentence.
 enum class Greeting { kMorning, kDay, kEvening, kNight };
 
-// The greeting (F1, 2026-11-29): before kNightEndHour night, before 11 h
+// The greeting: before kNightEndHour night, before 11 h
 // morning, before 18 h day, then evening up to 23:59 (the greeting only; the
 // weather sentence follows weatherPeriod()).
 inline constexpr int kNightEndHour = 4;
@@ -102,7 +102,7 @@ const char* greetingText(Greeting greeting, ui::Language language);
 // What the picture of the band shows: by daylight the weather of the rest
 // of the daylight hours, at night the weather of now; the umbrella
 // (snowflake, thunderstorm) for likely rain in the hours ahead today, a
-// cloud for rain that is only possible. Since W1 with intensity and hail,
+// cloud for rain that is only possible. With intensity and hail,
 // and from gusts of weather::kStormGustKmh the wind pictures (see
 // summarize()).
 struct WeatherSummary {
@@ -134,7 +134,7 @@ std::string weatherSentence(const weather::Forecast& forecast, int64_t now_s, ui
                             std::string* shortest = nullptr);
 
 // The weather sentence as the weather widget's part (rank 10: first and
-// left out last; BT1).
+// left out last).
 Part weatherPart(const weather::Forecast& forecast, const BandContext& context);
 
 // "Keine Verbindung zum WLAN – die Angaben sind von 07:12." (as_of = "" if
@@ -161,7 +161,7 @@ std::vector<std::string> partForms(const Part& part);
 
 // The greeting when the sentence has nothing else to say (2026-11-24):
 // "Guten Morgen und einen schönen Dienstag." (weekday 0 = Sunday). At night
-// without the weekday (F1): "Ruhige Nacht.".
+// without the weekday: "Ruhige Nacht.".
 std::string greetingAlone(Greeting greeting, int weekday, ui::Language language);
 
 // Wordings in both languages; the date and the time of day choose one of

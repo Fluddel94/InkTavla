@@ -193,7 +193,7 @@ void tearDown() {}
 
 // --- Sentence ---------------------------------------------------------------------
 
-// --- The band's parts (WB1, 2026-12-07) -------------------------------------------
+// --- The band's parts -------------------------------------------------------------
 
 // The texts of the widgets' parts in the form these tests were written for.
 std::string cancellationText(const std::vector<widgets::mvg::Section>& sections, int64_t now_s,
@@ -395,7 +395,7 @@ void test_slippery_joins_the_sentence() {
   }
 }
 
-// The warning of ice (GL1, 2026-12-10): only when it is likely wet and a wet
+// The warning of ice: only when it is likely wet and a wet
 // hour of the span is at 1° or below, the same for every kind of
 // precipitation; the kind in the sentence stays the one of the daily code.
 void test_slippery_only_when_cold() {
@@ -457,7 +457,7 @@ void test_slippery_only_when_cold() {
       forecast(std::vector<float>(24, 3.0f), rainFrom(15, 75), Condition::kSnow, Condition::kSnow);
   TEST_ASSERT_EQUAL_STRING(("Ab 15" + nb + "Uhr schneit es, um" + nb + "3°.").c_str(),
                            text(mild_snow, kMorning).c_str());
-  // Fix zu GL1 (forecast of 2026-12-11): the daily code is snow showers, but
+  // Rain, then snow (forecast of 2026-12-11): the daily code is snow showers, but
   // it rains in the morning at 5°; snow from 19 h at 1°.
   wx::Forecast change = forecast(course(7, 14), {0});
   change.days[1].condition = Condition::kSnow;
@@ -511,7 +511,7 @@ void test_afternoon_sentence() {
   TEST_ASSERT_EQUAL_STRING(
       ("Es regnet noch bis etwa 17" + nb + "Uhr, danach trocken. Am Abend" + nb + "12°.").c_str(),
       text(forecast(temps, stops, Condition::kRain), noon).c_str());
-  // A thunderstorm that ends says so, as in the morning (CR2b N12).
+  // A thunderstorm that ends says so, as in the morning.
   TEST_ASSERT_EQUAL_STRING(
       ("Gewitter bis etwa 17" + nb + "Uhr, danach trocken. Am Abend" + nb + "12°.").c_str(),
       text(forecast(temps, stops, Condition::kThunder), noon).c_str());
@@ -708,7 +708,7 @@ void test_picture_follows_the_weather_of_now() {
 
 wx::Forecast savedForecast(const char* fixture);
 
-// W3 (2026-11-24): the curve from 8 px below the room for the labels down
+// The curve from 8 px below the room for the labels down
 // to 8 px above the dotted line of the days; four labels on S, six on L.
 void checkChart(const wx::Forecast& f, const char* name, int width = 214,
                 wx::ChartPoints points = wx::ChartPoints::kFour) {
@@ -792,7 +792,7 @@ void test_chart_geometry() {
       filled(wx::columnChart(forecast(course(14, 29), rainFrom(0, 0)), kMorning, 214)) > 0.95);
 }
 
-// Now on the curve (W3, variant F): x of now, y from the curve; -1 if now is
+// Now on the curve: x of now, y from the curve; -1 if now is
 // not within the curve of today.
 void test_chart_now() {
   const wx::Forecast f = forecast(course(4, 12), rainFrom(0, 0));
@@ -873,7 +873,7 @@ wx::Forecast savedForecast(const char* fixture) {
 }
 
 void test_day_parts() {
-  // Step L (V1): tomorrow in three parts from the hourly values. Morning and
+  // Step L: tomorrow in three parts from the hourly values. Morning and
   // midday dry and clear, rain from 16 h; the temperature of 8, 13 and 18 h.
   const int64_t tomorrow = kMidnight + kDay;
   const std::vector<float> temps = course(4, 12);
@@ -1721,7 +1721,7 @@ void test_preview_system_page() {
 }
 
 // A rejected or lost connection names the signal of that access point
-// (W2: a near access point refuses the device, a far one is taken).
+// (a near access point refuses the device, a far one is taken).
 void test_wifi_failed_text() {
   TEST_ASSERT_EQUAL_STRING("attempt failed, -41 dBm, reason 202 (AUTH_FAIL)",
                            core::wifiFailedText(false, -41, 202, "AUTH_FAIL").c_str());
@@ -1763,7 +1763,7 @@ void test_system_page_longest_texts_fit() {
       core::fetchSummaryText(360, 360, 99900, 99900),
       "fetch stopped for a button after " + core::secondsText(99900),
       "slow fetch: " + core::secondsText(99900),
-      // Hourly lines of AP1: longest phases, refreshes of the panel.
+      // Hourly lines: longest phases, refreshes of the panel.
       core::fetchPhasesText(99900, 99900, 99900, 99900),
       core::refreshSummaryText(999, 99900, 99, 99900),
       "KEY2: system page (waited 99.9 s)",
@@ -1885,7 +1885,7 @@ void test_sentence_parts() {
   in.forecast = &wet;
   in.departures = &sections;
   in.as_of = "07:12";
-  // Offline, the weather and the cancellation, in this order (BT1).
+  // Offline, the weather and the cancellation, in this order.
   std::vector<widgets::Part> parts = sentenceParts(context, in);
   TEST_ASSERT_EQUAL_size_t(3, parts.size());
   TEST_ASSERT_EQUAL_STRING("Keine Verbindung zum WLAN – die Angaben sind von 07:12.",
@@ -1893,7 +1893,7 @@ void test_sentence_parts() {
   TEST_ASSERT_EQUAL_INT(10, parts[1].rank);
   TEST_ASSERT_EQUAL_INT(20, parts[2].rank);
   TEST_ASSERT_EQUAL_STRING("Die S2 um\u00a007:54 nach Dachau fällt aus.", parts[2].text.c_str());
-  // In this order (BT1) the three do not fit even in their shorter forms
+  // In this order the three do not fit even in their shorter forms
   // and without the greeting; the cancellation (below the weather) gives
   // way and the greeting comes back.
   std::string used;
@@ -1923,7 +1923,7 @@ void test_sentence_parts() {
       used.c_str());
 }
 
-// Lengths of the sentence (2026-11-24, 1a): the band picks the forms so
+// Lengths of the sentence (2026-11-24): the band picks the forms so
 // that the sentence fills half to about 85 % of its three lines; one part
 // alone tells more, several get shorter, the event first.
 void test_sentence_lengths() {
@@ -1954,7 +1954,7 @@ void test_sentence_lengths() {
       "Dr.\u00a0Huber.",
       used.c_str());
   TEST_ASSERT_TRUE(three.lines.size() <= 3);
-  // The weather goes before a jam (BT1): a long weather sentence and the
+  // The weather goes before a jam: a long weather sentence and the
   // jam do not fit together, the jam gives way (and then the greeting).
   const widgets::Part storm = {10,
                                "Es regnet bis etwa 12 Uhr – Kapuze statt Schirm. Stürmisch, "
@@ -1967,7 +1967,7 @@ void test_sentence_lengths() {
   br::layoutParts("Guten Morgen.", {event}, &used);
   TEST_ASSERT_EQUAL_STRING(("Guten Morgen. " + event.longer).c_str(), used.c_str());
   // Nothing fits at all (a very long text): the part alone, without the
-  // greeting, cut with "…" by the wrapping (CR2b N12).
+  // greeting, cut with "…" by the wrapping.
   std::string endless = "Regen";
   for (int i = 0; i < 40; i++) endless += " und Regen";
   br::layoutParts("Guten Morgen.", {{30, endless, "", "", ""}}, &used);
@@ -1994,7 +1994,7 @@ void test_sentence_lengths() {
                            br::greetingAlone(br::Greeting::kEvening, 0, en).c_str());
 }
 
-// The night greeting (F1, 2026-11-29): 00:00 to 03:59 "Ruhige Nacht." without
+// The night greeting: 00:00 to 03:59 "Ruhige Nacht." without
 // the weekday, from 04:00 the morning, the evening up to 23:59.
 void test_night_greeting() {
   struct Case {
@@ -2038,7 +2038,7 @@ void test_night_greeting() {
   }
 }
 
-// The three forms of the parts (2026-11-24, 1a).
+// The three forms of the parts (2026-11-24).
 void test_part_forms() {
   const auto de = ui::Language::kGerman, en = ui::Language::kEnglish;
   // Cancellation: shorter without the destination, longer with the next
@@ -2139,7 +2139,7 @@ void test_cancellations() {
   TEST_ASSERT_EQUAL_STRING("", cancellationText(sections, kMorning, de).c_str());
 }
 
-// Trams and buses with their kind and article, S-Bahn by name (BT1).
+// Trams and buses with their kind and article, S-Bahn by name.
 void test_cancellation_line_names() {
   const auto de = ui::Language::kGerman, en = ui::Language::kEnglish;
   std::vector<widgets::mvg::Section> sections(1);
@@ -2165,8 +2165,8 @@ void test_cancellation_line_names() {
                            (cancellationText(sections, kMorning, en, &shorter), shorter).c_str());
 }
 
-// A widget adds its part to the sentence without any change to the band
-// (WB1, 2026-12-07): BandView asks every source whose switch is on and whose
+// A widget adds its part to the sentence without any change to the band:
+// BandView asks every source whose switch is on and whose
 // data is fresh, and orders the parts by rank.
 void test_band_part_of_any_source() {
   struct TestSource : widgets::DataSource {
@@ -2205,7 +2205,7 @@ void test_band_part_of_any_source() {
 // Wi-Fi (2026-10-28).
 void test_failed_updates() {
   const auto de = ui::Language::kGerman, en = ui::Language::kEnglish;
-  // The names come from the sources (DataSource::bandName(), WB1).
+  // The names come from the sources (DataSource::bandName()).
   struct : wx::Source {
     bool fetchForecast(const wx::Config&, JsonDocument&) override { return false; }
   } no_forecast;
@@ -2351,7 +2351,7 @@ void test_tomorrow_follows_the_daily_code() {
                            text(night_rain, evening).c_str());
 }
 
-// The three wordings of an event (2026-11-16, V1); a full stop unless the
+// The three wordings of an event; a full stop unless the
 // title ends with "…".
 std::vector<std::string> eventForms(bool timed, bool tomorrow, bool english,
                                     const std::string& title, const std::string& time = "") {
@@ -2455,7 +2455,7 @@ void test_event_sentence() {
 }
 
 void test_event_wordings() {
-  // Every wording once (2026-11-16, V1): the choice moves on by one every
+  // Every wording once: the choice moves on by one every
   // day, so three days in a row give all three; each has a shorter form
   // with the title cut to 260 px; German and English.
   const std::string title = "Jahresgespräch mit der Abteilungsleitung über die Planung";
@@ -2573,7 +2573,7 @@ void test_preview_band_switches() {
 }
 
 // Reference: the band with one, two and three parts and with nothing to
-// say (2026-11-24, 1a): one part tells more, several get shorter.
+// say (2026-11-24): one part tells more, several get shorter.
 void test_preview_band_lengths() {
   ui::Bitmap bitmap(800, 4 * 205 + 3 * 10);
   bitmap.clear(ui::Color::kWhite);
@@ -2621,7 +2621,7 @@ void test_preview_band_lengths() {
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.", sentences[3].c_str());
 }
 
-// --- R4: jams of the route widget in the band (2026-12-05) --------------------------
+// --- Jams of the route widget in the band -------------------------------------------
 
 namespace rt = widgets::route;
 
@@ -2699,7 +2699,7 @@ void test_traffic_texts() {
               trafficForms(tripWith(540, {}, true, "A99"), en));
 }
 
-// The jam comes after the weather and a cancellation (BT1); alone it takes
+// The jam comes after the weather and a cancellation; alone it takes
 // its long form, with others a shorter one.
 void test_preview_band_traffic() {
   ui::Bitmap bitmap(800, 3 * 205 + 2 * 10);
@@ -2737,7 +2737,7 @@ void test_preview_band_traffic() {
   check(bitmap, "briefing_band_traffic");
   TEST_ASSERT_EQUAL_STRING("Guten Morgen. 9 Minuten Stau auf der A99.", sentences[0].c_str());
   TEST_ASSERT_TRUE(sentences[1].find("A99") != std::string::npos);
-  // The weather first, then the cancellation, then the jam (BT1).
+  // The weather first, then the cancellation, then the jam.
   TEST_ASSERT_TRUE(sentences[1].find("sonnig") < sentences[1].find("Stau"));
   TEST_ASSERT_TRUE(sentences[2].find("sonnig") < sentences[2].find("fällt aus"));
   TEST_ASSERT_TRUE(sentences[2].find("fällt aus") < sentences[2].find("Stau"));
@@ -2787,7 +2787,7 @@ void test_preview_band_topics() {
                            bandSentence(context, c).c_str());
 }
 
-// --- W1: intensity, hail and wind in the band (2026-11-22) --------------------------
+// --- Intensity, hail and wind in the band -------------------------------------------
 
 // The forecast() helper with a WMO code and gusts in the given hours.
 void setHours(wx::Forecast& f, int first, int last, int code, int gust) {
@@ -2803,7 +2803,7 @@ void setHours(wx::Forecast& f, int first, int last, int code, int gust) {
 
 constexpr int64_t kSnowDay = 1770678000;  // 2026-02-10 00:00 CET, rules_snow_storm.json
 
-// Bands with wind (W1): the saved snow storm in the morning, rain with
+// Bands with wind: the saved snow storm in the morning, rain with
 // gale-force gusts at noon, a dry stormy morning, and the evening before the
 // hurricane-force gusts.
 void test_preview_bands_wind() {

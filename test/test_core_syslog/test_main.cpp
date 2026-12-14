@@ -35,7 +35,7 @@ std::vector<std::string> texts(const SystemLog& log) {
 }  // namespace
 
 void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
-// A failed test must not leave hooks pointing to its stack (T1).
+// A failed test must not leave hooks pointing to its stack.
 void tearDown() {
   core::systemLog().setEcho(nullptr);
   core::setLogClock(nullptr, nullptr);
@@ -212,7 +212,7 @@ void test_fetch_problem_is_taken_once() {
   TEST_ASSERT_EQUAL_size_t(core::kLogTextSize - 1, core::takeFetchProblem().size());
 }
 
-// Retry-After of a server (BF1): raw, cut, printable ASCII only; taken
+// Retry-After of a server: raw, cut, printable ASCII only; taken
 // once and cleared with the problem.
 void test_retry_after_is_noted_safely() {
   TEST_ASSERT_EQUAL_STRING("", core::takeRetryAfter().c_str());

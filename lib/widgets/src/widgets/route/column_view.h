@@ -1,7 +1,6 @@
 #pragma once
 
-// View of the route widget in a column (R2, 2026-12-04, design
-// "route_vorschau_stau"): steps M and L.
+// View of the route widget in a column: steps M and L.
 //
 //   [car] FAHRZEIT                    © TomTom
 //   A99            .--------------.
@@ -18,14 +17,13 @@
 // goal on the right: a nearly straight route uses the whole width, curves
 // and hooks fit with the same scale for x and y. Alternatives are dotted
 // with a numbered mark at the point farthest from the main route.
-// Outside the time window: the fastest route on free roads (its own request,
-// R5) with its travel time ("ohne Verkehr") and at the bottom, centred in
+// Outside the time window: the fastest route on free roads (its own request)
+// with its travel time ("ohne Verkehr") and at the bottom, centred in
 // the column without a rule, "Nächste Abfrage:" and "Mi 6:00". The same without the
 // next update while the open window has no data of its own yet
 // (tripIsCurrent()).
-// The lines are rounded on the screen (Chaikin, 3 passes; "Fix zu R –
-// MyTomTom, Karte glätten", 2026-12-05, variant B): jams, ends and the
-// numbered marks sit on the rounded line.
+// The lines are rounded on the screen (Chaikin, 3 passes, 2026-12-05):
+// jams, ends and the numbered marks sit on the rounded line.
 
 #include <string>
 #include <vector>

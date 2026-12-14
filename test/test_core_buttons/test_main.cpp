@@ -94,7 +94,7 @@ void test_edge_rule_of_the_interrupt() {
 }
 
 void test_press_whose_first_edge_reads_released_counts() {
-  // G7: the first edge of a press read "released" (bouncing), the correct
+  // The first edge of a press read "released" (bouncing), the correct
   // second edge came 2 ms later. It counts, dated to the first edge.
   ButtonLogic b(false);
   EdgeSim pin;

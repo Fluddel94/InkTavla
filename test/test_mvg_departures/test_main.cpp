@@ -354,7 +354,7 @@ void test_sorted_by_planned_plus_delay_stable() {
 }
 
 // The expected time follows the display: -1 and -2 count as on time, from
-// -3 on the trip is early (CR2 N10). "14:05 -2" stays after "14:04 +0".
+// -3 on the trip is early. "14:05 -2" stays after "14:04 +0".
 void test_expected_time_as_shown() {
   Departure early;
   early.planned = kRulesStart + 5 * 60;
@@ -619,7 +619,7 @@ void test_incident_text_is_cleaned() {
                            d[1].incidents[0].message.c_str());  // trailing dot dropped
 }
 
-// How texts name a line (BT1): trams and buses with their kind.
+// How texts name a line: trams and buses with their kind.
 void test_line_names() {
   using widgets::mvg::lineName;
   using widgets::mvg::TransportType;
@@ -644,7 +644,7 @@ void test_incidents_merged_and_lines_sorted() {
   std::string text;
   for (const std::string& l : sorted) text += l + " ";
   TEST_ASSERT_EQUAL_STRING("RB6 S3 S8 S20 SEV U6 19 54 ", text.c_str());
-  // Trams and buses by name (BT1) after the others.
+  // Trams and buses by name after the others.
   std::vector<widgets::mvg::Incident> named;
   named.push_back({"z", {"Tram\u00a019", "S3", "Bus\u00a054", "Tram\u00a014", "U6"}});
   text.clear();

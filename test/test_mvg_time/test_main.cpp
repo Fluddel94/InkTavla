@@ -123,7 +123,7 @@ void test_warning_before_time() {
 }
 
 // After midnight and over the change to winter time the minutes count real
-// time, the clock shows local time (T5, AP1).
+// time, the clock shows local time.
 void test_minutes_and_clock_after_midnight_and_over_the_time_change() {
   Departure d = departure(0);
   d.planned = 1792447380;                  // 2026-10-20 00:03 CEST

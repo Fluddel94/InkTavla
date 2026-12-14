@@ -449,7 +449,7 @@ std::string withSlippery(std::string sentence, bool de) {
   return sentence + (de ? " – es kann glatt werden." : " – it may be slippery.");
 }
 
-// Ice (GL1, 2026-12-10): only if an hour of first..last of the day of
+// Ice: only if an hour of first..last of the day of
 // day_time is wet (kRainPercent, or kRainHourMm of precipitation) at
 // kSlipperyDegrees or below, as shown. The same for rain, sleet, snow and
 // thunder; the callers ask only when it is likely wet.
@@ -465,7 +465,7 @@ bool slipperyIn(const Forecast& forecast, int64_t day_time, int first, int last)
 // First hour of first..last of the day of day_time in which snow falls
 // (snow condition and wet: kMaybeRainPercent or kRainHourMm); -1 if none.
 // Only hours before it that are wet with something else make it "rain,
-// then snow" (Fix zu GL1, 2026-12-10); otherwise -1.
+// then snow"; otherwise -1.
 int snowAfterRain(const Forecast& forecast, int64_t day_time, int first, int last) {
   bool rain_before = false;
   for (const Hour* h : weather::hoursOfDay(forecast, day_time, first, last)) {
@@ -844,7 +844,7 @@ WeatherSummary summarize(const Forecast& forecast, int64_t now_s) {
   // the daylight hours, at night the weather of now (the moon for clear
   // skies). The sentence uses the same two rules.
   //
-  // W1 (2026-11-22): the umbrella with two, four or six drops and light or
+  // The umbrella with two, four or six drops and light or
   // heavy snow by the strongest code of the likely hours, the thunderstorm
   // with hail if one of them has hail. From gusts of kStormGustKmh in the
   // hours ahead today: the windsock instead of a dry sky, the windsock with
@@ -956,7 +956,7 @@ std::string lookAhead(const Forecast& f, int64_t now_s, Greeting period, ui::Lan
   return "";
 }
 
-// From the storm threshold an umbrella is of little use (W1).
+// From the storm threshold an umbrella is of little use.
 void hoodInsteadOfUmbrella(std::string& text) {
   replaceAll(text, "– Schirm mit.", "– Kapuze statt Schirm.");
   replaceAll(text, "– Schirm einpacken.", "– Kapuze statt Schirm.");
@@ -984,7 +984,7 @@ std::string weatherSentence(const Forecast& forecast, int64_t now_s, ui::Languag
         tomorrow(forecast, now_s, language, full, short_form, shortest_form);
         break;
     }
-    // Wind (W1): the gusts of the hours ahead today, in the evening those of
+    // Wind: the gusts of the hours ahead today, in the evening those of
     // tomorrow from kWindFirstHour to kWindLastHour. From kStormGustKmh also
     // in the shorter form, below only in the full one.
     const bool for_tomorrow = period == Greeting::kEvening;

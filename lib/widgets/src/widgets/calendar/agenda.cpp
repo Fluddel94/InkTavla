@@ -122,7 +122,7 @@ Occurrences expandEvents(const Parser& parser, int64_t first_day, int64_t last_d
       return;
     }
     // Full: the latest one gives way to an earlier one, so the limit cuts
-    // the last days, never today (CR2 M3). Rare, so a simple search.
+    // the last days, never today. Rare, so a simple search.
     full = true;
     auto latest = std::max_element(out.begin(), out.end(), earlier);
     if (earlier(o, *latest)) *latest = std::move(o);

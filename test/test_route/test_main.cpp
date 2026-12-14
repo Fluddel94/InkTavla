@@ -1,5 +1,5 @@
-// Tests of the route widget (widgets/route, R1/R2, 2026-12-04; setup
-// help of the settings page R3, 2026-12-05):
+// Tests of the route widget (widgets/route; setup
+// help of the settings page):
 // configuration, URL, building the trip from a TomTom answer (order, jams,
 // names, duplicates, stable names), errors and the column view with
 // reference images (update with INKTAVLA_UPDATE_PREVIEWS=1).
@@ -325,7 +325,7 @@ void test_config_always_and_long_windows_every_3_minutes() {
   TEST_ASSERT_EQUAL_UINT32(120, route::intervalSeconds(c.window));
 }
 
-// R4: the road of each jam and a closure on the route.
+// The road of each jam and a closure on the route.
 void test_jam_roads_and_closure() {
   route::Trip trip = build({northA7()});
   TEST_ASSERT_TRUE(trip.routes[0].jams.size() >= 1);
@@ -372,7 +372,7 @@ void test_url() {
       "&routeRepresentation=polyline&computeTravelTimeFor=all&sectionType=traffic"
       "&sectionType=importantRoadStretch&maxAlternatives=1",
       url.c_str());
-  // Outside the window (R5): free roads, no alternatives.
+  // Outside the window: free roads, no alternatives.
   TEST_ASSERT_EQUAL_STRING(
       "https://api.tomtom.com/routing/1/calculateRoute/50.00000,10.00000:50.00000,10.28000/"
       "json?key=k%20y%26&traffic=false&travelMode=car&routeType=fastest&departAt=now"
@@ -512,7 +512,7 @@ void test_source_fetches_in_seconds_46_to_59() {
   }
 }
 
-// R5: once more right after the window (Tuesday 9:30) and then not before
+// Once more right after the window (Tuesday 9:30) and then not before
 // it opens again (Wednesday 6:00); in the window with traffic, outside on
 // free roads with only TomTom's route.
 void test_source_fetches_without_traffic_after_window() {
@@ -590,7 +590,7 @@ void test_jam_text() {
 
 // --- Reference images -------------------------------------------------------------------
 
-// Rounded map line ("Fix zu R – Karte glätten"): the ends stay, every pass
+// Rounded map line: the ends stay, every pass
 // doubles the points, a jam still finds its part on the rounded line.
 void test_map_line_is_smoothed() {
   const std::vector<route::MapPoint> line = {
@@ -722,7 +722,7 @@ void test_view_window_open_before_first_update() {
   drawColumns(source, 1796101200, ui::Language::kGerman, "route_columns_opening");
 }
 
-// --- Setup help (settings page, R3) --------------------------------------------------
+// --- Setup help (settings page) ------------------------------------------------------
 
 JsonDocument json(const std::string& text) {
   JsonDocument doc;

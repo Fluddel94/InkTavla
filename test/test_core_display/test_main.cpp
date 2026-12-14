@@ -61,7 +61,7 @@ class FakeContent : public core::Content {
   std::vector<int64_t> calls;
   core::Schedule sched{60, 1, 10};
   bool at_once = true;
-  core::FetchTimes times;  // noted as if the HTTP functions had (AP1)
+  core::FetchTimes times;  // noted as if the HTTP functions had
   uint32_t pause_s = 0;    // noted as after HTTP 429
   bool answered = false;   // noted Retry-After as after an answer other than 200
   const char* retry_after = nullptr;
@@ -159,7 +159,7 @@ core::FrameView view(const std::vector<uint8_t>& data, uint16_t w, uint16_t h) {
 }  // namespace
 
 void setUp() {}
-// A failed test must not leave hooks pointing to its stack (T1).
+// A failed test must not leave hooks pointing to its stack.
 void tearDown() {
   core::setFetchCheckpoint(nullptr);
   core::setLogClock(nullptr, nullptr);
@@ -485,7 +485,7 @@ void test_controller_start_screen_ends_with_a_wifi_notice() {
   TEST_ASSERT_FALSE(c.starting());
 }
 
-// T2: a source that never has a result (here no fetch ever runs) ends the
+// A source that never has a result (here no fetch ever runs) ends the
 // start screen 20 s after the start, or 15 s after a later first
 // connection.
 void test_controller_start_screen_ends_at_its_time_limit() {
@@ -528,7 +528,7 @@ void test_controller_without_wall_clock_uses_plain_intervals() {
   TEST_ASSERT_EQUAL_size_t(drawn + 1, renderer.states.size());
 }
 
-// Retry-After goes into the log line of a failed fetch (BF1), not into the
+// Retry-After goes into the log line of a failed fetch, not into the
 // problem that the status pages show; the line stays within the log text.
 void test_controller_logs_retry_after() {
   FakeClock clock;
@@ -679,7 +679,7 @@ void test_controller_system_page_closes_after_two_minutes() {
   TEST_ASSERT_TRUE(display.updates().back().mode == hal::Refresh::kFull);
 }
 
-// AP2: during a long fetch the checkpoints draw the due minute and a page
+// During a long fetch the checkpoints draw the due minute and a page
 // asked for by a button (KEY2), with the old data of the fetching source;
 // the durations leave the time of these refreshes out.
 void test_controller_draws_in_the_checkpoints_of_a_long_fetch() {
@@ -923,7 +923,7 @@ void test_controller_counts_drops_and_failures_after_the_first_connection() {
   TEST_ASSERT_EQUAL_UINT32(2, report.sources[0].fails_24h);
 }
 
-// --- AP1 (2026-12-08): phases, refreshes, pause, late data -------------------
+// --- Phases, refreshes, pause, late data -------------------------------------
 
 void test_controller_logs_phases_and_refreshes_every_hour() {
   FakeClock clock;

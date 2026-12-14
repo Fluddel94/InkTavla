@@ -4,11 +4,11 @@
 // web server of the Arduino core in its own FreeRTOS task, so the page
 // answers while the main loop refreshes the panel or fetches data.
 //
-// Security (Grundsatz 12): plain HTTP in the home network, open only on
-// request (a button) and for 30 minutes after the last action, a one-time
-// code on the display (core/settings_session.h), secrets never shown or
-// logged. The page itself (HTML, CSS, JavaScript from web/) is compiled into
-// the firmware; it holds no data until the browser has logged in.
+// Security (see "Security and privacy" in CONTRIBUTING.md): plain HTTP in the home network, open
+// only on request (a button) and for 30 minutes after the last action, a one-time code on the
+// display (core/settings_session.h), secrets never shown or logged. The page itself (HTML, CSS,
+// JavaScript from web/) is compiled into the firmware; it holds no data until the browser has
+// logged in.
 //
 // Routes (all JSON except the page):
 //   GET  /                    the page (gzip)

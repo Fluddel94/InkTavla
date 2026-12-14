@@ -60,7 +60,7 @@ inline constexpr int kExtraDays = 2;
 // "09:30 Zahnarzt." ("Morgen 08:00 …", "Heute: …"), shortest the same with a
 // long title cut with "…" (Part::cut), longer with the next timed event of
 // the same day ("…, danach um 14:00 Elternabend.", 2026-11-24). Three
-// wordings for each case (V1), chosen like those of the weather; English
+// wordings for each case, chosen like those of the weather; English
 // with the title first ("Kino mit Lena at 18:30.").
 Part bandPart(const Occurrences& occurrences, const DisplayConfig& display,
               const BandContext& context);

@@ -401,7 +401,7 @@ void test_parser_window() {
   TEST_ASSERT_TRUE(many.truncated());
   TEST_ASSERT_EQUAL_size_t(cal::kMaxEvents, many.events().size());
 
-  // Series with COUNT that ended long ago take no place (CR2 M3); one that
+  // Series with COUNT that ended long ago take no place; one that
   // still reaches the window stays, also with its last occurrence only.
   const cal::Parser counted =
       parse(calendar("BEGIN:VEVENT\r\nSUMMARY:Alt\r\nDTSTART:20190107T090000Z\r\n"
@@ -419,7 +419,7 @@ void test_parser_window() {
 }
 
 // More occurrences than kMaxOccurrences: the last days give way, today stays
-// complete, whatever the order in the file (CR2 M3).
+// complete, whatever the order in the file.
 void test_occurrence_limit_keeps_the_first_days() {
   std::string body;
   for (size_t i = 0; i < cal::kMaxOccurrences; i++) {

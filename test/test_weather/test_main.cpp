@@ -152,8 +152,8 @@ void test_conditions() {
 
 void test_day_icons_by_code() {
   // Forecast days (2026-10-29): rain by intensity, showers with the sun,
-  // freezing drizzle and rain; other codes as the condition by day. W1:
-  // showers and snow by intensity, thunderstorm with hail.
+  // freezing drizzle and rain; other codes as the condition by day; since
+  // 2026-11-22 showers and snow by intensity, thunderstorm with hail.
   using widgets::weather::dayIcon;
   using W = ui::WeatherIcon;
   const struct {
@@ -359,7 +359,7 @@ void test_daylight_hours_from_an_hour() {
   TEST_ASSERT_EQUAL_size_t(0, widgets::weather::daylightHours(f, kMidnight + 12 * 3600, 17).size());
 }
 
-// --- W1: intensity, hail, sleet, wind (2026-11-22) --------------------------------
+// --- Intensity, hail, sleet, wind -------------------------------------------------
 
 // Hand-made response: 10 Feb 2026 light snow 6-10 h, heavy snow 11-15 h, rain
 // and snow mixed 16-20 h with gusts of 75 km/h; 11 Feb showers 9-10 h and

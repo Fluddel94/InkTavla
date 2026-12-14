@@ -181,7 +181,7 @@ UpdateInfo evaluateLatestRelease(int http_status, const std::string& location,
   if (rest.compare(0, prefix.size(), prefix) != 0) return info;
   const std::string tag = rest.substr(prefix.size());
   Version latest;
-  // Only tags "vX.Y.Z[-pre]" (Grundsatz 4); that also keeps the tag safe to
+  // Only tags "vX.Y.Z[-pre]" (docs/releasing.md); that also keeps the tag safe to
   // put into the download address.
   if (tag.size() < 2 || tag[0] != 'v' || !parseVersion(tag.substr(1), latest)) return info;
   info.tag = tag;

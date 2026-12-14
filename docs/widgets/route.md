@@ -94,7 +94,7 @@ removes it) and send a configuration file with the settings below
 - **Alternatives:** the same numbers, the name, the travel time and the jam
   in brackets, in columns.
 - The first route is always **TomTom's suggestion**, even if an
-  alternative is a little faster (in the test week by at most 1.8 minutes;
+  alternative is a little faster (in a week of tests by at most 1.8 minutes;
   TomTom prefers it for other reasons, e.g. a shorter way). The
   alternatives follow by travel time; one that runs on the same roads as
   another (≥ 80 %) is left out.

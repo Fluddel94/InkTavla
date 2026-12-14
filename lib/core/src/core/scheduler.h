@@ -8,7 +8,7 @@
 namespace core {
 
 // Days and hours in which a task runs (local time, core/time.h), e.g.
-// Monday to Friday 6:00-9:30 for the route widget (R0, 2026-12-04). The
+// Monday to Friday 6:00-9:30 for the route widget. The
 // default covers the whole week.
 struct TimeWindow {
   uint8_t days = 0x7F;    // bit 0 = Sunday .. bit 6 = Saturday
@@ -55,7 +55,7 @@ struct Schedule {
   TimeWindow window;
   // One more regular slot right after the window closes (the first slot
   // outside it after an attempt inside), then on to the next opening. For
-  // the route without traffic (R5).
+  // the route without traffic.
   bool after_window = false;
 };
 

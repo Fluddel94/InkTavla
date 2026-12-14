@@ -43,7 +43,7 @@ struct Problem {
   bool settings = false;
 };
 
-// A part of the sentence of the band (WB1, 2026-12-07) in up to four forms;
+// A part of the sentence of the band in up to four forms;
 // the band picks the forms so that the sentence fills about half to 85 % of
 // its three lines (see briefing::layoutParts()).
 struct Part {

@@ -30,7 +30,7 @@ constexpr int kDelayGap = 3;          // between time and delay
 constexpr int kWarningHeight = 15;
 constexpr int kSignGap = 6;  // between the warning sign and the time column
 
-// Disruption messages (2026-10-26, variant M1): the first line 24 px below
+// Disruption messages (2026-10-26): the first line 24 px below
 // the title above, the text indented after the warning sign.
 constexpr int kIncidentSignHeight = 18;
 constexpr int kIncidentTextX = 24;
@@ -307,7 +307,7 @@ int drawDeparturesColumn(ui::Canvas& canvas, const std::vector<Section>& section
   // The destinations line up after the symbols. Almost all are
   // kLineIconWidth wide; a wider one (a long name, up to
   // kMaxLineSymbolWidth) moves only its own destination, so the other rows
-  // keep their room (CR2b M7).
+  // keep their room.
   const int symbol_width = kLineIconWidth;
   int time_width = ui::textWidth(timeFont(), "00:00");
   if (options.time_format == TimeFormat::kMinutes) {

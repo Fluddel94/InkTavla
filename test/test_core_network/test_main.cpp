@@ -1,5 +1,5 @@
 // Unit tests for the network parts that work without hardware: URL encoding
-// and building, removing chunk lengths, the body reader (AP1), the Wi-Fi reconnection rules, the
+// and building, removing chunk lengths, the body reader, the Wi-Fi reconnection rules, the
 // Improv protocol, the configuration commands on the serial line and the
 // secrets set over it.
 
@@ -159,7 +159,7 @@ class MemoryStore : public core::ConfigStore {
 }  // namespace
 
 void setUp() {}
-// A failed test must not leave a checkpoint pointing to its stack (T1).
+// A failed test must not leave a checkpoint pointing to its stack.
 void tearDown() { core::setFetchCheckpoint(nullptr); }
 
 // --- URLs ------------------------------------------------------------------------
@@ -621,7 +621,7 @@ void test_crc32_matches_zlib() {
                           core::crc32(reinterpret_cast<const uint8_t*>(text.data()), text.size()));
 }
 
-// --- Body reader (AP1, 2026-12-08) ------------------------------------------
+// --- Body reader ------------------------------------------------------------
 
 void test_url_host() {
   TEST_ASSERT_EQUAL_STRING("api.mvg.de", core::urlHost("https://api.mvg.de/.rest/x?y=1").c_str());
@@ -699,7 +699,7 @@ void test_body_times_out_and_stops_at_limits() {
   TEST_ASSERT_TRUE(c.tooLarge());
 }
 
-// AP2: the reader runs the checkpoint once per block and every 50 pauses
+// The reader runs the checkpoint once per block and every 50 pauses
 // while it waits; the time spent there counts for neither limit.
 void test_body_runs_checkpoints_and_leaves_their_time_out() {
   FakeSource source({std::string(1100, 'x')}, false);

@@ -18,7 +18,7 @@ namespace widgets::route {
 //   &routeRepresentation=polyline&computeTravelTimeFor=all
 //   &sectionType=traffic&sectionType=importantRoadStretch&maxAlternatives=n
 // Coordinates with 5 decimals (about 1 m). The key is URL-encoded. Without
-// traffic (outside the time window, R5): traffic=false and
+// traffic (outside the time window): traffic=false and
 // maxAlternatives=0, the fastest route on free roads.
 std::string routeUrl(const Config& config, const std::string& key, bool traffic);
 

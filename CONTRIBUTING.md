@@ -40,6 +40,7 @@ a larger change, please open an issue first.
   per widget (`docs/widgets/`), the configuration file, updating,
   troubleshooting and the system log.
 - `CONTRIBUTING.md` (this file) – for contributors.
+- [`AGENTS.md`](AGENTS.md) – a short guide for AI coding assistants.
 - [`docs/releasing.md`](docs/releasing.md) – how a version is released.
 - `test/fixtures/README.md`, `tools/fontgen/README.md` – test data and the
   font generator.
@@ -47,6 +48,71 @@ a larger change, please open an issue first.
 Everything is in English. Texts of the display and of the settings page are
 quoted in German with the English text where it helps
 (**Speichern und neu starten** / **Save and restart**).
+
+## Principles
+
+The rules behind the design; code comments point here.
+
+### Configuration, not code
+
+Everything that differs between users (station, place, calendar, language,
+time zone, Wi-Fi) is set on the settings page or in `config.json`, never in
+the code. Data comes from providers behind a common interface, so a source
+can be replaced; services without a key or with a free one come first.
+Texts, dates, times and units are localised. Solve the concrete case first
+and generalise only when a second real case appears; handling that rests on
+what one API was seen to do stays in the provider of that API.
+
+### Reference hardware
+
+The firmware is tested on the Seeed TRMNL 7.5" (OG) DIY Kit (XIAO
+ESP32-S3 Plus, 7.5" UC8179 panel) and only promised to work there. Hardware
+code stays in `lib/hal`, so other hardware can be added later.
+
+### Refresh strategy
+
+The device runs on mains power and stays connected. Every data source says
+how often it needs fresh data, and the scheduler fetches when it is due.
+Only changed areas of the panel are refreshed, with a full refresh at
+intervals against ghosting.
+
+### Fault tolerance
+
+When a service or the Wi-Fi fails, the screen keeps the last data with its
+age or a hint: never an empty screen, never a crash. A failing widget does
+not stop the others.
+
+### Security and privacy
+
+- Services on the internet: HTTPS with certificate checks, no exceptions
+  (see [Network](#network)).
+- The settings page is plain HTTP in the home network, protected by a
+  one-time code on the display; it opens only on request (KEY3, or once
+  after a start without any settings) and closes 30 minutes after the last
+  action. Secrets are never shown or logged, only marked as set.
+- Credentials live only in the protected storage of the device; nothing
+  secret or personal is in the repository or in the code.
+- No telemetry: the device only talks to the services the user set up. It
+  looks for updates only when the button on the settings page is pressed.
+- The system log holds fixed texts and numbers only, never addresses,
+  names or answers of a service.
+- Images are committed without metadata (see [Conventions](#conventions)).
+
+### Fair use of APIs
+
+Respect the terms of every service, ask no more often than needed and keep
+the data. Unofficial APIs (such as the MVG one) are documented as such.
+
+### Testability
+
+Logic is kept apart from hardware, display and network so it runs on the
+PC with test data (`pio test -e native`, see [Unit tests](#unit-tests)).
+
+### Pinned dependencies
+
+The platform, every library and every tool (Python packages, clang-format,
+GitHub Actions) are pinned to exact versions and updated one at a time on
+purpose (see [Building](#building)).
 
 ## Architecture
 

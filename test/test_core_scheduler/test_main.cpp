@@ -154,7 +154,7 @@ void test_empty_scheduler_and_invalid_ids() {
   TEST_ASSERT_FALSE(s.hasSucceeded(7));
 }
 
-// --- Time window (R0, 2026-12-04) -------------------------------------------
+// --- Time window ------------------------------------------------------------
 // kWall = Monday 2026-10-19 22:00 CEST. Window Monday to Friday 6:00-9:30.
 namespace {
 
@@ -243,7 +243,7 @@ void test_plain_interval_respects_window() {
   TEST_ASSERT_EQUAL_INT64(120000, s.msUntilNextDue(0));
 }
 
-// --- Growing retry delay, pause, order (AP1, 2026-12-08) --------------------
+// --- Growing retry delay, pause, order --------------------------------------
 
 void test_retry_delay_doubles_up_to_the_next_slot() {
   Scheduler s;
@@ -300,7 +300,7 @@ void test_due_tasks_shortest_interval_first() {
   TEST_ASSERT_TRUE((std::vector<int>{2, 3, 1, 0}) == ids(s.due(0)));
 }
 
-// --- Daylight saving time in the window (G6/T5, AP1) -------------------------
+// --- Daylight saving time in the window --------------------------------------
 namespace {
 
 core::TimeWindow weekendWindow(int from_min, int to_min) {

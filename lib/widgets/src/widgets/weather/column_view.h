@@ -4,12 +4,12 @@
 // (2026-10-21): the course of today and the next three days with the symbol
 // of the daily code of Open-Meteo (2026-10-28). On step L (2026-11-16)
 // tomorrow follows in three parts (morning, midday, evening) and then the two
-// days after (V1, 2026-11-16).
+// days after.
 // Title (2026-10-26): the place with the location pin, the credit
 // "Open-Meteo" on the right (the age badge takes its place while the data is
 // old).
 //
-// The chart (W3, 2026-11-24): the temperature curve of the whole day 0-24 h
+// The chart: the temperature curve of the whole day 0-24 h
 // from the hourly values, averaged with their neighbours (1-2-1), without
 // rain bars, hour numbers or a bottom line. It reaches down to the dotted
 // line of the days. Labelled points (S: 5, 10, 15, 20 h; L: 2, 6, 10, 14,
@@ -83,9 +83,9 @@ struct ColumnChart {
 ColumnChart columnChart(const Forecast& forecast, int64_t now_s, int width,
                         ChartPoints points = ChartPoints::kFour);
 
-// Parts of tomorrow on step L (2026-11-16, V1, variant C of the probe):
+// Parts of tomorrow on step L (2026-11-16):
 // morning, midday and evening from the hourly values (spanCondition(), the
-// symbol always by day as for the days; since W1 with intensity, hail and
+// symbol always by day as for the days; with intensity, hail and
 // sleet by spanIcon()); the temperature of the middle hour,
 // or the mean of the part if that hour is missing. Drawn under the weekday of
 // tomorrow, each part with its hours ("6–10", Bold 15) and a 30 px symbol; a solid line

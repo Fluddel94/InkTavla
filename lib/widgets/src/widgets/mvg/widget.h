@@ -39,7 +39,7 @@ class Source {
 inline constexpr int kCancellationDepartures = 2;
 inline constexpr int64_t kCancellationAheadS = 3600;
 
-// The part of the band's sentence (rank 20; BT1): "Die S2 um 07:54 nach
+// The part of the band's sentence (rank 20): "Die S2 um 07:54 nach
 // Dachau fällt aus." (lines named by lineName(): "Die Tram 19 …", "Der Bus 56
 // …"; English "The S2 …", "Tram 19 …") if one of the next kCancellationDepartures departures of a
 // section (from now on; each direction or station for itself, these are

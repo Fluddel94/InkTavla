@@ -10,7 +10,7 @@ after every build with its esptool ("merge-bin") into
 firmware.factory.bin, with the offsets of this build (FLASH_EXTRA_IMAGES,
 ESP32_APP_OFFSET), so nothing is hard-coded here. This script checks that
 image (bootloader at 0, the app of this build at its offset) and saves it
-as firmware-full.bin, the name used for releases (Grundsatz 4). esptool
+as firmware-full.bin, the name used for releases (docs/releasing.md). esptool
 (tool-esptoolpy, GPL-2.0-or-later) is a build tool only; nothing of it is
 part of the firmware.
 

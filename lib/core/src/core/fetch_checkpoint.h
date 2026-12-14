@@ -1,7 +1,7 @@
 #pragma once
 
 // Checkpoints in a running fetch, so the clock and the buttons do not wait
-// for it (concept A+, AP2).
+// for it.
 //
 // The main loop runs the fetches of the data sources one after the other;
 // a download takes up to several seconds (the calendar), a failing one up

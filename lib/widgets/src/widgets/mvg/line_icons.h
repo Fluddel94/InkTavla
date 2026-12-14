@@ -16,7 +16,7 @@ inline constexpr int kLineIconHeight = 16;
 // symbols); U-Bahn, tram and night tram symbols get more black space on
 // both sides.
 inline constexpr int kLineIconWidth = 36;
-// Widest generated symbol; longer names are shortened (CR2b M7).
+// Widest generated symbol; longer names are shortened.
 inline constexpr int kMaxLineSymbolWidth = 2 * kLineIconWidth;
 
 struct LineIcon {

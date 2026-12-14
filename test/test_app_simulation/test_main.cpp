@@ -120,7 +120,7 @@ class CalendarFixtureSource : public widgets::calendar::Source {
   int requests = 0;
 };
 
-// Route widget with an invented answer (R4): one route over the "A99" with a
+// Route widget with an invented answer: one route over the "A99" with a
 // jam of 9 minutes on it (TomTom terms 11.4: no real answer is stored).
 class RouteFixtureSource : public widgets::route::Source {
  public:
@@ -405,7 +405,7 @@ void test_no_connection_from_the_start() {
 void test_update_failed() {
   // Connected, but the departures keep failing from the start (e.g. HTTP 509)
   // and the source knows no better reason: after the grace period the column
-  // says so and that the device keeps trying (BF1).
+  // says so and that the device keeps trying.
   Rig rig(kConfig, "update_failed");
   rig.source.fail = true;
   rig.app.controller().setNetworkConnected(true);
@@ -459,7 +459,7 @@ void test_station_name_from_the_api() {
 }
 
 void test_station_name_after_a_failure() {
-  // A failed name request is repeated after 1, 2, 4 ... minutes (G12), not
+  // A failed name request is repeated after 1, 2, 4 ... minutes, not
   // with every update and not only an hour later.
   Rig rig(R"({"widgets": {"mvg": {"station": "de:09162:10"}}})", "name_retry");
   rig.source.name_fail = true;
@@ -564,7 +564,7 @@ void test_settings_page_gets_the_layouts() {
   TEST_ASSERT_FALSE(widget("calendar")["band_default"].as<bool>());
   TEST_ASSERT_TRUE(widget("mvg")["band_default"].isNull());
   TEST_ASSERT_EQUAL_STRING("M", widget("route")["min"]);  // route widget, 2026-12-04
-  TEST_ASSERT_TRUE(widget("route")["band"].as<bool>());   // traffic in the band, R4
+  TEST_ASSERT_TRUE(widget("route")["band"].as<bool>());   // traffic in the band
   TEST_ASSERT_EQUAL_size_t(2, doc["layouts"].size());
   TEST_ASSERT_EQUAL_size_t(3, doc["layouts"][0]["steps"].size());
   TEST_ASSERT_EQUAL_STRING("M", doc["layouts"][0]["steps"][0]);
@@ -813,7 +813,7 @@ void test_band_switch_of_the_weather() {
   TEST_ASSERT_EQUAL_INT(1, fetched.weather.requests);
 }
 
-// R4: a jam of the route widget in the band, only in its time window and with
+// A jam of the route widget in the band, only in its time window and with
 // the band switch on.
 std::string routeConfig(const char* route_extra) {
   return std::string(R"({"language": "de", "layout": {"slots": ["route", "calendar", "weather"]},

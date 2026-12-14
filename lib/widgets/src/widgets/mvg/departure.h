@@ -91,7 +91,7 @@ struct Departure {
 
   // Expected departure as shown (planned + effectiveDelay()), seconds since
   // 1970-01-01 UTC. Sorting and dropping departed trains use it, so the
-  // order matches the times on the display (CR2 N10).
+  // order matches the times on the display.
   int64_t expected() const {
     return planned + static_cast<int64_t>(effectiveDelay(delay_minutes)) * 60;
   }

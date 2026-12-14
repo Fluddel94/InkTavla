@@ -31,12 +31,12 @@ inline constexpr uint32_t kHttpTimeoutMs = 10000;
 // (name lookup, connection and body together) or this many bytes, so a
 // server that sends slowly but steadily (kHttpTimeoutMs only counts time
 // without data) cannot hold the main loop for long, and an endless answer
-// cannot fill the memory. Answers take 0.5-5 s (AP1, 2026-12-08: 20 s).
+// cannot fill the memory. Answers take 0.5-5 s (once 20 s).
 inline constexpr uint32_t kJsonLimitMs = 20000;
 inline constexpr size_t kMaxJsonBytes = 256 * 1024;
 
 // A service that answers 429 (too many requests) is not asked again for
-// this long (core::noteFetchPause(), AP1).
+// this long (core::noteFetchPause()).
 inline constexpr uint32_t kTooManyRequestsPauseS = 30 * 60;
 
 struct HttpResult {

@@ -1,10 +1,10 @@
 #pragma once
 
-// The routes of one TomTom answer as the widget shows them (R1, 2026-12-04):
+// The routes of one TomTom answer as the widget shows them:
 // TomTom's suggestion and up to two alternatives, each with its travel
 // time, delay, a name ("A99"), a simplified shape and the jams along it.
 //
-// Rules from the test week 02-04.12.2026 (Notizen, "Auswertung"):
+// Rules from a week of test requests (2-4 December 2026):
 // - The first route is always TomTom's suggestion (its "reference route"),
 //   even when an alternative is up to ~2 min faster; the alternatives
 //   follow by travel time.
@@ -45,7 +45,7 @@ struct Jam {
   float to_m = 0;
   int delay_s = 0;
   bool full = false;  // jam (filled); false: slow traffic (hollow)
-  std::string road;   // road it is on ("A99", "Leopoldstraße"), "" if unknown (R4)
+  std::string road;   // road it is on ("A99", "Leopoldstraße"), "" if unknown
 };
 
 struct Route {
@@ -58,7 +58,7 @@ struct Route {
   int length_m = 0;
   std::vector<ShapePoint> shape;
   std::vector<Jam> jams;
-  // TomTom reports a road closure on the route itself (R4; TomTom usually
+  // TomTom reports a road closure on the route itself (TomTom usually
   // drives around closures, so only when there is no way around), and the
   // road it is on ("" if unknown).
   bool closure = false;

@@ -32,7 +32,7 @@ struct ColumnOptions {
   ui::Language language = ui::Language::kGerman;
   int64_t now_s = 0;
   // Most lines of the disruption text of the departures drawn, below the
-  // station title (Briefing design D). 0: only the warning signs in the rows.
+  // station title. 0: only the warning signs in the rows.
   int incident_lines = 0;
   // Step L (2026-11-16): the delay with its unit ("+8 min").
   bool delay_unit = false;

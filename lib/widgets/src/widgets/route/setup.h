@@ -1,7 +1,7 @@
 #pragma once
 
-// Setup help of the route widget on the settings page (R3,
-// 2026-12-05): the place search, "Schlüssel testen" and "Route testen"
+// Setup help of the route widget on the settings page
+// (2026-12-05): the place search, "Schlüssel testen" and "Route testen"
 // (POST /api/route/places, /api/route/keytest, /api/route/test, see
 // addSettingsRoutes() in route/setup.cpp). The TomTom key is a secret: it is part of the
 // request URLs (TomTom knows no key header for these APIs), never part of a

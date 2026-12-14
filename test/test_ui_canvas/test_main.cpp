@@ -607,7 +607,7 @@ void test_briefing_icons() {
     TEST_ASSERT_EQUAL_INT(ui::kBandIconWidth, band.width);
     TEST_ASSERT_EQUAL_INT(ui::kBandIconHeight, band.height);
     TEST_ASSERT_EQUAL_INT(44, ui::weatherIcon(kind, 44).width);
-    TEST_ASSERT_EQUAL_INT(30, ui::weatherIcon(kind, 30).width);  // parts on step L (V1)
+    TEST_ASSERT_EQUAL_INT(30, ui::weatherIcon(kind, 30).width);  // parts on step L
   }
   TEST_ASSERT_TRUE(ui::bandIcon(ui::WeatherIcon::kSun).bits !=
                    ui::bandIcon(ui::WeatherIcon::kRain).bits);
@@ -637,7 +637,7 @@ void test_hyphenation_of_railway_words() {
   TEST_ASSERT_EQUAL_STRING("Ver|spä|tung", hyphenated("Verspätung").c_str());
   TEST_ASSERT_EQUAL_STRING("Bahn|über|gang", hyphenated("Bahnübergang").c_str());
   TEST_ASSERT_EQUAL_STRING("Zug|aus|fall", hyphenated("Zugausfall").c_str());
-  // The "s" is a linking "s" only if a known stem follows it (CR2b M5; was
+  // The "s" is a linking "s" only if a known stem follows it (was
   // "Signals|törung", "Unfalls|telle", "Bahnhofs|traße", "Weiche|nstörung").
   TEST_ASSERT_EQUAL_STRING("Sig|nal|stö|rung", hyphenated("Signalstörung").c_str());
   TEST_ASSERT_EQUAL_STRING("Un|fall|stelle", hyphenated("Unfallstelle").c_str());

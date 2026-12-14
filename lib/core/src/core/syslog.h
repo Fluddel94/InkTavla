@@ -10,11 +10,10 @@
 // survives a restart or a crash (not a power cut), so the lines before a
 // crash are still there after it. Nothing is written to flash.
 //
-// Privacy (Grundsatz 12): entries are built from fixed texts and numbers
-// only. Never pass text from outside the firmware: no URL, no calendar
-// address or title, no Wi-Fi name or password, no IP address, no station,
-// no coordinates, no content of a response. Every line may end up in a
-// file the user shares to get help.
+// Privacy (see "Security and privacy" in CONTRIBUTING.md): entries are built from fixed texts and
+// numbers only. Never pass text from outside the firmware: no URL, no calendar address or title, no
+// Wi-Fi name or password, no IP address, no station, no coordinates, no content of a response.
+// Every line may end up in a file the user shares to get help.
 
 #include <cstdarg>
 #include <cstddef>
@@ -139,7 +138,7 @@ void clearRetryAfter();
 std::string takeRetryAfter();
 
 // Durations of the phases of the requests of a fetch, for the hourly line
-// "max dns ..." (AP1). The HTTP functions add them up per task: name
+// "max dns ...". The HTTP functions add them up per task: name
 // lookup (DNS), connection with TLS up to the status of the answer
 // (connect), and the body. take...() returns and clears them.
 struct FetchTimes {

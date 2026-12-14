@@ -124,7 +124,7 @@ SentenceLayout layoutParts(const std::string& greeting, const std::vector<Part>&
   }
   if (!done) {
     // Nothing fits: the most important part in its shortest form, shortened
-    // with "…"; the greeting goes first, as everywhere (CR2b N12). Without
+    // with "…"; the greeting goes first, as everywhere. Without
     // parts the greeting alone.
     sentence = forms.empty() ? greeting : forms[0].back();
   }
@@ -248,7 +248,7 @@ void drawBand(ui::Canvas& canvas, const DrawContext& context, const BandData& da
   }
 
   // Placeholder for the picture and the temperature: no weather set up, or
-  // no fresh data (old data stays out of the band, CR2b M6).
+  // no fresh data (old data stays out of the band).
   if (!picture_drawn) {
     const ui::Icon& picture = ui::bandIcon(ui::WeatherIcon::kCloudy);
     drawDottedIcon(canvas, kPictureX, kPictureY, picture);

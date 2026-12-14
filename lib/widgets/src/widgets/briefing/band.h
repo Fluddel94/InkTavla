@@ -10,7 +10,7 @@
 // struck-through Wi-Fi symbol after the time and first in the sentence. The
 // sentence names the widgets on the screen whose updates fail
 // (DataSource::bandName()), then come the parts of the widgets
-// (DataSource::bandPart(), WB1, 2026-12-07; see sentence.h); the picture
+// (DataSource::bandPart(); see sentence.h); the picture
 // shows the weather of the band (see summarize()).
 
 #include <string>
@@ -51,7 +51,7 @@ const ui::Font& headerFont();
 // The sentence: Fraunces 38, up to three lines with 44 px between
 // baselines; never a smaller size (2026-11-24).
 inline constexpr int kSentenceLines = 3;
-// How full the sentence should be (2026-11-24, 1a): the width of the whole
+// How full the sentence should be (2026-11-24): the width of the whole
 // sentence in Fraunces 38 against the width of its three lines. At least
 // half; about two thirds is nice, but only a wish: within the range
 // up to kSentenceFillMaxPercent the rank decides, so the parts keep their

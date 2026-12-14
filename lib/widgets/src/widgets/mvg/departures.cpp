@@ -98,7 +98,7 @@ void dropTrailingDots(std::string& text) {
 
 // Trailing spaces and dots of the API text are dropped (the message is shown
 // without a full stop at the end); long texts are cut at a character
-// boundary and end with "…" (CR2b N12), all within kMaxIncidentLength bytes.
+// boundary and end with "…", all within kMaxIncidentLength bytes.
 std::string cleanIncidentMessage(std::string message) {
   dropTrailingDots(message);
   if (message.length() > kMaxIncidentLength) {

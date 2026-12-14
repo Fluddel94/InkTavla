@@ -33,7 +33,7 @@ struct EdgeState {
 // right (nothing flips after it), so it tells at the next burst whether a
 // press is down. Within a burst the first edge that reads "pressed" while
 // none is down starts a press, dated to the start of the burst:
-// - it counts even if the first edge read "released" (G7: the correct
+// - it counts even if the first edge read "released" (the correct
 //   second edge came too soon and was dropped);
 // - an edge reading "pressed" in the burst of a release never counts
 //   (25.10.2026: the first bouncing edge of the release after a long hold of
