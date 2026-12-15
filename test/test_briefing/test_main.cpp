@@ -2144,6 +2144,12 @@ void test_cancellation_line_names() {
       longer.c_str());
   TEST_ASSERT_EQUAL_STRING("Bus\u00a056 at\u00a007:45 cancelled.",
                            (cancellationText(sections, kMorning, en, &shorter), shorter).c_str());
+  // The next one is named with the time the column shows (planned + delay).
+  sections[0].departures[1].delay_minutes = 6;
+  cancellationText(sections, kMorning, de, &shorter, &longer);
+  TEST_ASSERT_EQUAL_STRING(
+      "Der Bus\u00a056 um\u00a007:45 nach Pasing fällt aus, der nächste fährt um\u00a008:01.",
+      longer.c_str());
 }
 
 // A widget adds its part to the sentence without any change to the band:
@@ -2173,7 +2179,6 @@ void test_band_part_of_any_source() {
   view.draw(canvas, context);
 
   br::BandData data;
-  data.weather_missing = true;
   data.parts = {late.part, early.part};
   TEST_ASSERT_EQUAL_STRING("Guten Morgen. Erst der Test. Später kommt der Test.",
                            br::bandSentence(context, data).c_str());
@@ -2592,7 +2597,6 @@ void test_preview_band_switches() {
   TEST_ASSERT_NOT_NULL(std::strstr(bandSentence(context, no_cancellations).c_str(), "Regen"));
 
   Band missing;  // no weather on the screen: the placeholder
-  missing.weather_missing = true;
   ui::BitmapCanvas third(bitmap, 0, 430, 800, 205);
   drawBand(third, context, missing);
   // Nothing else to say: the longer greeting (2026-11-24).
@@ -2780,7 +2784,6 @@ void test_preview_band_traffic() {
   Band off;
   off.trip = &trip;
   off.traffic_sentence = false;
-  off.weather_missing = true;
   TEST_ASSERT_TRUE(bandSentence(context, off).find("Stau") == std::string::npos);
 }
 

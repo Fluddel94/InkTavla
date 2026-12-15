@@ -16,13 +16,13 @@ class PlaceholderView : public View {
  public:
   // id: the widget ID from the configuration (gives the title); message and
   // detail: the texts shown.
-  PlaceholderView(std::string id, ui::Text message, std::string detail)
-      : id_(std::move(id)), message_(message), detail_(std::move(detail)) {}
+  PlaceholderView(std::string id, ui::Text message, ui::Text detail)
+      : id_(std::move(id)), message_(message), detail_(detail) {}
 
   // "Nicht eingerichtet" / "Noch nicht verfügbar" for an unknown widget.
   static PlaceholderView notAvailable(std::string id);
-  // "Passt hier nicht" / "config.json: layout.slots" for a widget in a
-  // column of a size it is not made for.
+  // "Passt hier nicht" / "Auf der Einstellungsseite prüfen" for a widget in
+  // a column of a size it is not made for.
   static PlaceholderView doesNotFit(std::string id);
 
   std::string title(ui::Language language) const override;
@@ -31,7 +31,7 @@ class PlaceholderView : public View {
  private:
   std::string id_;
   ui::Text message_;
-  std::string detail_;  // "" = the text kNotAvailable in the language
+  ui::Text detail_;
 };
 
 }  // namespace widgets

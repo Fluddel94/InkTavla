@@ -260,8 +260,14 @@ void setup() {
 
   core::ConfigIssues issues;
   JsonDocument config;
-  // Partition label "littlefs" (partitions.csv); formatted on first start.
-  if (LittleFS.begin(true, "/littlefs", 10, "littlefs")) {
+  // Partition label "littlefs" (partitions.csv). A new device has nothing to
+  // mount: it is formatted then, and the log says so.
+  bool mounted = LittleFS.begin(false, "/littlefs", 10, "littlefs");
+  if (!mounted) {
+    core::logWarning("system", "file system did not mount, formatting it");
+    mounted = LittleFS.begin(true, "/littlefs", 10, "littlefs");
+  }
+  if (mounted) {
     const bool exists = LittleFS.exists(core::kConfigPath);
     const bool loaded = core::loadConfigFile(config, issues);
     open_settings_once = core::opensSettingsOnStart(exists, loaded, config.as<JsonVariantConst>());

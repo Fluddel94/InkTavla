@@ -305,7 +305,6 @@ void BandView::draw(ui::Canvas& canvas, const DrawContext& context) {
       }
     }
   }
-  data.weather_missing = weather_ == nullptr || !weather_->isSetUp();
   drawBand(canvas, context, data);
 }
 

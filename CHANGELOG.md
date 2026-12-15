@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Morgen" ("Stürmisch, Sturmböen möglich."). In the afternoon the longest
   form says "Morgen ebenso, bis 8°." when tomorrow brings the same weather.
 
+### Fixed
+
+- Departures: when a train is cancelled, the band sentence names the next
+  one with the time the column shows (planned time plus delay), not the
+  planned time alone.
+
 ## [1.2.0] - 2026-12-14
 
 The display stays responsive during updates: clock and buttons no longer wait

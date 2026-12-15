@@ -5,11 +5,11 @@
 namespace widgets {
 
 PlaceholderView PlaceholderView::notAvailable(std::string id) {
-  return PlaceholderView(std::move(id), ui::Text::kNotSetUp, "");
+  return PlaceholderView(std::move(id), ui::Text::kNotSetUp, ui::Text::kNotAvailable);
 }
 
 PlaceholderView PlaceholderView::doesNotFit(std::string id) {
-  return PlaceholderView(std::move(id), ui::Text::kDoesNotFit, "config.json: layout.slots");
+  return PlaceholderView(std::move(id), ui::Text::kDoesNotFit, ui::Text::kCheckOnSettingsPage);
 }
 
 std::string PlaceholderView::title(ui::Language language) const {
@@ -18,9 +18,8 @@ std::string PlaceholderView::title(ui::Language language) const {
 }
 
 void PlaceholderView::draw(ui::Canvas& canvas, const DrawContext& context) {
-  const std::string detail =
-      detail_.empty() ? ui::text(context.language, ui::Text::kNotAvailable) : detail_;
-  drawMessage(canvas, context.language, ui::text(context.language, message_), detail);
+  drawMessage(canvas, context.language, ui::text(context.language, message_),
+              ui::text(context.language, detail_));
 }
 
 }  // namespace widgets

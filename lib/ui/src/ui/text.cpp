@@ -26,6 +26,8 @@ std::string prefix(std::string_view text, size_t count) {
   return std::string(text.substr(0, pos));
 }
 
+}  // namespace
+
 void appendUtf8(std::string& out, uint32_t cp) {
   if (cp < 0x80) {
     out += static_cast<char>(cp);
@@ -43,8 +45,6 @@ void appendUtf8(std::string& out, uint32_t cp) {
     out += static_cast<char>(0x80 | (cp & 0x3F));
   }
 }
-
-}  // namespace
 
 const Glyph& findGlyph(const Font& font, uint32_t codepoint) {
   size_t low = 0;

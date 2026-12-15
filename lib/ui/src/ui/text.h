@@ -16,6 +16,9 @@ namespace ui {
 // Overlong forms and surrogates are not rejected but decoded as they are.
 uint32_t decodeUtf8(std::string_view text, size_t& pos);
 
+// Appends the UTF-8 form of a codepoint (up to U+10FFFF).
+void appendUtf8(std::string& out, uint32_t cp);
+
 // Number of characters (codepoints).
 size_t utf8Length(std::string_view text);
 

@@ -78,7 +78,7 @@ Part bandPart(const std::vector<Section>& sections, const BandContext& context) 
     part.longer = main +
                   (de ? (male ? ", der nächste fährt um\u00a0" : ", die nächste fährt um\u00a0")
                       : ", the next one leaves at\u00a0") +
-                  clockText(next->planned) + ".";
+                  clockText(next->expected()) + ".";
   }
   part.text = main + ".";
   return part;

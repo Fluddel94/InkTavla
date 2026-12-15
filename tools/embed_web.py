@@ -46,8 +46,8 @@ def build(project_dir):
             js = f.read()
         if script not in html:
             raise SystemExit("embed_web.py: web/index.html must reference " + name)
-        if re.search(r"</script", js, re.IGNORECASE):
-            raise SystemExit("embed_web.py: %s must not contain </script" % name)
+        if re.search(r"</script|<!--", js, re.IGNORECASE):
+            raise SystemExit("embed_web.py: %s must not contain </script or <!--" % name)
         if "`" in js:
             raise SystemExit("embed_web.py: %s must not use template literals (backticks)" % name)
         js = re.sub(r"(?m)^[ \t]*//.*\n", "", js)

@@ -15,8 +15,8 @@ as firmware-full.bin, the name used for releases (docs/releasing.md). esptool
 part of the firmware.
 
 Note: the gaps between the parts are filled with 0xFF, so writing this
-image at offset 0 also clears the NVS partition (Wi-Fi and the calendar
-address). config.json in LittleFS lies behind the app and stays.
+image at offset 0 also clears the NVS partition (Wi-Fi and the protected data such as the
+calendar address and the TomTom key). config.json in LittleFS lies behind the app and stays.
 
 Runs as a PlatformIO post-build script (extra_scripts in platformio.ini).
 """

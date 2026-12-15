@@ -85,11 +85,9 @@ SentenceLayout layoutParts(const std::string& greeting, const std::vector<Part>&
 
 // Data of the band.
 struct BandData {
-  // The forecast gives the picture (nullptr without fresh data).
+  // The forecast gives the picture (nullptr without fresh data or without a
+  // weather widget: a placeholder takes the place of picture and temperature).
   const weather::Forecast* forecast = nullptr;
-  // The weather is not on the screen at all (not fetched, or no location
-  // set): a placeholder takes the place of picture and temperature.
-  bool weather_missing = false;
   std::string as_of;  // time of the last weather data ("" if unknown)
   // The parts of the widgets, in any order (see sentenceParts()).
   std::vector<Part> parts;

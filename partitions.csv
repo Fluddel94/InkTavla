@@ -8,7 +8,8 @@
 #   app0/1    Two 4 MB slots for OTA with rollback (expected firmware
 #             size ~1.5-2 MB including Wi-Fi, TLS and fonts).
 #   littlefs  Configuration, data cache, fonts and icons (~7.9 MB).
-#             Mount with LittleFS.begin(false, "/littlefs", 10, "littlefs").
+#             Mounted with LittleFS.begin(false, "/littlefs", 10, "littlefs");
+#             only if that fails (a new device) it is formatted, and logged.
 #   coredump  Crash dumps for diagnosing failures in the field.
 #
 # Name,    Type, SubType,  Offset,   Size,     Flags
