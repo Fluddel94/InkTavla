@@ -47,8 +47,7 @@ row opens a page of its own (the address ends in `#/mvg`, `#/wifi` …, so the
 back button of the browser leads to the overview and reloading stays on
 the page); **‹ Übersicht** / **‹ Overview** leads back. The widgets listed
 are those in a column (in the order of the columns) and the weather, which
-keeps its row without a column while its band switch is on, because the
-band shows it. A widget without
+always keeps its row without a column, because the band shows it. A widget without
 a symbol of its own gets a plain square. The settings of a widget without a
 column stay in the file. The second line of a row tells the current
 entries of its page (for example "MVG · Marienplatz · Zwei Richtungen");
@@ -71,7 +70,7 @@ turns its part of the band sentence on or off (on by default, the calendar off).
   an example with the date and time of the phone; its sentence follows the
   band switches of the widgets – one widget alone with a longer example,
   with two the event shorter, as on the display –, and the weather picture becomes the
-  placeholder where the display would show it): tap a place to
+  placeholder while no place is set, as on the display): tap a place to
   choose it, then pick its widget below the sketch (with a link to that
   widget's settings). Each place shows the widget's name, the service its
   data come from (MVG, Open-Meteo, TomTom, iCal) and its width; the list

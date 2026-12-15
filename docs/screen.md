@@ -97,7 +97,9 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    - then the afternoon and the evening (temperature at 20:00): "Der
      Nachmittag bleibt sonnig, am Abend 11°.", "Ab 16 Uhr regnet es –
      Schirm mit. Am Abend 9°.", "Es regnet noch bis etwa 17 Uhr, danach
-     trocken. Am Abend 8°."; after sunset the evening: "Ein klarer,
+     trocken. Am Abend 8°."; from 18:00, when the greeting already says
+     "Guten Abend", without "Nachmittag" and "Abend": "Sonnig bis zum
+     Sonnenuntergang, später 18°."; after sunset the evening: "Ein klarer,
      trockener Abend, später 5°.";
    - tomorrow from the first full hour after sunset, but not before 18:00
      and not after 21:00 (in Munich 18:00 in winter, 21:00 in June):
@@ -124,7 +126,9 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    kräftigen Böen." (only if there is room), from 65 km/h "Stürmisch,
    Sturmböen möglich." and "Kapuze statt Schirm" instead of "Schirm mit",
    from 105 km/h "Achtung, orkanartige Böen."; today the hours still
-   ahead, in the evening tomorrow 06:00 to 22:00 ("Morgen stürmisch, …").
+   ahead, in the evening tomorrow 06:00 to 22:00 (after the sentence about
+   tomorrow, so without "Morgen": "Morgen ab 10 Uhr Regen – Kapuze statt
+   Schirm. Stürmisch, Sturmböen möglich.").
 
    Ice: "es kann glatt werden" joins the weather sentence only when rain,
    sleet, snow or a thunderstorm is likely (70 %) and a wet hour (70 % or
@@ -191,7 +195,7 @@ below half, the longest.
 | Notice | – | "Keine Verbindung zum WLAN – die Angaben sind von 07:12." | "Kein WLAN – Stand 07:12." (failed updates without the time) |
 | Cancellation | "…, die nächste fährt um 08:14." (next departure of the same line to the same destination) | "Die S2 um 07:54 nach Dachau fällt aus." | "S2 um 07:54 fällt aus." |
 | Jam | "9 Minuten Stau auf der A99." | "9 min Stau auf der A99." | "A99: 9 min Stau." (none without the road); closure "Sperrung auf der A99, 9 Minuten Stau." / "Sperrung auf der A99." / "A99 gesperrt.", "Sperrung." |
-| Weather | a look ahead: in the morning "Am Abend noch 9°.", in the afternoon the sentence about tomorrow, in the evening "Heute Nacht bis 2°." | as above | without the temperature ("Heute wird es sonnig."); a storm stays |
+| Weather | a look ahead: in the morning "Am Abend noch 9°.", in the afternoon the sentence about tomorrow ("Morgen ebenso, bis 8°." if it would say the same weather as today's), in the evening "Heute Nacht bis 2°." | as above | without the temperature ("Heute wird es sonnig."); a storm stays |
 | Event | "…, danach um 14:00 Elternabend." (next event with a time of the same day) | "Um 09:30 Zahnarzt." | "09:30 Zahnarzt.", "Morgen 08:00 Zahnarzt.", "Heute: Geburtstag Oma.", title shortened with "…" |
 
 English in the same way ("S2 at 07:54 cancelled.", "Still 9° in the
@@ -202,10 +206,10 @@ then the part of the lowest rank (the event first, then a jam, then a
 cancellation). This happens only
 when much comes together, e.g. no Wi-Fi, a cancellation, a storm and an
 event. With nothing else to say the greeting names the weekday: "Guten
-Morgen und einen schönen Dienstag.", "Guten Tag und noch einen schönen
-Dienstag.", "Guten Abend und einen schönen Dienstagabend." ("Good morning,
-have a nice Tuesday."); at night only "Ruhige Nacht." ("Have a good
-night."). Parts of sources without fresh data are left
+Morgen und einen schönen Dienstag.", "Noch einen schönen Dienstag.",
+"Einen schönen Dienstagabend." ("Good morning, have a nice Tuesday.",
+"Have a nice Tuesday evening."); at night only "Ruhige Nacht." ("Have a
+good night."). Parts of sources without fresh data are left
 out. The band reads the weather section (`widgets.weather`) even if the
 weather column is not on the screen, the departures and the calendar only
 if they are on the screen.
@@ -213,9 +217,9 @@ Every widget with a part in the band has a switch `band` in its section
 that takes its part out of the sentence: `widgets.weather.band: false`
 leaves out the weather sentence (the picture stays), `widgets.mvg.band:
 false` the cancellation, `widgets.route.band: false` the jam. The event of
-the calendar is off by default; `widgets.calendar.band: true` adds it. The notes on failed updates do not depend on it. Without a
-weather column, `widgets.weather.band: false` also stops the weather from
-being fetched; the band then shows a dotted cloud and "–°" in place of the
-picture and the temperature (as it does when no place is set). The picture shows by daylight the weather of the rest of the
+the calendar is off by default; `widgets.calendar.band: true` adds it. The notes on failed updates do not depend on it. The weather is
+fetched for the band picture whenever a place is set, also without a weather
+column and with `widgets.weather.band: false`; without a place the band
+shows a dotted cloud and "–°" in place of the picture and the temperature. The picture shows by daylight the weather of the rest of the
 daylight hours (the umbrella with drops for likely rain, a cloud for rain
 that is only possible), at night the weather of now.

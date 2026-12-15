@@ -112,16 +112,10 @@ void validateConfig(JsonObjectConst root, core::ConfigIssues& issues) {
   for (size_t i = 0; i < layout.slots.size(); i++) {
     builder.viewFor(i < config.slots.size() ? config.slots[i] : "", i, layout.steps[i]);
   }
-  // The band reads the weather even if it is in no column, as long as the
-  // widget's band switch is on; otherwise only its settings are checked.
+  // The band reads the weather even if it is in no column (for its picture).
   for (const WidgetType& type : widgetTypes()) {
-    const bool band = bandEnabled(root, type, issues);
-    if (!type.band_alone) continue;
-    if (band) {
-      builder.sourceById(type.id);
-    } else {
-      builder.checkSettings(type);
-    }
+    bandEnabled(root, type, issues);
+    if (type.band_alone) builder.sourceById(type.id);
   }
 }
 
@@ -143,20 +137,15 @@ void App::configure(JsonObjectConst root, core::ConfigIssues& issues) {
     views.push_back(views_.back().get());
   }
   // The band reads the sources of the columns; those it shows alone (the
-  // weather) also if they are in no column, as long as their band switch
-  // is on (nothing else is fetched just for the sentence). Those come
-  // first: their failed updates are named first.
+  // weather, for its picture) also if they are in no column, whatever their
+  // band switch says (that switch is about the sentence only; nothing is
+  // fetched just for the sentence). Those come first: their failed updates
+  // are named first.
   std::vector<briefing::BandSource> band, others;
   for (const WidgetType& type : widgetTypes()) {
     const bool sentence = bandEnabled(root, type, issues);
-    const DataSource* source = builder.existingSource(type.id);
-    if (type.band_alone) {
-      if (sentence) {
-        source = builder.sourceById(type.id);
-      } else {
-        builder.checkSettings(type);
-      }
-    }
+    const DataSource* source =
+        type.band_alone ? builder.sourceById(type.id) : builder.existingSource(type.id);
     if (source != nullptr) (type.band_alone ? band : others).push_back({source, sentence});
   }
   band.insert(band.end(), others.begin(), others.end());

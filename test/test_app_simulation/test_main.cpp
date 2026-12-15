@@ -778,8 +778,8 @@ void test_band_switch_of_the_weather() {
   TEST_ASSERT_EQUAL_INT(1, rig.weather.requests);
   checkPanel(rig.display, "sim_band_weather_sentence_off");
 
-  // Off and in no column: nothing is fetched, a placeholder takes the place
-  // of the picture; the settings are still checked.
+  // Off and in no column: the switch is about the sentence only; the
+  // weather is still fetched for the picture and the temperature.
   std::string two = kBriefingConfig;
   two.replace(two.find('{'), 1, R"({"layout": {"slots": ["mvg", "calendar"]},)");
   const std::string two_on = two;
@@ -787,12 +787,9 @@ void test_band_switch_of_the_weather() {
   Rig alone(two.c_str(), "band_off_alone", true, kBriefingMorning);
   alone.weather.fixture = "muenchen_20261022.json";
   TEST_ASSERT_EQUAL_size_t(0, alone.issues.size());
-  for (const auto& source : alone.app.sources()) {
-    TEST_ASSERT_NOT_EQUAL(0, std::strcmp("weather", source->id()));
-  }
   alone.app.controller().setNetworkConnected(true);
   alone.runUntil(0);
-  TEST_ASSERT_EQUAL_INT(0, alone.weather.requests);
+  TEST_ASSERT_EQUAL_INT(1, alone.weather.requests);
   checkPanel(alone.display, "sim_band_weather_off_alone");
 
   // On (the default) and in no column: fetched for the band, as before.

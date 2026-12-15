@@ -12,8 +12,9 @@ pick it from the list and adjust the display name if you like; the
 coordinates are under **Erweitert** / **Advanced**. The widget fits in
 every column.
 
-The weather is fetched even without a weather column, for the band (unless
-its part of the sentence is switched off, see the setting `band` below).
+The weather is fetched even without a weather column, for the picture and
+the temperature in the band (also with its part of the sentence switched off,
+see the setting `band` below).
 
 ## The column
 
@@ -49,7 +50,7 @@ sentence uses the rain probability.
 | `latitude` | −90 to 90 | none | Latitude of the place in decimal degrees, e.g. `48.137`. |
 | `longitude` | −180 to 180 | none | Longitude of the place in decimal degrees, e.g. `11.575`. |
 | `name` | text (≤ 32 bytes) | `""` | Name of the place, the title of the column (without a name: "Wetter"). |
-| `band` | `true`, `false` | `true` | Mention the weather in the sentence of the band. `false` leaves it out; the weather picture stays. Without a weather column the weather is then not fetched and the band shows a placeholder (see [the band](../screen.md#the-band)). On the settings page: the switch at the top of the page *Wetter* ("Wetter im Satz des Bands nennen"). Only `false` is saved. |
+| `band` | `true`, `false` | `true` | Mention the weather in the sentence of the band. `false` leaves it out; the weather picture and the temperature stay (the weather is fetched for them whenever a place is set, also without a weather column; see [the band](../screen.md#the-band)). On the settings page: the switch at the top of the page *Wetter* ("Wetter im Satz des Bands nennen"). Only `false` is saved. |
 
 Without `latitude` and `longitude` the column shows "Standort fehlt".
 

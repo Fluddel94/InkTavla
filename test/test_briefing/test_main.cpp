@@ -1963,15 +1963,15 @@ void test_sentence_lengths() {
   const auto de = ui::Language::kGerman, en = ui::Language::kEnglish;
   TEST_ASSERT_EQUAL_STRING("Guten Morgen und einen schönen Dienstag.",
                            br::greetingAlone(br::Greeting::kMorning, 2, de).c_str());
-  TEST_ASSERT_EQUAL_STRING("Guten Tag und noch einen schönen Freitag.",
+  TEST_ASSERT_EQUAL_STRING("Noch einen schönen Freitag.",
                            br::greetingAlone(br::Greeting::kDay, 5, de).c_str());
-  TEST_ASSERT_EQUAL_STRING("Guten Abend und einen schönen Sonntagabend.",
+  TEST_ASSERT_EQUAL_STRING("Einen schönen Sonntagabend.",
                            br::greetingAlone(br::Greeting::kEvening, 0, de).c_str());
   TEST_ASSERT_EQUAL_STRING("Good morning, have a nice Tuesday.",
                            br::greetingAlone(br::Greeting::kMorning, 2, en).c_str());
   TEST_ASSERT_EQUAL_STRING("Good afternoon, enjoy the rest of your Friday.",
                            br::greetingAlone(br::Greeting::kDay, 5, en).c_str());
-  TEST_ASSERT_EQUAL_STRING("Good evening, have a nice Sunday evening.",
+  TEST_ASSERT_EQUAL_STRING("Have a nice Sunday evening.",
                            br::greetingAlone(br::Greeting::kEvening, 0, en).c_str());
 }
 
@@ -1986,8 +1986,8 @@ void test_night_greeting() {
     const char* en_greeting;
   };
   const Case cases[] = {
-      {kMidnight - 60, "Guten Abend und einen schönen Montagabend.",
-       "Good evening, have a nice Monday evening.", "Guten Abend.", "Good evening."},
+      {kMidnight - 60, "Einen schönen Montagabend.", "Have a nice Monday evening.", "Guten Abend.",
+       "Good evening."},
       {kMidnight, "Ruhige Nacht.", "Have a good night.", "Ruhige Nacht.", "Have a good night."},
       {kMidnight + 3 * 3600 + 59 * 60, "Ruhige Nacht.", "Have a good night.", "Ruhige Nacht.",
        "Have a good night."},
@@ -2269,6 +2269,54 @@ void test_evening_start_by_sunset() {
 
 // After sunset and before tomorrow: the evening, with the sky of now like the
 // band picture (2026-10-28).
+// From 18 h before sunset (summer) the greeting is "Guten Abend" already:
+// the sentence says neither "Nachmittag" nor "Abend" again. "Es regnet bis
+// in den Abend" became "Der Regen hält an", so "Am Abend" does not follow
+// "Abend".
+void test_no_evening_twice() {
+  const auto lateSummer = [](Condition c, const std::vector<int>& rain) {
+    wx::Forecast f = forecast(course(8, 16), rain, Condition::kRain, c);
+    for (wx::Hour& h : f.hours) {
+      core::LocalTime t;
+      core::toLocalTime(h.time, t);
+      h.day = t.hour >= 7 && t.hour <= 20;  // the first night hour is 21 h
+    }
+    return f;
+  };
+  const int64_t seven_pm = kMidnight + 19 * 3600 + 5 * 60;
+  const std::string clear = text(lateSummer(Condition::kClear, {0}), seven_pm);
+  TEST_ASSERT_EQUAL_STRING("Sonnig bis zum Sonnenuntergang, später\u00a014°.", clear.c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "Sunny until sunset, 14° later.",
+      text(lateSummer(Condition::kClear, {0}), seven_pm, ui::Language::kEnglish).c_str());
+  const wx::Forecast wet = lateSummer(Condition::kOvercast, {80});
+  TEST_ASSERT_EQUAL_STRING("Der Regen hält an – Schirm mit. Später\u00a014°.",
+                           text(wet, seven_pm).c_str());
+  TEST_ASSERT_EQUAL_STRING("Der Regen hält an – Schirm mit. Am Abend\u00a014°.",
+                           text(wet, kMidnight + 13 * 3600).c_str());
+  TEST_ASSERT_EQUAL_STRING("Rain for the rest of the day – take an umbrella. 14° in the evening.",
+                           text(wet, kMidnight + 13 * 3600, ui::Language::kEnglish).c_str());
+}
+
+// The longer afternoon form looks at tomorrow; with the same weather as
+// today only "Morgen ebenso".
+void test_tomorrow_like_today() {
+  // Today partly cloudy and dry; tomorrow's code partly cloudy (see forecast()).
+  const wx::Forecast same =
+      forecast(course(8, 16), {0}, Condition::kRain, Condition::kPartlyCloudy);
+  std::string shorter, longer;
+  const std::string full =
+      br::weatherSentence(same, kMidnight + 13 * 3600, ui::Language::kGerman, &shorter, &longer);
+  TEST_ASSERT_EQUAL_STRING((full + " Morgen ebenso, bis\u00a013°.").c_str(), longer.c_str());
+  br::weatherSentence(same, kMidnight + 13 * 3600, ui::Language::kEnglish, &shorter, &longer);
+  TEST_ASSERT_TRUE(longer.find(" Much the same tomorrow, up to 13°.") != std::string::npos);
+  // Sunny today: tomorrow gets its own sentence.
+  const wx::Forecast other = forecast(course(8, 16), {0}, Condition::kRain, Condition::kClear);
+  br::weatherSentence(other, kMidnight + 13 * 3600, ui::Language::kGerman, &shorter, &longer);
+  TEST_ASSERT_TRUE_MESSAGE(longer.find("ebenso") == std::string::npos, longer.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(longer.find(" Morgen ") != std::string::npos, longer.c_str());
+}
+
 void test_evening_after_sunset() {
   const std::string nb = "\u00a0";
   // Sunny afternoon, clear night from 17 h; at 17:30 the picture is the moon.
@@ -2911,15 +2959,18 @@ void test_wind_sentence() {
   // Evening: the gusts of tomorrow (6 to 22 h), not those left today.
   const wx::Forecast saved = savedForecast("rules_snow_storm.json");
   const std::string evening = text(saved, kSnowDay + 21 * 3600);
-  TEST_ASSERT_TRUE_MESSAGE(evening.find("Morgen orkanartige Böen möglich.") != std::string::npos,
+  TEST_ASSERT_TRUE_MESSAGE(evening.find(" Orkanartige Böen möglich.") != std::string::npos,
                            evening.c_str());
   // The morning of the saved storm: snow, gusts of 75 km/h from 17 h.
   const std::string morning = text(saved, kSnowDay + 7 * 3600);
   TEST_ASSERT_TRUE_MESSAGE(morning.find("Stürmisch, Sturmböen möglich.") != std::string::npos,
                            morning.c_str());
   TEST_ASSERT_EQUAL_STRING("", br::windText(49, false, ui::Language::kGerman).c_str());
-  TEST_ASSERT_EQUAL_STRING("Morgen stürmisch, Sturmböen möglich.",
+  // Tomorrow without a second "Morgen": the sentence about tomorrow says it.
+  TEST_ASSERT_EQUAL_STRING("Stürmisch, Sturmböen möglich.",
                            br::windText(65, true, ui::Language::kGerman).c_str());
+  TEST_ASSERT_EQUAL_STRING("Hurricane-force gusts possible.",
+                           br::windText(105, true, ui::Language::kEnglish).c_str());
 }
 
 int main() {
@@ -2952,6 +3003,8 @@ int main() {
   RUN_TEST(test_band_part_of_any_source);
   RUN_TEST(test_evening_start_by_sunset);
   RUN_TEST(test_evening_after_sunset);
+  RUN_TEST(test_no_evening_twice);
+  RUN_TEST(test_tomorrow_like_today);
   RUN_TEST(test_tomorrow_follows_the_daily_code);
   RUN_TEST(test_chart_geometry);
   RUN_TEST(test_chart_now);

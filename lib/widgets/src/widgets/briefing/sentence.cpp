@@ -376,6 +376,22 @@ const std::vector<Wording>& dryEvening(Sky sky) {
   return overcast;
 }
 
+// Dry evenings before sunset, from 18 h when the greeting is already "Guten
+// Abend" (summer): neither "Nachmittag" nor "Abend", which the greeting has
+// just said.
+const Wording& dryLateDay(Sky sky) {
+  static const Wording words[] = {
+      {{"Sonnig bis zum Sonnenuntergang, später {eve}°.", "Sunny until sunset, {eve}° later."},
+       {"Sonnig bis zum Sonnenuntergang.", "Sunny until sunset."}},
+      {{"Weiter mal Sonne, mal Wolken, später {eve}°.", "Still sun and clouds, {eve}° later."},
+       {"Weiter mal Sonne, mal Wolken.", "Still sun and clouds."}},
+      {{"Bewölkt, aber trocken, später {eve}°.", "Cloudy but dry, {eve}° later."},
+       {"Bewölkt, aber trocken.", "Cloudy but dry."}},
+      {{"Trüb und neblig, später {eve}°.", "Dull and foggy, {eve}° later."},
+       {"Trüb und neblig.", "Dull and foggy."}}};
+  return words[static_cast<int>(sky)];
+}
+
 // Dry tomorrows (from eveningStartHour()), by the daily code.
 const std::vector<Wording>& dryTomorrow(Sky sky) {
   static const std::vector<Wording> clear = {
@@ -492,6 +508,19 @@ void join(std::string& full, std::string& shorter, const std::string& main,
   full = temperature.empty() ? main : main + " " + temperature;
 }
 
+// What a sentence says about the weather, to tell whether tomorrow is like
+// today: likely or maybe wet (with the kind and the warning of ice), or dry
+// with the sky; kOther for sentences that say more (a change of the
+// temperature, fog first, rain then snow, wet only at times).
+struct Outlook {
+  enum Level { kOther, kLikely, kMaybe, kDry } level = kOther;
+  int what = 0;  // Kind of precipitation or Sky
+  bool slippery = false;
+  bool sameAs(const Outlook& o) const {
+    return level != kOther && level == o.level && what == o.what && slippery == o.slippery;
+  }
+};
+
 // --- The three times of day -------------------------------------------------------
 
 // Before 11 h: the whole day.
@@ -569,15 +598,20 @@ void morning(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui::L
 // The sky is the one of the band picture: the rest of the daylight hours, or
 // after sunset the weather of now ("Ein klarer, trockener Abend").
 void afternoon(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui::Language lang,
-               std::string& full, std::string& shorter) {
+               std::string& full, std::string& shorter, Outlook* outlook = nullptr) {
   const bool de = lang == ui::Language::kGerman;
   const weather::Day* today = dayAt(f, now_s, 0);
   if (today == nullptr) return;
   Values v;
   const int eve_hour = std::min(23, std::max(kEveningHour, now.hour + 1));
   const bool evening = temperatureAt(f, now_s, eve_hour, v.eve);
+  // From 18 h the greeting says "Guten Abend" already (summer, before sunset).
+  const bool late = greetingFor(now.hour) == Greeting::kEvening;
   const std::string eve_text =
-      evening ? fill(de ? "Am Abend {eve}°." : "{eve}° in the evening.", v) : "";
+      evening ? fill(late ? (de ? "Später {eve}°." : "{eve}° later.")
+                          : (de ? "Am Abend {eve}°." : "{eve}° in the evening."),
+                     v)
+              : "";
   const Condition sky_now = bandCondition(f, now_s, now.hour, *today);
   const RainSpell r = rainAhead(f, now_s, now.hour, sky_now);
   v.at = r.temperature;
@@ -585,6 +619,7 @@ void afternoon(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui:
   v.until = r.until >= 0 ? hourText(r.until, lang) : "";
   if (r.level == Wet::kLikely) {
     const bool slippery = slipperyIn(f, now_s, now.hour, 23);
+    if (outlook != nullptr) *outlook = {Outlook::kLikely, static_cast<int>(r.kind), slippery};
     const auto weatherSentence = [&](const std::string& text) {
       const std::string sentence = fill(text, v);
       return slippery ? withSlippery(sentence, de) : sentence;
@@ -595,11 +630,10 @@ void afternoon(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui:
                         : (de ? "Ab {from} schneit es." : "Snow from {from}.");
     } else if (r.from < 0) {
       if (r.until < 0 || r.until >= 22) {
-        main = r.kind == Kind::kThunder
-                   ? (de ? "Gewitter bis in den Abend – Schirm mit."
-                         : "Thunderstorms into the evening – take an umbrella.")
-                   : (de ? "Es regnet bis in den Abend – Schirm mit."
-                         : "Rain into the evening – take an umbrella.");
+        main = r.kind == Kind::kThunder ? (de ? "Immer wieder Gewitter – Schirm mit."
+                                              : "Thunderstorms on and off – take an umbrella.")
+                                        : (de ? "Der Regen hält an – Schirm mit."
+                                              : "Rain for the rest of the day – take an umbrella.");
       } else {
         main = r.kind == Kind::kThunder ? (de ? "Gewitter bis etwa {until}, danach trocken."
                                               : "Thunderstorms until about {until}, then dry.")
@@ -616,6 +650,7 @@ void afternoon(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui:
     return;
   }
   if (r.level == Wet::kMaybe) {
+    if (outlook != nullptr) *outlook = {Outlook::kMaybe, static_cast<int>(r.kind)};
     v.what = precipitationWord(r.kind, lang);
     const std::string main =
         r.from < 0 ? (de ? "Vielleicht {what}." : "Maybe {what}.")
@@ -624,8 +659,10 @@ void afternoon(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui:
     return;
   }
   const Sky sky = skyOf(sky_now);
-  const Wording& w =
-      choose(f.current.day ? dryAfternoon(sky) : dryEvening(sky), now_s, Greeting::kDay);
+  if (outlook != nullptr) *outlook = {Outlook::kDry, static_cast<int>(sky)};
+  const Wording& w = !f.current.day ? choose(dryEvening(sky), now_s, Greeting::kDay)
+                     : late         ? dryLateDay(sky)
+                                    : choose(dryAfternoon(sky), now_s, Greeting::kDay);
   full = fill(pick(evening ? w.full : w.shorter, lang), v);
   shorter = fill(pick(w.shorter, lang), v);
 }
@@ -633,7 +670,7 @@ void afternoon(const Forecast& f, int64_t now_s, const core::LocalTime& now, ui:
 // From eveningStartHour(): tomorrow. The weather word is the daily code (the
 // symbol of the weather column); the hours give the times.
 void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& full,
-              std::string& shorter, std::string& shortest) {
+              std::string& shorter, std::string& shortest, Outlook* outlook = nullptr) {
   const bool de = lang == ui::Language::kGerman;
   const weather::Day* today = dayAt(f, now_s, 0);
   const weather::Day* next = dayAt(f, now_s, 1);
@@ -661,6 +698,9 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
       return slippery ? withSlippery(sentence, de) : sentence;
     };
     const int snow_from = r.kind == Kind::kSnow ? snowAfterRain(f, day, 6, 22) : -1;
+    if (outlook != nullptr && snow_from < 0) {
+      *outlook = {Outlook::kLikely, static_cast<int>(r.kind), slippery};
+    }
     if (snow_from >= 0) {
       // The daily code says snow, but it rains first: "Morgen früh Regen –
       // Schirm einpacken. Ab 19 Uhr Schnee – es kann glatt werden."
@@ -719,6 +759,7 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
     return;
   }
   if (r.level == Wet::kMaybe) {
+    if (outlook != nullptr) *outlook = {Outlook::kMaybe, static_cast<int>(r.kind)};
     v.what = precipitationWord(r.kind, lang);
     const std::string main =
         r.from < 0
@@ -777,6 +818,7 @@ void tomorrow(const Forecast& f, int64_t now_s, ui::Language lang, std::string& 
       return;
     }
   }
+  if (outlook != nullptr) *outlook = {Outlook::kDry, static_cast<int>(sky)};
   const Wording& w = choose(dryTomorrow(sky), now_s, Greeting::kEvening);
   full = fill(pick(w.full, lang), v);
   shorter = fill(pick(w.shorter, lang), v);
@@ -898,17 +940,14 @@ std::string nowText(const WeatherSummary& summary, ui::Language /*language*/) {
 std::string windText(int gust, bool tomorrow, ui::Language language) {
   const bool de = language == ui::Language::kGerman;
   if (gust >= weather::kHurricaneGustKmh) {
-    return tomorrow ? (de ? "Morgen orkanartige Böen möglich." : "Hurricane-force gusts tomorrow.")
+    return tomorrow ? (de ? "Orkanartige Böen möglich." : "Hurricane-force gusts possible.")
                     : (de ? "Achtung, orkanartige Böen." : "Beware of hurricane-force gusts.");
   }
   if (gust >= weather::kStormGustKmh) {
-    return tomorrow ? (de ? "Morgen stürmisch, Sturmböen möglich."
-                          : "Stormy tomorrow, gale-force gusts possible.")
-                    : (de ? "Stürmisch, Sturmböen möglich." : "Stormy, gale-force gusts possible.");
+    return de ? "Stürmisch, Sturmböen möglich." : "Stormy, gale-force gusts possible.";
   }
   if (gust >= weather::kWindyGustKmh) {
-    return tomorrow ? (de ? "Morgen windig mit kräftigen Böen." : "Windy tomorrow, strong gusts.")
-                    : (de ? "Dazu windig mit kräftigen Böen." : "Windy, with strong gusts.");
+    return de ? "Dazu windig mit kräftigen Böen." : "Windy, with strong gusts.";
   }
   return "";
 }
@@ -934,8 +973,20 @@ std::string lookAhead(const Forecast& f, int64_t now_s, Greeting period, ui::Lan
       if (!temperatureAt(f, now_s, kEveningHour, v.eve)) return "";
       return fill(de ? "Am Abend noch\u00a0{eve}°." : "Still {eve}° in the evening.", v);
     case Greeting::kDay: {
+      // Tomorrow like today: only "Morgen ebenso" (2026-12-15).
       std::string full, shorter, shortest;
-      tomorrow(f, now_s, lang, full, shorter, shortest);
+      Outlook today, next;
+      core::LocalTime now;
+      core::toLocalTime(now_s, now);
+      afternoon(f, now_s, now, lang, full, shorter, &today);
+      full.clear();
+      tomorrow(f, now_s, lang, full, shorter, shortest, &next);
+      const weather::Day* day = dayAt(f, now_s, 1);
+      if (!full.empty() && day != nullptr && next.sameAs(today)) {
+        v.hi = weather::displayTemperature(day->high);
+        return fill(de ? "Morgen ebenso, bis\u00a0{hi}°." : "Much the same tomorrow, up to {hi}°.",
+                    v);
+      }
       return full;
     }
     case Greeting::kEvening: {
@@ -1089,9 +1140,9 @@ std::string greetingAlone(Greeting greeting, int weekday, ui::Language language)
       case Greeting::kMorning:
         return "Guten Morgen und einen schönen " + day + ".";
       case Greeting::kDay:
-        return "Guten Tag und noch einen schönen " + day + ".";
+        return "Noch einen schönen " + day + ".";
       case Greeting::kEvening:
-        return "Guten Abend und einen schönen " + day + "abend.";
+        return "Einen schönen " + day + "abend.";
       case Greeting::kNight:
         break;
     }
@@ -1102,7 +1153,7 @@ std::string greetingAlone(Greeting greeting, int weekday, ui::Language language)
     case Greeting::kDay:
       return "Good afternoon, enjoy the rest of your " + day + ".";
     case Greeting::kEvening:
-      return "Good evening, have a nice " + day + " evening.";
+      return "Have a nice " + day + " evening.";
     case Greeting::kNight:
       break;
   }

@@ -12,7 +12,8 @@
 //     - before kMorningEndHour the whole day ("Heute wird es sonnig, bis
 //       16°."),
 //     - then the afternoon and the evening ("Ab 16 Uhr regnet es – Schirm
-//       mit. Am Abend 9°."); after sunset the evening ("Ein klarer,
+//       mit. Am Abend 9°."; from 18 h, when the greeting is "Guten Abend"
+//       already, "Später 9°."); after sunset the evening ("Ein klarer,
 //       trockener Abend, später 5°."),
 //     - from eveningStartHour() tomorrow ("Morgen früh Nebel, später
 //       sonnig, bis 12°."); from the same hour the event is of tomorrow
@@ -115,6 +116,8 @@ struct WeatherSummary {
 WeatherSummary summarize(const weather::Forecast& forecast, int64_t now_s);
 
 // The wind sentence for gusts in km/h ("" below weather::kWindyGustKmh).
+// For tomorrow without "Morgen": it follows the sentence of tomorrow, which
+// says it already.
 std::string windText(int gust, bool tomorrow, ui::Language language);
 
 // "8°" (temperature of now) below the picture.
@@ -125,7 +128,8 @@ std::string nowText(const WeatherSummary& summary, ui::Language language);
 // without the temperature, for when the whole sentence does not fit.
 // *longer (if given) gets a longer form with a look at the next time of day
 // (2026-11-24): in the morning "Am Abend noch 9°.", in the afternoon the
-// sentence of tomorrow, in the evening "Heute Nacht bis 2°."; "" if there
+// sentence of tomorrow ("Morgen ebenso, bis 8°." if it would say the same
+// weather as today's), in the evening "Heute Nacht bis 2°."; "" if there
 // is nothing to add. *shortest (if given) gets a form that is shorter
 // still, only where the shorter form is long ("Morgen früh Regen, ab 19 Uhr
 // Schnee – es kann glatt werden."); else "".
@@ -160,8 +164,9 @@ std::string failureText(const std::vector<FailedSource>& failed, ui::Language la
 std::vector<std::string> partForms(const Part& part);
 
 // The greeting when the sentence has nothing else to say (2026-11-24):
-// "Guten Morgen und einen schönen Dienstag." (weekday 0 = Sunday). At night
-// without the weekday: "Ruhige Nacht.".
+// "Guten Morgen und einen schönen Dienstag.", "Noch einen schönen Dienstag.",
+// "Einen schönen Dienstagabend." – without "Tag" or "Abend" twice (weekday 0 =
+// Sunday). At night without the weekday: "Ruhige Nacht.".
 std::string greetingAlone(Greeting greeting, int weekday, ui::Language language);
 
 // Wordings in both languages; the date and the time of day choose one of

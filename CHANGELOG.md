@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The switch "Wetter im Satz des Bands nennen" (`widgets.weather.band`) now
+  only takes the weather out of the band sentence: the weather picture and
+  the temperature in the band stay whenever a place is set, also without a
+  weather column. The weather keeps its row under "Aktive Widgets".
+- Band sentence: the greeting alone no longer says "Abend" or "Tag" twice
+  ("Einen schönen Montagabend.", "Noch einen schönen Montag.", "Have a nice
+  Monday evening."). From 18:00 before sunset the weather sentence no longer
+  talks about the afternoon or "am Abend" right after "Guten Abend" ("Sonnig
+  bis zum Sonnenuntergang, später 18°."). "Es regnet bis in den Abend" is now
+  "Der Regen hält an", so "Am Abend 9°." does not follow "Abend" again. The
+  wind of tomorrow follows the sentence about tomorrow without a second
+  "Morgen" ("Stürmisch, Sturmböen möglich."). In the afternoon the longest
+  form says "Morgen ebenso, bis 8°." when tomorrow brings the same weather.
+
 ## [1.2.0] - 2026-12-14
 
 The display stays responsive during updates: clock and buttons no longer wait

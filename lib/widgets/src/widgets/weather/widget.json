@@ -13,8 +13,8 @@
     "band": {
       "label": {"de": "Wetter im Satz des Bands nennen", "en": "Mention the weather in the band sentence"},
       "hint": {
-        "de": "Das Wetterbild rechts im Band bleibt. Steht das Wetter auf keinem Platz und ist der Haken aus, wird es nicht abgerufen, und das Band zeigt dort einen Platzhalter.",
-        "en": "The weather picture on the right of the band stays. If the weather is in no column and this box is off, it is not fetched and the band shows a placeholder there."
+        "de": "Wetterbild und Temperatur rechts im Band bleiben, auch ohne Wetter-Spalte.",
+        "en": "The weather picture and the temperature on the right of the band stay, also without a weather column."
       },
       "hint_off": true
     },

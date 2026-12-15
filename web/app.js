@@ -55,8 +55,8 @@ const TEXTS = {
     arrangement: "Aufteilung",
     nWidgets: "Band + {n}",
     exMorning: "Guten Morgen.", exDay: "Guten Tag.", exEvening: "Guten Abend.",
-    exMorningAlone: "Guten Morgen und einen schönen {day}.", exDayAlone: "Guten Tag und noch einen schönen {day}.",
-    exEveningAlone: "Guten Abend und einen schönen {day}abend.",
+    exMorningAlone: "Guten Morgen und einen schönen {day}.", exDayAlone: "Noch einen schönen {day}.",
+    exEveningAlone: "Einen schönen {day}abend.",
     swapWith: "{name} (tauscht mit Platz {n})",
     assignmentHint: "Jedes Widget gibt es einmal. Wählst du eines, das schon auf einem anderen Platz steht, tauschen die beiden.",
     wideHint: "Der breite Platz liegt dort, wo ein Widget ihn braucht ({names}).",
@@ -186,7 +186,7 @@ const TEXTS = {
     nWidgets: "Band + {n}",
     exMorning: "Good morning.", exDay: "Good afternoon.", exEvening: "Good evening.",
     exMorningAlone: "Good morning, have a nice {day}.", exDayAlone: "Good afternoon, enjoy the rest of your {day}.",
-    exEveningAlone: "Good evening, have a nice {day} evening.",
+    exEveningAlone: "Have a nice {day} evening.",
     swapWith: "{name} (swaps with slot {n})",
     assignmentHint: "Every widget is there once. If you choose one that is in another slot already, the two swap.",
     wideHint: "The wide slot is where a widget needs it ({names}).",
@@ -1032,8 +1032,8 @@ function slotLabel(i) {
 // Band of the sketch: an example in the language of the display, like the
 // band of the display (date and time of this device, the sentence, the
 // weather picture). The sentence follows the switches "... im Satz des
-// Bands nennen"; without the weather in the sentence and in no column the
-// display shows a placeholder instead of the weather picture. Like the
+// Bands nennen"; without a place for the weather the display shows a
+// placeholder instead of the weather picture. Like the
 // display (2026-11-24) one widget alone tells more, with two or three each
 // takes its form from widget.json ("sketch"), in the order of the rank.
 // With nothing to say the greeting names the weekday (fixed examples, not
@@ -1051,7 +1051,7 @@ function bandSketch() {
   const sentence = parts.length
     ? [x(greeting), ...parts.map((p) => x(p[form]))]
     : [x(greeting + "Alone").replace("{day}", now.toLocaleDateString(loc, { weekday: "long" }))];
-  const none = !S.widgets.some((w) => w.band_alone && (on(w.id) || has(w.id)));
+  const none = !S.widgets.some((w) => w.band_alone && PAGES[w.id] && !needsSetup(PAGES[w.id]));
   return el("div", { class: "band" + (none ? " none" : ""), "aria-hidden": "true" },
     el("div", {}, el("small", {}, date), el("p", {}, sentence.join(" "))),
     el("div", { class: "bw" }, icon("cloud"), el("span", {}, none ? "–°" : "6°")));
@@ -1629,7 +1629,7 @@ function back(e) {
 
 // Rows of the overview. The widgets come from S.widgets: those of the places
 // in their order, then one the band shows without a column (the weather,
-// while its band switch is on) and one with an entry to correct.
+// always: the band shows its picture) and one with an entry to correct.
 const HOME = [["g_display", ["layout"]], ["g_widgets", null],
   ["g_device", ["wifi", "firmware", "backup", "time", "restart"]], ["g_diag", ["system"]]];
 const PAGE_ICONS = { layout: "layout", wifi: "wifi",
@@ -1638,8 +1638,7 @@ const pageIcon = (name) => (PAGES[name] ? PAGES[name].page.icon : PAGE_ICONS[nam
 function homeWidgets() {
   const shown = [];
   for (const id of slotIds) if (!shown.includes(id)) shown.push(id);
-  const inBand = (w) => w.band_alone && $("band-" + w.id) && $("band-" + w.id).checked;
-  for (const w of S.widgets) if ((inBand(w) || pageErrors[w.id]) && !shown.includes(w.id)) shown.push(w.id);
+  for (const w of S.widgets) if ((w.band_alone || pageErrors[w.id]) && !shown.includes(w.id)) shown.push(w.id);
   return shown;
 }
 // Second line of a row, from the forms as they are now (not as saved).
