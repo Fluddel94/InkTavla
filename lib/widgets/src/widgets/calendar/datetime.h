@@ -7,21 +7,21 @@
 #include <cstdint>
 #include <string_view>
 
+#include "core/time.h"
+
 namespace widgets::calendar {
 
 inline constexpr int64_t kSecondsPerDay = 86400;
 
-// Days since 1970-01-01 for a date of the proleptic Gregorian calendar.
-int64_t daysFromCivil(int year, int month, int day);
-void civilFromDays(int64_t days, int& year, int& month, int& day);
+using core::civilFromDays;
+using core::daysFromCivil;
+using core::floorDiv;
 // 0 = Sunday .. 6 = Saturday.
 int weekdayFromDays(int64_t days);
 int daysInMonth(int year, int month);
 // ISO 8601 week number (1..53) of a day: weeks start on Monday, week 1
 // contains the first Thursday of the year.
 int isoWeek(int64_t days);
-// Floor division, also for negative numbers.
-int64_t floorDiv(int64_t a, int64_t b);
 
 // Zone of a DATE-TIME: UTC ("Z"), floating (no zone: local time of the
 // device) or an index into the TZID names of the parsed file.

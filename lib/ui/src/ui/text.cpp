@@ -11,14 +11,6 @@ namespace {
 
 constexpr uint32_t kReplacement = 0xFFFD;
 
-// Removes spaces at both ends.
-std::string trimmed(const std::string& text) {
-  const size_t first = text.find_first_not_of(' ');
-  if (first == std::string::npos) return "";
-  const size_t last = text.find_last_not_of(' ');
-  return text.substr(first, last - first + 1);
-}
-
 // First `count` codepoints of a text.
 std::string prefix(std::string_view text, size_t count) {
   size_t pos = 0;
@@ -156,6 +148,13 @@ int drawTrackedText(Canvas& canvas, const Font& font, int x, int baseline, std::
     x8 += findGlyph(font, cp).advance_x8 + spacing_x8;
   }
   return (x8 - spacing_x8 + 4) / 8;
+}
+
+std::string trimmed(const std::string& text) {
+  const size_t first = text.find_first_not_of(' ');
+  if (first == std::string::npos) return "";
+  const size_t last = text.find_last_not_of(' ');
+  return text.substr(first, last - first + 1);
 }
 
 std::string toUpper(std::string_view text) {

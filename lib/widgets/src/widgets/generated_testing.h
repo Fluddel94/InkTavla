@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "widgets/calendar/testing.h"
+#include "widgets/db/testing.h"
 #include "widgets/mvg/testing.h"
 #include "widgets/registry.h"
 #include "widgets/route/testing.h"
@@ -27,6 +28,7 @@ struct Kit {
 inline const std::vector<Kit>& kits() {
   static const std::vector<Kit> list = {
       {"mvg", widgets::mvg::testing::readSetting, widgets::mvg::testing::largeResponse, nullptr},
+      {"db", widgets::db::testing::readSetting, widgets::db::testing::largeResponse, nullptr},
       {"weather", widgets::weather::testing::readSetting, widgets::weather::testing::largeResponse,
        nullptr},
       {"calendar", widgets::calendar::testing::readSetting,
@@ -42,6 +44,7 @@ inline const std::vector<Kit>& kits() {
 // Services that answer with body instead of the network.
 struct Replays {
   widgets::mvg::testing::Replay mvg_replay;
+  widgets::db::testing::Replay db_replay;
   widgets::weather::testing::Replay weather_replay;
   widgets::calendar::testing::Replay calendar_replay;
   widgets::route::testing::Replay route_replay;
@@ -50,6 +53,8 @@ struct Replays {
     Services s;
     mvg_replay.body = &body;
     s.mvg = &mvg_replay;
+    db_replay.body = &body;
+    s.db = &db_replay;
     weather_replay.body = &body;
     s.weather = &weather_replay;
     calendar_replay.body = &body;

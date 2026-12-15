@@ -1,0 +1,297 @@
+#include "widgets/db/departures.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstring>
+#include <map>
+
+#include "core/time.h"
+#include "ui/text.h"
+
+namespace widgets::db {
+
+namespace {
+
+constexpr int64_t kSecondsPerDay = 86400;
+
+// Two digits at text[0..1]; -1 if not.
+int twoDigits(const char* text) {
+  if (text[0] < '0' || text[0] > '9' || text[1] < '0' || text[1] > '9') return -1;
+  return (text[0] - '0') * 10 + (text[1] - '0');
+}
+
+bool kindOf(const char* type, Kind& kind) {
+  if (type == nullptr) return false;
+  if (std::strcmp(type, "CITY_TRAIN") == 0) {
+    kind = Kind::kSuburban;
+  } else if (std::strcmp(type, "REGIONAL_TRAIN") == 0) {
+    kind = Kind::kRegional;
+  } else if (std::strcmp(type, "HIGH_SPEED_TRAIN") == 0 ||
+             std::strcmp(type, "INTERCITY_TRAIN") == 0 ||
+             std::strcmp(type, "INTER_REGIONAL_TRAIN") == 0) {
+    kind = Kind::kLongDistance;
+  } else {
+    return false;  // a kind of transport the widget does not show
+  }
+  return true;
+}
+
+bool chosen(Kind kind, const Config& config) {
+  switch (kind) {
+    case Kind::kLongDistance:
+      return config.long_distance;
+    case Kind::kRegional:
+      return config.regional;
+    case Kind::kSuburban:
+      return config.suburban;
+  }
+  return false;
+}
+
+// Upper case without spaces: "Ice 586" -> "ICE586".
+std::string compact(std::string_view text) {
+  std::string out = ui::toUpper(text);
+  out.erase(std::remove(out.begin(), out.end(), ' '), out.end());
+  return out;
+}
+
+// The letters a line starts with: "RB55" -> "RB", "ICE 586" -> "ICE".
+std::string letters(const std::string& line) {
+  size_t n = 0;
+  while (n < line.size() && std::isalpha(static_cast<unsigned char>(line[n]))) n++;
+  return line.substr(0, n);
+}
+
+std::string firstName(JsonVariantConst names) {
+  const char* name = names[0]["name"];
+  return name != nullptr ? name : "";
+}
+
+// "München Hbf Gl.27-36" -> "München Hbf".
+std::string withoutPlatforms(std::string name) {
+  const size_t gl = name.find(" Gl.");
+  if (gl != std::string::npos) name.resize(gl);
+  return name;
+}
+
+// A disruption: its text up to the first line break (the rest are dates and
+// links); the cause of a delay as it is.
+std::string messageText(JsonVariantConst message) {
+  const char* text = message["descriptions"][0]["text"];
+  if (text == nullptr) return "";
+  std::string s = text;
+  const size_t end = s.find('\n');
+  if (end != std::string::npos) s.resize(end);
+  while (!s.empty() && (s.back() == ' ' || s.back() == '\r')) s.pop_back();
+  return s;
+}
+
+}  // namespace
+
+std::string clockText(int64_t utc) {
+  core::LocalTime t;
+  char buffer[8] = "--:--";
+  if (core::toLocalTime(utc, t)) {
+    std::snprintf(buffer, sizeof(buffer), "%02d:%02d", t.hour, t.minute);
+  }
+  return buffer;
+}
+
+int Departure::delayMinutes() const {
+  return expected > planned ? static_cast<int>((expected - planned) / 60) : 0;
+}
+
+std::string requestBody(const Config& config, int64_t now_s) {
+  JsonDocument doc;
+  doc["stopPlaceOrStation"]["evaNumbers"].add(config.station);
+  char start[24];
+  char end[24];
+  for (int i = 0; i < 2; i++) {
+    const int64_t t = now_s / 60 * 60 + (i == 0 ? 0 : kWindowMinutes * 60);
+    int year = 0;
+    int month = 0;
+    int day = 0;
+    const int64_t days = core::floorDiv(t, kSecondsPerDay);
+    core::civilFromDays(days, year, month, day);
+    const int64_t s = t - days * kSecondsPerDay;
+    std::snprintf(i == 0 ? start : end, sizeof(start), "%04d-%02d-%02dT%02d:%02d:00Z", year, month,
+                  day, static_cast<int>(s / 3600), static_cast<int>(s / 60 % 60));
+  }
+  doc["timeWindow"]["timeStart"] = start;
+  doc["timeWindow"]["timeEnd"] = end;
+  JsonArray types = doc["transportTypes"].to<JsonArray>();
+  if (config.long_distance) {
+    types.add("HIGH_SPEED_TRAIN");
+    types.add("INTERCITY_TRAIN");
+    types.add("INTER_REGIONAL_TRAIN");
+  }
+  if (config.regional) types.add("REGIONAL_TRAIN");
+  if (config.suburban) types.add("CITY_TRAIN");
+  doc["maxEntriesPerTransportType"] = kEntriesPerType;
+  doc["languages"].add("deu");
+  std::string body;
+  serializeJson(doc, body);
+  return body;
+}
+
+const JsonDocument& boardFilter() {
+  static const JsonDocument filter = [] {
+    JsonDocument f;
+    JsonObject d = f["departures"].add<JsonObject>();
+    for (const char* key : {"time", "timeSchedule", "cancelled", "messages"}) d[key] = true;
+    d["platform"]["name"] = true;
+    d["platformSchedule"]["name"] = true;
+    d["journeyInfo"]["destination"]["evaNumber"] = true;
+    d["journeyInfo"]["journeyCancelled"] = true;
+    JsonObject t = d["transport"].to<JsonObject>();
+    for (const char* key : {"category", "journeyNumber", "type"}) t[key] = true;
+    t["line"]["name"] = true;
+    t["direction"]["stopPlaces"].add<JsonObject>()["evaNumber"] = true;
+    JsonObject s = f["stopPlaces"].add<JsonObject>();
+    s["evaNumber"] = true;
+    s["localizedNames"].add<JsonObject>()["name"] = true;
+    for (const char* list : {"disruptions", "risCauseCodes"}) {
+      JsonObject m = f["messages"][list].add<JsonObject>();
+      m["messageID"] = true;
+      m["descriptions"].add<JsonObject>()["text"] = true;
+    }
+    return f;
+  }();
+  return filter;
+}
+
+int64_t parseTime(const char* text) {
+  if (text == nullptr || std::strlen(text) < 16 || text[4] != '-' || text[7] != '-' ||
+      text[10] != 'T' || text[13] != ':') {
+    return -1;
+  }
+  const int y1 = twoDigits(text);
+  const int y2 = twoDigits(text + 2);
+  const int month = twoDigits(text + 5);
+  const int day = twoDigits(text + 8);
+  const int hour = twoDigits(text + 11);
+  const int minute = twoDigits(text + 14);
+  if (y1 < 0 || y2 < 0 || month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 ||
+      minute < 0 || minute > 59) {
+    return -1;
+  }
+  const char* rest = text + 16;
+  int second = 0;
+  if (*rest == ':') {
+    second = twoDigits(rest + 1);
+    if (second < 0 || second > 60) return -1;
+    rest += 3;
+    while (*rest == '.' || (*rest >= '0' && *rest <= '9')) rest++;  // fractions
+  }
+  int offset_min = 0;
+  if (*rest == '+' || *rest == '-') {
+    const int oh = twoDigits(rest + 1);
+    const int om = rest[3] == ':' ? twoDigits(rest + 4) : twoDigits(rest + 3);
+    if (oh < 0 || om < 0) return -1;
+    offset_min = (rest[0] == '-' ? -1 : 1) * (oh * 60 + om);
+  } else if (*rest != 'Z') {
+    return -1;
+  }
+  const int64_t days = core::daysFromCivil(y1 * 100 + y2, month, day);
+  return days * kSecondsPerDay + hour * 3600 + minute * 60 + second - offset_min * 60;
+}
+
+bool passesFilter(const Departure& departure, const Config& config) {
+  if (config.filter.empty()) return true;
+  const std::string line = compact(departure.line);
+  const std::string kind = compact(letters(departure.line));
+  const std::string category = compact(departure.category);
+  const std::string destination = ui::toUpper(departure.destination);
+  bool match = false;
+  for (const std::string& word : config.filter) {
+    const std::string w = compact(word);
+    if (w == line || w == kind || w == category || destination.find(word) != std::string::npos) {
+      match = true;
+      break;
+    }
+  }
+  return config.filter_mode == FilterMode::kOnly ? match : !match;
+}
+
+bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures, Board& out) {
+  JsonArrayConst departures = doc["departures"];
+  if (departures.isNull()) return false;
+  Board board;
+  std::map<std::string, std::string> names;  // EVA number -> name
+  for (JsonObjectConst s : doc["stopPlaces"].as<JsonArrayConst>()) {
+    const char* eva = s["evaNumber"];
+    if (eva == nullptr) continue;
+    names[eva] = firstName(s["localizedNames"]);
+    if (config.station == eva) board.station = names[eva];
+  }
+  std::map<int, std::string> messages;  // ID -> text
+  for (const char* list : {"disruptions", "risCauseCodes"}) {
+    for (JsonObjectConst m : doc["messages"][list].as<JsonArrayConst>()) {
+      if (m["messageID"].is<int>()) messages[m["messageID"].as<int>()] = messageText(m);
+    }
+  }
+
+  std::vector<Departure> result;
+  for (JsonObjectConst d : departures) {
+    JsonObjectConst t = d["transport"];
+    Departure dep;
+    if (!kindOf(t["type"], dep.kind) || !chosen(dep.kind, config)) continue;
+    dep.planned = parseTime(d["timeSchedule"]);
+    dep.expected = parseTime(d["time"]);
+    if (dep.planned < 0) dep.planned = dep.expected;
+    if (dep.planned < 0) continue;
+    if (dep.expected < 0) dep.expected = dep.planned;
+    const char* category = t["category"];
+    dep.category = category != nullptr ? category : "";
+    const char* line = t["line"]["name"];
+    if (line != nullptr && *line != '\0') {
+      dep.line = line;
+    } else {
+      dep.line = dep.category;
+      if (t["journeyNumber"].as<long>() > 0) {
+        dep.line += " " + std::to_string(t["journeyNumber"].as<long>());
+      }
+    }
+    if (dep.line.empty()) continue;
+    if (dep.category.empty()) dep.category = letters(dep.line);
+    const char* dest = d["journeyInfo"]["destination"]["evaNumber"];
+    if (dest == nullptr) dest = t["direction"]["stopPlaces"][0]["evaNumber"];
+    if (dest != nullptr) {
+      const auto found = names.find(dest);
+      if (found != names.end()) dep.destination = withoutPlatforms(found->second);
+    }
+    const char* platform = d["platform"]["name"];
+    const char* planned_platform = d["platformSchedule"]["name"];
+    if (platform != nullptr) dep.platform = platform;
+    dep.platform_changed = platform != nullptr && planned_platform != nullptr &&
+                           std::strcmp(platform, planned_platform) != 0;
+    dep.cancelled = d["cancelled"].as<bool>() || d["journeyInfo"]["journeyCancelled"].as<bool>();
+    for (JsonVariantConst id : d["messages"].as<JsonArrayConst>()) {
+      const auto found = messages.find(id.as<int>());
+      if (found == messages.end() || found->second.empty()) continue;
+      if (std::find(dep.messages.begin(), dep.messages.end(), found->second) ==
+          dep.messages.end()) {
+        dep.messages.push_back(found->second);
+      }
+    }
+    if (!passesFilter(dep, config)) continue;
+    result.push_back(std::move(dep));
+  }
+  std::stable_sort(result.begin(), result.end(),
+                   [](const Departure& a, const Departure& b) { return a.expected < b.expected; });
+  // At most max_departures of the long-distance and of the other trains
+  // each, so that both sections of the split view have theirs.
+  size_t long_distance = 0;
+  size_t others = 0;
+  for (Departure& d : result) {
+    size_t& count = d.kind == Kind::kLongDistance ? long_distance : others;
+    if (count >= max_departures) continue;
+    count++;
+    board.departures.push_back(std::move(d));
+  }
+  out = std::move(board);
+  return true;
+}
+
+}  // namespace widgets::db

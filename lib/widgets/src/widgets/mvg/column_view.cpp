@@ -30,20 +30,9 @@ constexpr int kDelayGap = 3;          // between time and delay
 constexpr int kWarningHeight = 15;
 constexpr int kSignGap = 6;  // between the warning sign and the time column
 
-// Disruption messages (2026-10-26): the first line 24 px below
-// the title above, the text indented after the warning sign.
-constexpr int kIncidentSignHeight = 18;
-constexpr int kIncidentTextX = 24;
-constexpr int kIncidentFirstStep = 24;  // title above to the first line
-constexpr int kIncidentLineStep = 20;
-constexpr int kIncidentTitleGap = 28;  // last text line to the next title
-// One list has no title below the messages: the rows start right below.
-constexpr int kIncidentListGap = 2;
-
 const ui::Font& destinationFont() { return ui::fonts::kRobotoCondensedMedium20; }
 const ui::Font& timeFont() { return ui::fonts::kRobotoCondensedBold21; }
 const ui::Font& delayFont() { return ui::fonts::kRobotoCondensedBold15; }
-const ui::Font& incidentTextFont() { return ui::fonts::kRobotoCondensedMedium17; }
 
 std::string joinLines(const std::vector<std::string>& lines) {
   std::string text;
@@ -71,50 +60,6 @@ std::vector<Incident> visibleIncidents(const std::vector<Section>& sections,
   return result;
 }
 
-// The text lines of the disruption messages and the rows the sections get
-// below them. The text and the rows depend on each other (the rows decide
-// which departures, and so which messages, are shown), so the text gets the
-// fewest lines it needs, at most the lines allowed; with more
-// lines every section would get fewer than kIncidentMinRows rows, the text
-// ends with "…" instead.
-// Wraps the text (hyphenating long words) and puts `more` at the end of the
-// last line, on a line of its own if there is a line left, or by shortening
-// the last line. A text that has to be cut ends with "…" after the last
-// letter that fits (not after a whole word, 2026-11-23). *complete is false
-// if the text had to be cut.
-std::vector<std::string> wrapIncident(const IncidentLabel& label, int width, int max_lines,
-                                      bool* complete) {
-  std::vector<std::string> lines =
-      ui::wrapText(incidentTextFont(), label.text, width, max_lines, complete, true, true);
-  if (label.more.empty() || lines.empty()) return lines;
-  const int more_width = ui::textWidth(incidentTextFont(), " " + label.more);
-  if (ui::textWidth(incidentTextFont(), lines.back()) + more_width <= width) {
-    lines.back() += " " + label.more;
-    return lines;
-  }
-  if (static_cast<int>(lines.size()) < max_lines) {
-    lines.push_back(label.more);
-    return lines;
-  }
-  // No line left: the last line is shortened to make room (ending with "…").
-  constexpr char kEllipsis[] = "\u2026";
-  std::string last = lines.back();
-  if (last.size() >= 3 && last.compare(last.size() - 3, 3, kEllipsis) == 0) {
-    last.resize(last.size() - 3);
-  }
-  while (!last.empty() &&
-         ui::textWidth(incidentTextFont(), last + kEllipsis) + more_width > width) {
-    last.pop_back();
-    while (!last.empty() && (static_cast<unsigned char>(last.back()) & 0xC0) == 0x80) {
-      last.pop_back();
-    }
-    while (!last.empty() && (last.back() == ' ' || last.back() == ',')) last.pop_back();
-  }
-  lines.back() = last + kEllipsis + " " + label.more;
-  if (complete != nullptr) *complete = false;
-  return lines;
-}
-
 // True if the departures drawn belong to more than one line.
 bool showsSeveralLines(const std::vector<Section>& sections, const std::vector<int>& rows) {
   std::string first;
@@ -129,6 +74,12 @@ bool showsSeveralLines(const std::vector<Section>& sections, const std::vector<i
   return false;
 }
 
+// The text lines of the disruption messages and the rows the sections get
+// below them. The text and the rows depend on each other (the rows decide
+// which departures, and so which messages, are shown), so the text gets the
+// fewest lines it needs, at most the lines allowed; with more
+// lines every section would get fewer than kIncidentMinRows rows, the text
+// ends with "…" instead.
 struct IncidentPlan {
   std::vector<std::string> lines;  // empty: no message to show
   std::vector<int> rows;           // rows of the sections below the text
@@ -143,7 +94,7 @@ IncidentPlan planIncidents(int canvas_height, int text_width, const std::vector<
   for (const Section& s : sections) available.push_back(static_cast<int>(s.departures.size()));
   IncidentPlan plan;
   for (int lines = 1; lines <= max_lines; lines++) {
-    const int height = first - ui::kColumnTitleBaseline + kIncidentLineStep * (lines - 1) + gap;
+    const int height = first - ui::kColumnTitleBaseline + ui::kNoticeLineStep * (lines - 1) + gap;
     const int fit = columnRowsThatFit(canvas_height - height, n);
     if (lines > 1 && fit < kIncidentMinRows * n) break;
     const std::vector<int> rows = ui::distributeRows(fit, available);
@@ -153,8 +104,9 @@ IncidentPlan planIncidents(int canvas_height, int text_width, const std::vector<
       break;
     }
     bool complete = true;
-    plan.lines = wrapIncident(incidentLabel(incidents, showsSeveralLines(sections, rows), language),
-                              text_width, lines, &complete);
+    const IncidentLabel label =
+        incidentLabel(incidents, showsSeveralLines(sections, rows), language);
+    plan.lines = ui::wrapNotice(label.text, label.more, text_width, lines, &complete);
     plan.rows = rows;
     if (complete) break;
   }
@@ -165,13 +117,7 @@ IncidentPlan planIncidents(int canvas_height, int text_width, const std::vector<
 // `first`; returns the baseline of the next title (for one list: the baseline
 // the rows start below, like below a title).
 int drawIncidentLines(ui::Canvas& c, const std::vector<std::string>& lines, int first, int gap) {
-  ui::drawWarningSign(c, 0, first, kIncidentSignHeight);
-  int y = first;
-  for (size_t i = 0; i < lines.size(); i++) {
-    if (i > 0) y += kIncidentLineStep;
-    ui::drawText(c, incidentTextFont(), kIncidentTextX, y, lines[i]);
-  }
-  return y + gap;
+  return ui::drawNoticeLines(c, lines, first) + gap;
 }
 
 std::string timeText(const TimeDisplay& t, ui::Language language) {
@@ -284,11 +230,11 @@ int drawDeparturesColumn(ui::Canvas& canvas, const std::vector<Section>& section
   // Two stations: the text follows the title of the first section and the
   // rows come right after it (like below the station title of one list).
   const bool text_in_section = own_stations && !list;
-  const int text_first = ui::kColumnTitleBaseline + kIncidentFirstStep;
-  const int text_gap = list || text_in_section ? kIncidentListGap : kIncidentTitleGap;
+  const int text_first = ui::kColumnTitleBaseline + ui::kNoticeFirstStep;
+  const int text_gap = list || text_in_section ? ui::kNoticeListGap : ui::kNoticeTitleGap;
   int text_end = 0;  // baseline the rows of the first section start below
   if (options.incident_lines > 0 && !sections.empty()) {
-    plan = planIncidents(canvas.height(), canvas.width() - kIncidentTextX, sections, text_first,
+    plan = planIncidents(canvas.height(), canvas.width() - ui::kNoticeTextX, sections, text_first,
                          text_gap, options.incident_lines, options.language);
   }
   if (!plan.lines.empty()) {

@@ -42,6 +42,9 @@ int drawTrackedText(Canvas& canvas, const Font& font, int x, int baseline, std::
 
 // Upper case for the Latin characters of the fonts (ASCII, Latin-1, Latin
 // Extended-A); "ß" becomes "SS". Other characters stay unchanged.
+// Removes spaces at both ends.
+std::string trimmed(const std::string& text);
+
 std::string toUpper(std::string_view text);
 
 // Shortens a text to max_width by removing characters from the end and

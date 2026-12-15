@@ -20,6 +20,8 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace core {
 
@@ -46,16 +48,24 @@ struct HttpResult {
   std::string error;       // JSON error or other reason, if any
 };
 
+// A POST request with a JSON body instead of a GET (e.g. DB OpenBoards):
+// the body and extra headers such as API keys. The headers are never logged.
+struct JsonPost {
+  std::string body;
+  std::vector<std::pair<std::string, std::string>> headers;
+};
+
 // Receives the body of a response piece by piece; returning false stops
 // the transfer (the request then counts as failed).
 using BodySink = std::function<bool(const char* data, size_t length)>;
 
 #if defined(ARDUINO)
-// GET url and read the JSON body into doc, keeping only the fields in
-// filter. True on status 200 and valid JSON. Stops after kJsonLimitMs or
-// kMaxJsonBytes (error "took too long" / "response too large").
+// GET url (POST with post, if given) and read the JSON body into doc,
+// keeping only the fields in filter. True on status 200 and valid JSON.
+// Stops after kJsonLimitMs or kMaxJsonBytes (error "took too long" /
+// "response too large").
 bool fetchJsonStream(const std::string& url, JsonDocument& doc, const JsonDocument& filter,
-                     HttpResult* result = nullptr);
+                     HttpResult* result = nullptr, const JsonPost* post = nullptr);
 
 // GET url and hand the body to sink as it arrives, never holding all of it
 // (e.g. iCal files of several megabytes). Follows redirects. True on status

@@ -90,10 +90,11 @@ void noteProblem(NetworkClientSecure& client, const HttpResult& r) {
   }
 }
 
-// limit_ms, max_bytes: see HttpBodyStream (0: none).
+// limit_ms, max_bytes: see HttpBodyStream (0: none). With post a POST
+// instead of a GET.
 bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_t max_bytes,
          const std::function<bool(HttpBodyStream&, BodyReader&, HttpResult&)>& read,
-         HttpResult* result) {
+         HttpResult* result, const JsonPost* post = nullptr) {
   HttpResult r;
   clearRetryAfter();  // only the last request of a fetch counts
   NetworkClientSecure client;
@@ -121,7 +122,15 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
   } else if (!http.begin(client, url.c_str())) {
     r.status = -1;
   } else {
-    r.status = http.GET();
+    if (post != nullptr) {
+      http.addHeader("Content-Type", "application/json");
+      for (const auto& [name, value] : post->headers) {
+        http.addHeader(name.c_str(), value.c_str());
+      }
+      r.status = http.POST(post->body.c_str());
+    } else {
+      r.status = http.GET();
+    }
     connect_ms = millis() - start_ms - dns_ms;
     if (r.status == 200) {
       ClientSource source(client);
@@ -169,7 +178,7 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
 }  // namespace
 
 bool fetchJsonStream(const std::string& url, JsonDocument& doc, const JsonDocument& filter,
-                     HttpResult* result) {
+                     HttpResult* result, const JsonPost* post) {
   return get(
       url, false, kJsonLimitMs, kMaxJsonBytes,
       [&](HttpBodyStream& body, BodyReader&, HttpResult& r) {
@@ -178,7 +187,7 @@ bool fetchJsonStream(const std::string& url, JsonDocument& doc, const JsonDocume
         if (error) r.error = std::string("JSON ") + error.c_str();
         return !error;
       },
-      result);
+      result, post);
 }
 
 bool fetchStream(const std::string& url, const BodySink& sink, size_t max_bytes, HttpResult* result,

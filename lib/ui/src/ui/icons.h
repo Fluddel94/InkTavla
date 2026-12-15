@@ -68,6 +68,8 @@ extern const Icon kPinIcon;
 extern const Icon kStationIcon;
 // Car from the side, title of the route column.
 extern const Icon kCarIcon;
+// Train from the side, title of the DB departures column.
+extern const Icon kTrainIcon;
 
 // Generated table (icons_data.cpp).
 struct WeatherIconEntry {

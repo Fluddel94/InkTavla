@@ -6,6 +6,9 @@
 namespace widgets::mvg {
 class Source;
 }  // namespace widgets::mvg
+namespace widgets::db {
+class Source;
+}  // namespace widgets::db
 namespace widgets::weather {
 class Source;
 }  // namespace widgets::weather
@@ -22,6 +25,7 @@ namespace widgets {
 // without data (it shows "Nicht eingerichtet").
 struct Services {
   mvg::Source* mvg = nullptr;
+  db::Source* db = nullptr;
   weather::Source* weather = nullptr;
   calendar::Source* calendar = nullptr;
   route::Source* route = nullptr;
@@ -36,6 +40,17 @@ inline const char* name(ui::Language language) {
 }
 
 }  // namespace widgets::mvg
+
+namespace widgets::db {
+
+inline const char* name(ui::Language language) {
+  return language == ui::Language::kEnglish ? "Departures · DB" : "Abfahrten · DB";
+}
+
+inline constexpr core::SecretSpec kSecret = {
+    "db", "db_api_key", "DB API key", {"api_key", "db_api_key"}};
+
+}  // namespace widgets::db
 
 namespace widgets::weather {
 

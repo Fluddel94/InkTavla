@@ -51,6 +51,14 @@ bool toLocalTime(int64_t unix_s, LocalTime& out);
 // an earlier minute.
 int64_t minutesUntil(int64_t now_s, int64_t t_s);
 
+// Days since 1970-01-01 for a date of the proleptic Gregorian calendar,
+// and back (calendar arithmetic without the C library, independent of the
+// time zone of the process).
+int64_t daysFromCivil(int year, int month, int day);
+void civilFromDays(int64_t days, int& year, int& month, int& day);
+// Floor division, also for negative numbers.
+int64_t floorDiv(int64_t a, int64_t b);
+
 #if defined(ARDUINO)
 // Starts the time synchronisation with an NTP server (SNTP of the core, it
 // repeats by itself) and sets the time zone.

@@ -435,6 +435,37 @@ def car(size):
     return mask(size, painter)
 
 
+# Train from the side (the title of the DB departures column, 2026-12-15),
+# drawn by hand pixel by pixel: scaled down, wheels and windows merged.
+TRAIN = [
+    "................",
+    "................",
+    "#########.......",
+    ".........##.....",
+    "#####..#####....",
+    "....#..#....##..",
+    "#####..########.",
+    "..............##",
+    "...............#",
+    "...............#",
+    "..............##",
+    "##############..",
+    "..#..#..#..#....",
+    "##....##.##.....",
+    "................",
+    "................",
+]
+
+
+def train():
+    img = Image.new("1", (16, 16), 0)
+    for y, row in enumerate(TRAIN):
+        for x, c in enumerate(row):
+            if c == "#":
+                img.putpixel((x, y), 255)
+    return img
+
+
 def pack(img):
     w, h = img.size
     data = bytearray()
@@ -482,6 +513,7 @@ def main():
     lines += array("kPin16", pin(16)) + [""]
     lines += array("kStation16", station(16)) + [""]
     lines += array("kCar16", car(16)) + [""]
+    lines += array("kTrain16", train()) + [""]
     band_table = []
     for enum, kind in WEATHER + BAND_EXTRA:
         name = f"kBand{kind.title().replace('_', '')}"
@@ -502,13 +534,14 @@ def main():
         "const Icon kPinIcon = {16, 16, kPin16};",
         "const Icon kStationIcon = {16, 16, kStation16};",
         "const Icon kCarIcon = {16, 16, kCar16};",
+        "const Icon kTrainIcon = {16, 16, kTrain16};",
         "",
         "}  // namespace ui",
         "",
     ]
     OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print(f"{OUT.relative_to(ROOT)}: {len(table)} weather symbols, {len(band_table)} band "
-          "pictures, calendar, pin, station, car")
+          "pictures, calendar, pin, station, car, train")
     return 0
 
 

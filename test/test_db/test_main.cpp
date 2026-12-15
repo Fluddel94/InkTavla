@@ -1,0 +1,474 @@
+// Tests of the DB departures widget: request, parser, filter, band sentence
+// and the column (reference images test/fixtures/ui/db_*.png). All stations,
+// trains and messages are invented.
+
+#include <unity.h>
+
+#include <string>
+#include <vector>
+
+#include "../support/reference_image.h"
+#include "core/config.h"
+#include "core/time.h"
+#include "hal/png.h"
+#include "ui/bitmap.h"
+#include "ui/layout.h"
+#include "widgets/db/column_view.h"
+#include "widgets/db/config.h"
+#include "widgets/db/departures.h"
+#include "widgets/db/testing.h"
+#include "widgets/db/widget.h"
+
+namespace db = widgets::db;
+
+namespace {
+
+struct Dep {
+  const char* type;
+  const char* category;
+  int number;
+  const char* line;  // nullptr: none (long-distance)
+  const char* destination;
+  const char* planned;  // local time "15:15"
+  const char* time;     // local time, nullptr: as planned
+  const char* platform;
+  const char* planned_platform;
+  bool cancelled;
+  std::vector<int> messages;
+};
+
+std::string at(const char* hhmm) { return std::string("2026-12-15T") + hhmm + ":00+01:00"; }
+
+// An invented answer of OpenBoards for the station "Talheim Hbf" (8099001).
+std::string board(const std::vector<Dep>& deps) {
+  JsonDocument doc;
+  int eva = 8099100;
+  JsonObject station = doc["stopPlaces"].add<JsonObject>();
+  station["evaNumber"] = "8099001";
+  station["localizedNames"][0]["name"] = "Talheim Hbf";
+  for (const Dep& d : deps) {
+    const std::string dest = std::to_string(eva++);
+    JsonObject s = doc["stopPlaces"].add<JsonObject>();
+    s["evaNumber"] = dest;
+    s["localizedNames"][0]["name"] = d.destination;
+    JsonObject o = doc["departures"].add<JsonObject>();
+    o["timeSchedule"] = at(d.planned);
+    o["time"] = at(d.time != nullptr ? d.time : d.planned);
+    o["timeType"] = "PREVIEW";
+    if (d.cancelled) o["cancelled"] = true;
+    o["platform"]["name"] = d.platform;
+    o["platformSchedule"]["name"] = d.planned_platform != nullptr ? d.planned_platform : d.platform;
+    o["journeyInfo"]["destination"]["evaNumber"] = dest;
+    JsonObject t = o["transport"].to<JsonObject>();
+    t["type"] = d.type;
+    t["category"] = d.category;
+    t["journeyNumber"] = d.number;
+    if (d.line != nullptr) t["line"]["name"] = d.line;
+    for (int m : d.messages) o["messages"].add(m);
+  }
+  JsonObject cause = doc["messages"]["risCauseCodes"].add<JsonObject>();
+  cause["messageID"] = 3;
+  cause["descriptions"][0]["text"] = "Reparatur an einer Weiche";
+  JsonObject dis = doc["messages"]["disruptions"].add<JsonObject>();
+  dis["messageID"] = 2;
+  dis["descriptions"][0]["text"] =
+      "S6 - Bauarbeiten zwischen Talheim und Burgdorf\nWeitere Informationen unter …";
+  JsonObject attr = doc["messages"]["attributes"].add<JsonObject>();
+  attr["messageID"] = 1;
+  attr["descriptions"][0]["text"] = "Fahrradmitnahme begrenzt möglich";
+  std::string out;
+  serializeJson(doc, out);
+  return out;
+}
+
+const std::vector<Dep>& sample() {
+  static const std::vector<Dep> deps = {
+      {"CITY_TRAIN", "S", 6872, "S4", "Waldheim", "15:05", nullptr, "5", nullptr, false, {}},
+      {"CITY_TRAIN",
+       "S",
+       6873,
+       "S8",
+       "Flughafen Talheim",
+       "15:13",
+       nullptr,
+       "6",
+       nullptr,
+       false,
+       {1}},
+      {"REGIONAL_TRAIN",
+       "RE",
+       4076,
+       "RE9",
+       "Seestadt Hbf Gl.5-8",
+       "15:15",
+       "15:24",
+       "9",
+       nullptr,
+       false,
+       {3, 1}},
+      {"HIGH_SPEED_TRAIN",
+       "ICE",
+       514,
+       nullptr,
+       "Nordhafen Hbf",
+       "15:25",
+       "15:26",
+       "10",
+       "12",
+       false,
+       {}},
+      {"CITY_TRAIN",
+       "S",
+       6672,
+       "S6",
+       "Burgdorf (Hügelland) Hbf",
+       "15:16",
+       "15:21",
+       "7",
+       nullptr,
+       false,
+       {2}},
+      {"HIGH_SPEED_TRAIN",
+       "ICE",
+       118,
+       nullptr,
+       "Südstadt Hbf",
+       "15:28",
+       nullptr,
+       "10",
+       nullptr,
+       true,
+       {}},
+      {"INTER_REGIONAL_TRAIN",
+       "FLX",
+       1234,
+       nullptr,
+       "Weststadt",
+       "15:30",
+       "15:32",
+       "11",
+       nullptr,
+       false,
+       {}},
+      {"CITY_TRAIN", "S", 6175, "S1", "Ostdorf", "15:31", nullptr, "5", nullptr, false, {}},
+      {"CITY_TRAIN", "S", 6176, "S11", "Ostdorf Süd", "15:35", nullptr, "4", nullptr, false, {}},
+      {"REGIONAL_TRAIN",
+       "BRB",
+       77329,
+       "RB55",
+       "Waldheim",
+       "15:40",
+       nullptr,
+       "2",
+       nullptr,
+       false,
+       {}},
+      {"BUS", "Bus", 0, "Bus 42", "Marktplatz", "15:41", nullptr, "", nullptr, false, {}},
+      {"REGIONAL_TRAIN",
+       "RE",
+       4078,
+       "RE9",
+       "Seestadt Hbf",
+       "15:45",
+       nullptr,
+       "9",
+       nullptr,
+       false,
+       {}},
+  };
+  return deps;
+}
+
+const int64_t kNow = db::parseTime("2026-12-15T15:10:30+01:00");
+
+db::Config config(const char* json = "{}") {
+  JsonDocument doc;
+  deserializeJson(doc, json);
+  core::ConfigIssues issues;
+  db::Config c = db::parseConfig(doc.as<JsonObjectConst>(), issues);
+  if (c.station.empty()) c.station = "8099001";
+  return c;
+}
+
+db::Board parse(const std::string& answer, const db::Config& c, size_t max = 12) {
+  JsonDocument doc;
+  deserializeJson(doc, answer, DeserializationOption::Filter(db::boardFilter()));
+  db::Board b;
+  TEST_ASSERT_TRUE(db::parseBoard(doc.as<JsonObjectConst>(), c, max, b));
+  return b;
+}
+
+std::vector<std::string> lines(const db::Board& b) {
+  std::vector<std::string> out;
+  for (const db::Departure& d : b.departures) out.push_back(d.line);
+  return out;
+}
+
+std::string joined(const std::vector<std::string>& v) {
+  std::string s;
+  for (const std::string& x : v) s += (s.empty() ? "" : ",") + x;
+  return s;
+}
+
+void check(const ui::Bitmap& bitmap, const char* name) {
+  test_support::checkPng(
+      hal::png::encode(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.stride()), name);
+}
+
+// Columns of the given steps side by side (gap 26 px like the screen).
+void drawColumns(const db::Board& b, db::ColumnOptions options,
+                 const std::vector<ui::SizeStep>& steps, const char* name) {
+  int width = 0;
+  for (ui::SizeStep s : steps) width += ui::stepWidth(s) + 26;
+  ui::Bitmap bitmap(width - 26, 260);
+  int x = 0;
+  for (ui::SizeStep s : steps) {
+    ui::BitmapCanvas canvas(bitmap, x, 0, ui::stepWidth(s), 260);
+    options.step = s;
+    db::drawBoardColumn(canvas, b, options, kNow);
+    x += ui::stepWidth(s) + 26;
+  }
+  check(bitmap, name);
+}
+
+}  // namespace
+
+void setUp() { core::setTimeZone(core::kDefaultTimeZone); }
+void tearDown() { test_support::ignoreIfReferencesWritten(); }
+
+void test_parse_time() {
+  TEST_ASSERT_EQUAL_INT64(1797344400, db::parseTime("2026-12-15T15:20:00+01:00"));
+  TEST_ASSERT_EQUAL_INT64(1797344400, db::parseTime("2026-12-15T14:20:00Z"));
+  TEST_ASSERT_EQUAL_INT64(1797344400, db::parseTime("2026-12-15T14:20:00.000Z"));
+  TEST_ASSERT_EQUAL_INT64(1797344400, db::parseTime("2026-12-15T09:20:00-0500"));
+  TEST_ASSERT_EQUAL_INT64(-1, db::parseTime("2026-12-15 14:20"));
+  TEST_ASSERT_EQUAL_INT64(-1, db::parseTime("2026-12-15T14:20:00"));
+  TEST_ASSERT_EQUAL_INT64(-1, db::parseTime(nullptr));
+}
+
+void test_config() {
+  db::Config c;
+  JsonDocument doc;
+  deserializeJson(doc, R"({"station": "8000105", "client_id": " abc ", "regional": false,
+    "filter": [" s1 ", "", "Augsburg"], "filter_mode": "only", "time_format": "clock",
+    "incidents": 2, "split": true, "colour": 1})");
+  core::ConfigIssues issues;
+  c = db::parseConfig(doc.as<JsonObjectConst>(), issues);
+  TEST_ASSERT_EQUAL_STRING("8000105", c.station.c_str());
+  TEST_ASSERT_EQUAL_STRING("abc", c.client_id.c_str());
+  TEST_ASSERT_FALSE(c.regional);
+  TEST_ASSERT_TRUE(c.suburban);
+  TEST_ASSERT_EQUAL_STRING("S1,AUGSBURG", joined(c.filter).c_str());
+  TEST_ASSERT_TRUE(c.filter_mode == db::FilterMode::kOnly);
+  TEST_ASSERT_TRUE(c.time_format == db::TimeFormat::kClock);
+  TEST_ASSERT_EQUAL(2, c.incident_lines);
+  TEST_ASSERT_TRUE(c.split);
+  TEST_ASSERT_EQUAL(1, issues.size());  // "colour"
+}
+
+void test_request_body() {
+  db::Config c = config(R"({"long_distance": false})");
+  JsonDocument body;
+  deserializeJson(body, db::requestBody(c, kNow));
+  TEST_ASSERT_EQUAL_STRING("8099001", body["stopPlaceOrStation"]["evaNumbers"][0]);
+  TEST_ASSERT_EQUAL_STRING("2026-12-15T14:10:00Z", body["timeWindow"]["timeStart"]);
+  TEST_ASSERT_EQUAL_STRING("2026-12-15T16:10:00Z", body["timeWindow"]["timeEnd"]);
+  TEST_ASSERT_EQUAL(2, body["transportTypes"].size());
+  TEST_ASSERT_EQUAL_STRING("REGIONAL_TRAIN", body["transportTypes"][0]);
+  TEST_ASSERT_EQUAL_STRING("CITY_TRAIN", body["transportTypes"][1]);
+  TEST_ASSERT_EQUAL(db::kEntriesPerType, body["maxEntriesPerTransportType"].as<int>());
+  TEST_ASSERT_EQUAL_STRING("deu", body["languages"][0]);
+  deserializeJson(body, db::requestBody(config(), kNow));
+  TEST_ASSERT_EQUAL(5, body["transportTypes"].size());
+}
+
+void test_parse_board() {
+  const db::Board b = parse(board(sample()), config());
+  TEST_ASSERT_EQUAL_STRING("Talheim Hbf", b.station.c_str());
+  // By best known time; the bus is left out.
+  TEST_ASSERT_EQUAL_STRING("S4,S8,S6,RE9,ICE 514,ICE 118,S1,FLX 1234,S11,RB55,RE9",
+                           joined(lines(b)).c_str());
+  const db::Departure& re9 = b.departures[3];
+  TEST_ASSERT_EQUAL_STRING("Seestadt Hbf", re9.destination.c_str());
+  TEST_ASSERT_EQUAL(9, re9.delayMinutes());
+  TEST_ASSERT_EQUAL_STRING("RE", re9.category.c_str());
+  TEST_ASSERT_EQUAL(1, re9.messages.size());  // the attribute is not a message
+  TEST_ASSERT_EQUAL_STRING("Reparatur an einer Weiche", re9.messages[0].c_str());
+  TEST_ASSERT_EQUAL_STRING("S6 - Bauarbeiten zwischen Talheim und Burgdorf",
+                           b.departures[2].messages[0].c_str());
+  const db::Departure& ice = b.departures[4];
+  TEST_ASSERT_TRUE(ice.kind == db::Kind::kLongDistance);
+  TEST_ASSERT_TRUE(ice.platform_changed);
+  TEST_ASSERT_EQUAL_STRING("10", ice.platform.c_str());
+  TEST_ASSERT_TRUE(b.departures[5].cancelled);
+  TEST_ASSERT_FALSE(b.departures[3].platform_changed);
+  TEST_ASSERT_TRUE(b.departures[1].kind == db::Kind::kSuburban);
+  TEST_ASSERT_EQUAL_STRING("BRB", b.departures[9].category.c_str());
+}
+
+void test_parse_rejects_other_answers() {
+  db::Board b;
+  JsonDocument doc;
+  deserializeJson(doc, R"({"error": "x"})");
+  TEST_ASSERT_FALSE(db::parseBoard(doc.as<JsonObjectConst>(), config(), 12, b));
+  deserializeJson(doc, R"({"departures": []})");
+  TEST_ASSERT_TRUE(db::parseBoard(doc.as<JsonObjectConst>(), config(), 12, b));
+  TEST_ASSERT_TRUE(b.departures.empty());
+}
+
+void test_kinds_and_limit() {
+  TEST_ASSERT_EQUAL_STRING("ICE 514,ICE 118,FLX 1234",
+                           joined(lines(parse(board(sample()), config(R"({"regional": false,
+                             "suburban": false})"))))
+                               .c_str());
+  TEST_ASSERT_EQUAL_STRING("RE9,RB55,RE9",
+                           joined(lines(parse(board(sample()), config(R"({"long_distance": false,
+                             "suburban": false})"))))
+                               .c_str());
+  // At most n of the long-distance and n of the other trains.
+  TEST_ASSERT_EQUAL_STRING("S4,S8,ICE 514,ICE 118",
+                           joined(lines(parse(board(sample()), config(), 2))).c_str());
+}
+
+void test_filter() {
+  const std::string answer = board(sample());
+  // "S1" is not "S11"; spaces and case do not matter.
+  TEST_ASSERT_EQUAL_STRING("S1", joined(lines(parse(answer, config(R"({"filter": ["s 1"],
+    "filter_mode": "only"})"))))
+                                     .c_str());
+  TEST_ASSERT_EQUAL_STRING("S4,S8,S6,RE9,ICE 514,ICE 118,FLX 1234,S11,RB55,RE9",
+                           joined(lines(parse(answer, config(R"({"filter": ["S1"]})")))).c_str());
+  // Letters of the line, category, category with number, part of the destination.
+  TEST_ASSERT_EQUAL_STRING("ICE 514,ICE 118", joined(lines(parse(answer, config(R"({
+    "filter": ["ICE"], "filter_mode": "only"})"))))
+                                                  .c_str());
+  TEST_ASSERT_EQUAL_STRING("RB55", joined(lines(parse(answer, config(R"({"filter": ["RB"],
+    "filter_mode": "only"})"))))
+                                       .c_str());
+  TEST_ASSERT_EQUAL_STRING("RB55", joined(lines(parse(answer, config(R"({"filter": ["brb"],
+    "filter_mode": "only"})"))))
+                                       .c_str());
+  TEST_ASSERT_EQUAL_STRING("ICE 118", joined(lines(parse(answer, config(R"({
+    "filter": ["ICE118"], "filter_mode": "only"})"))))
+                                          .c_str());
+  TEST_ASSERT_EQUAL_STRING("S8,RE9,RE9", joined(lines(parse(answer, config(R"({
+    "filter": ["flughafen", "Seestadt"], "filter_mode": "only"})"))))
+                                             .c_str());
+  // Without words no filter, also with "only".
+  TEST_ASSERT_EQUAL(11, parse(answer, config(R"({"filter_mode": "only"})")).departures.size());
+}
+
+void test_symbol_label() {
+  db::Departure d;
+  d.kind = db::Kind::kLongDistance;
+  d.category = "FLX";
+  d.line = "FLX 1234";
+  TEST_ASSERT_EQUAL_STRING("FLX 1234", db::symbolLabel(d, ui::SizeStep::kM).c_str());
+  TEST_ASSERT_EQUAL_STRING("FLX", db::symbolLabel(d, ui::SizeStep::kS).c_str());
+  d.line = "FLX 12345";
+  TEST_ASSERT_EQUAL_STRING("FLX", db::symbolLabel(d, ui::SizeStep::kL).c_str());
+  d.kind = db::Kind::kSuburban;
+  d.category = "S";
+  d.line = "S8";
+  TEST_ASSERT_EQUAL_STRING("S8", db::symbolLabel(d, ui::SizeStep::kS).c_str());
+  TEST_ASSERT_EQUAL(36, db::symbolWidth("S8"));
+}
+
+void test_band_part() {
+  std::vector<Dep> deps = sample();
+  deps[2].cancelled = true;  // RE9 at 15:15
+  db::Board b = parse(board(deps), config());
+  widgets::BandContext context;
+  context.now_s = kNow;
+  context.language = ui::Language::kGerman;
+  widgets::Part p = db::bandPart(b, context);
+  TEST_ASSERT_EQUAL(20, p.rank);
+  TEST_ASSERT_EQUAL_STRING("Der RE9 um 15:15 nach Seestadt Hbf fällt aus.", p.text.c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "Der RE9 um 15:15 nach Seestadt Hbf fällt aus, der nächste fährt um 15:45.",
+      p.longer.c_str());
+  TEST_ASSERT_EQUAL_STRING("RE9 um 15:15 fällt aus.", p.shorter.c_str());
+  context.language = ui::Language::kEnglish;
+  TEST_ASSERT_EQUAL_STRING("The RE9 at 15:15 to Seestadt Hbf is cancelled.",
+                           db::bandPart(b, context).text.c_str());
+  // S-Bahn: "Die S8"; the ICE 118 is not among the next two departures.
+  deps = sample();
+  deps[1].cancelled = true;
+  context.language = ui::Language::kGerman;
+  TEST_ASSERT_EQUAL_STRING("Die S8 um 15:13 nach Flughafen Talheim fällt aus.",
+                           db::bandPart(parse(board(deps), config()), context).text.c_str());
+  TEST_ASSERT_TRUE(db::bandPart(parse(board(sample()), config()), context).text.empty());
+}
+
+void test_column_messages() {
+  const db::Board b = parse(board(sample()), config());
+  db::ColumnOptions options;
+  options.station = b.station;
+  options.incident_lines = 1;
+  ui::Bitmap bitmap(ui::stepWidth(ui::SizeStep::kL), 260);
+  ui::BitmapCanvas canvas(bitmap);
+  std::vector<std::string> text;
+  options.step = ui::SizeStep::kL;
+  // S4 has left; the first message is the one of the S6 (it starts with its
+  // line, so no "S6:" in front), the RE9 has another.
+  TEST_ASSERT_EQUAL(7, db::drawBoardColumn(canvas, b, options, kNow, &text));
+  TEST_ASSERT_EQUAL(1, text.size());
+  TEST_ASSERT_EQUAL_STRING("S6 - Bauarbeiten zwischen Talheim und Burgd\u2026 +1", text[0].c_str());
+  options.incident_lines = 2;
+  db::drawBoardColumn(canvas, b, options, kNow, &text);
+  TEST_ASSERT_EQUAL(2, text.size());
+  TEST_ASSERT_EQUAL_STRING("S6 - Bauarbeiten zwischen Talheim und Burgdorf", text[0].c_str());
+  TEST_ASSERT_EQUAL_STRING("+1", text[1].c_str());
+  options.incident_lines = 0;
+  TEST_ASSERT_EQUAL(8, db::drawBoardColumn(canvas, b, options, kNow, &text));
+  TEST_ASSERT_TRUE(text.empty());
+}
+
+void test_column_images() {
+  const db::Board b = parse(board(sample()), config());
+  db::ColumnOptions options;
+  options.station = b.station;
+  options.incident_lines = 1;
+  drawColumns(b, options, {ui::SizeStep::kS, ui::SizeStep::kM, ui::SizeStep::kL}, "db_columns");
+  options.time_format = db::TimeFormat::kClock;
+  options.incident_lines = 2;
+  options.split = true;
+  options.language = ui::Language::kEnglish;
+  options.note = "Stand 15:08";
+  options.note_alert = true;
+  drawColumns(b, options, {ui::SizeStep::kM, ui::SizeStep::kL}, "db_columns_split_clock");
+}
+
+void test_replay_and_source() {
+  const std::string answer = board(sample());
+  db::testing::Replay replay;
+  replay.body = &answer;
+  db::DbSource source(config(R"({"client_id": "x"})"), replay);
+  TEST_ASSERT_TRUE(source.isSetUp());
+  TEST_ASSERT_TRUE(source.fetch(kNow));
+  TEST_ASSERT_EQUAL(11, source.board().departures.size());
+  db::DbSource no_access(config(), replay);
+  TEST_ASSERT_FALSE(no_access.isSetUp());
+  TEST_ASSERT_EQUAL_STRING("Zugang fehlt",
+                           no_access.setupMessage(ui::Language::kGerman).message.c_str());
+  TEST_ASSERT_TRUE(db::errorForStatus(401) == db::FetchError::kAccess);
+  TEST_ASSERT_TRUE(db::errorForStatus(400) == db::FetchError::kStation);
+  TEST_ASSERT_TRUE(db::errorForStatus(503) == db::FetchError::kNetwork);
+}
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(test_parse_time);
+  RUN_TEST(test_config);
+  RUN_TEST(test_request_body);
+  RUN_TEST(test_parse_board);
+  RUN_TEST(test_parse_rejects_other_answers);
+  RUN_TEST(test_kinds_and_limit);
+  RUN_TEST(test_filter);
+  RUN_TEST(test_symbol_label);
+  RUN_TEST(test_band_part);
+  RUN_TEST(test_column_messages);
+  RUN_TEST(test_column_images);
+  RUN_TEST(test_replay_and_source);
+  return UNITY_END();
+}

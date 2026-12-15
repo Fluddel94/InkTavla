@@ -2,6 +2,7 @@
 #include "widgets/registry.h"
 
 #include "widgets/calendar/widget.h"
+#include "widgets/db/widget.h"
 #include "widgets/mvg/widget.h"
 #include "widgets/route/widget.h"
 #include "widgets/weather/widget.h"
@@ -10,6 +11,7 @@
 #if defined(ARDUINO)
 #include "widgets/calendar/api.h"
 #include "widgets/calendar/setup.h"
+#include "widgets/db/api.h"
 #include "widgets/mvg/api.h"
 #include "widgets/mvg/setup.h"
 #include "widgets/route/api.h"
@@ -28,6 +30,12 @@ const std::vector<WidgetType>& widgetTypes() {
          return mvg::createSource(section, services.mvg, issues);
        },
        mvg::createView, nullptr, mvg::name},
+      {"db", ui::SizeStep::kS, true, false, true,
+       [](JsonObjectConst root, const Services& services, core::ConfigIssues& issues) {
+         const JsonObjectConst section = core::widgetSection(root, "db");
+         return db::createSource(section, services.db, issues);
+       },
+       db::createView, &db::kSecret, db::name},
       {"weather", ui::SizeStep::kS, true, true, true,
        [](JsonObjectConst root, const Services& services, core::ConfigIssues& issues) {
          const JsonObjectConst section = core::widgetSection(root, "weather");
@@ -60,6 +68,7 @@ const std::vector<WidgetType>& widgetTypes() {
 Services deviceServices() {
   Services s;
   s.mvg = mvg::deviceSource();
+  s.db = db::deviceSource();
   s.weather = weather::deviceSource();
   s.calendar = calendar::deviceSource();
   s.route = route::deviceSource();

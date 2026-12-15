@@ -192,4 +192,57 @@ void drawColumnMessage(Canvas& canvas, std::string_view message, std::string_vie
   }
 }
 
+// --- Disruption text of departure lists ---------------------------------------
+
+namespace {
+
+constexpr int kNoticeSignHeight = 18;
+
+const Font& noticeFont() { return fonts::kRobotoCondensedMedium17; }
+
+}  // namespace
+
+std::vector<std::string> wrapNotice(std::string_view text, std::string_view more, int width,
+                                    int max_lines, bool* complete) {
+  std::vector<std::string> lines =
+      wrapText(noticeFont(), text, width, max_lines, complete, true, true);
+  if (more.empty() || lines.empty()) return lines;
+  const std::string tail = " " + std::string(more);
+  const int more_width = textWidth(noticeFont(), tail);
+  if (textWidth(noticeFont(), lines.back()) + more_width <= width) {
+    lines.back() += tail;
+    return lines;
+  }
+  if (static_cast<int>(lines.size()) < max_lines) {
+    lines.emplace_back(more);
+    return lines;
+  }
+  // No line left: the last line is shortened to make room (ending with "…").
+  constexpr char kEllipsis[] = "\u2026";
+  std::string last = lines.back();
+  if (last.size() >= 3 && last.compare(last.size() - 3, 3, kEllipsis) == 0) {
+    last.resize(last.size() - 3);
+  }
+  while (!last.empty() && textWidth(noticeFont(), last + kEllipsis) + more_width > width) {
+    last.pop_back();
+    while (!last.empty() && (static_cast<unsigned char>(last.back()) & 0xC0) == 0x80) {
+      last.pop_back();
+    }
+    while (!last.empty() && (last.back() == ' ' || last.back() == ',')) last.pop_back();
+  }
+  lines.back() = last + kEllipsis + tail;
+  if (complete != nullptr) *complete = false;
+  return lines;
+}
+
+int drawNoticeLines(Canvas& canvas, const std::vector<std::string>& lines, int first) {
+  drawWarningSign(canvas, 0, first, kNoticeSignHeight);
+  int y = first;
+  for (size_t i = 0; i < lines.size(); i++) {
+    if (i > 0) y += kNoticeLineStep;
+    drawText(canvas, noticeFont(), kNoticeTextX, y, lines[i]);
+  }
+  return y;
+}
+
 }  // namespace ui

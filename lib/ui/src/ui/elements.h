@@ -5,6 +5,7 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "ui/canvas.h"
 #include "ui/font.h"
@@ -69,5 +70,29 @@ inline constexpr int kColumnTitleBaseline = 29;
 // and detail (Medium 15), centred, both wrapped to the column width.
 void drawColumnMessage(Canvas& canvas, std::string_view message, std::string_view detail = {},
                        bool warning = true);
+
+// --- Disruption text of departure lists ---------------------------------------
+
+// Below the title of a departure list: a warning sign (18 px) and the text
+// (Medium 17) indented after it, 20 px from line to line.
+inline constexpr int kNoticeTextX = 24;
+inline constexpr int kNoticeLineStep = 20;
+// The first line this far below the title above; from the last line to the
+// rows of one list (as below a title) and to the next section title.
+inline constexpr int kNoticeFirstStep = 24;
+inline constexpr int kNoticeListGap = 2;
+inline constexpr int kNoticeTitleGap = 28;
+
+// Wraps text (hyphenating long words) into at most max_lines lines of width
+// and puts `more` ("+2", may be empty) at the end of the last line, on a line
+// of its own if there is a line left, or by shortening the last line. A text
+// that has to be cut ends with "…" after the last letter that fits. *complete
+// (if given) is false if the text had to be cut.
+std::vector<std::string> wrapNotice(std::string_view text, std::string_view more, int width,
+                                    int max_lines, bool* complete = nullptr);
+
+// Draws the warning sign and the lines, the first with its baseline at
+// `first`; returns the baseline of the last line.
+int drawNoticeLines(Canvas& canvas, const std::vector<std::string>& lines, int first);
 
 }  // namespace ui
