@@ -89,6 +89,7 @@ std::vector<JsonObjectConst> fieldsOf(JsonObjectConst settings) {
   for (JsonObjectConst group : settings["groups"].as<JsonArrayConst>()) {
     for (JsonObjectConst f : group["fields"].as<JsonArrayConst>()) {
       if (!f["key"].isNull() || f["type"] == "place") out.push_back(f);
+      if (!f["mode"].isNull()) out.push_back(f["mode"]);
     }
   }
   return out;

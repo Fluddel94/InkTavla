@@ -81,7 +81,8 @@ More: [the settings page](docs/settings-page.md),
 
 | Widget | Shows | Data from |
 |---|---|---|
-| [Departures](docs/widgets/departures.md) | Departures of one or two stations, in one list or in two directions, with delays, cancellations and disruptions | MVG (made for Munich; much of Bavaria works too) |
+| [MVG departures](docs/widgets/departures.md) | Departures of one or two stations, in one list or in two directions, with delays, cancellations and disruptions | MVG (made for Munich; much of Bavaria works too) |
+| [DB departures](docs/widgets/db.md) | Trains of one station in Germany (long-distance, regional, S-Bahn) with delays, platforms, cancellations and disruptions | Deutsche Bahn OpenBoards API (your own free access) |
 | [Weather](docs/widgets/weather.md) | Today as a curve with symbols, the next days | Open-Meteo |
 | [Calendar](docs/widgets/calendar.md) | Today, the next day with events and the rest of the week | Your calendar's private iCal address (Google, Outlook, Nextcloud, iCloud, …) |
 | [Route](docs/widgets/route.md) | Travel time by car with the traffic of now, the route with its jams and up to two alternatives | TomTom Routing API (your own free key) |
@@ -127,7 +128,7 @@ See [docs/updating.md](docs/updating.md) and the [changelog](CHANGELOG.md).
   the settings page, and are never written to the system log.
 - The settings page uses plain HTTP: use it only in your private home
   network ([why](docs/settings-page.md#security)).
-- **Departures** come from the **unofficial** MVG API, which is not
+- **MVG departures** come from the **unofficial** MVG API, which is not
   affiliated with or endorsed by MVG, MVV or DB and may change or stop
   working at any time.
 - **Weather data by [Open-Meteo.com](https://open-meteo.com/)**, licensed
@@ -135,6 +136,10 @@ See [docs/updating.md](docs/updating.md) and the [changelog](CHANGELOG.md).
   API is for non-commercial use only; the source is named in the title of
   the weather column. Changes: values are rounded, and the symbol of a day
   is computed from its hourly values.
+- **DB departures:** data source Deutsche Bahn AG / DB InfraGO AG –
+  OpenBoards API, requested directly from the display with your own access;
+  InkTavla is independent of Deutsche Bahn and not endorsed by it
+  ([notes on the use](docs/widgets/db.md#using-the-openboards-api)).
 - **Calendar:** your own calendar, requested only from the service that
   publishes it.
 

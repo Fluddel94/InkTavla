@@ -28,7 +28,7 @@ constexpr int kDestinationGap = 8;
 constexpr int kTimeRightMargin = 30;  // right edge of the time from the column edge
 constexpr int kTimeGap = 10;          // between destination and time or platform
 constexpr int kDelayGap = 3;          // between time and delay
-constexpr int kPlatformGap = 10;      // between platform and time
+constexpr int kPlatformGap = 16;      // between platform and time
 constexpr int kPlatformBox = 4;       // margin of the box of a changed platform
 constexpr int kWarningHeight = 15;
 constexpr int kSignGap = 6;
@@ -40,9 +40,12 @@ const ui::Font& timeFont() { return ui::fonts::kRobotoCondensedBold21; }
 const ui::Font& delayFont() { return ui::fonts::kRobotoCondensedBold15; }
 const ui::Font& platformFont() { return ui::fonts::kRobotoCondensedMedium15; }
 
-int maxSymbolWidth() {
+// The widest line symbol: "FLX 1234"; on step L also night trains and TGVs
+// with their numbers ("NJ 40420", "TGV 9577").
+int maxSymbolWidth(ui::SizeStep step) {
   static const int width = symbolWidth("FLX 1234");
-  return width;
+  static const int wide = std::max({width, symbolWidth("NJ 40420"), symbolWidth("TGV 9577")});
+  return step == ui::SizeStep::kL ? wide : width;
 }
 
 int64_t shownTime(const Departure& d) { return d.cancelled ? d.planned : d.expected; }
@@ -184,9 +187,10 @@ void drawRow(ui::Canvas& c, const Departure& d, const RowLayout& layout, int top
   const int centre = top + kRowHeight / 2;
   const int baseline = centre + 7;
   const std::string text = symbolLabel(d, options.step);
-  const int inner = maxSymbolWidth() - 2 * (kSymbolPadding + ui::kSymbolFrame);
+  const int max_width = maxSymbolWidth(options.step);
+  const int inner = max_width - 2 * (kSymbolPadding + ui::kSymbolFrame);
   ui::drawLineSymbol(c, symbolFont(), 0, centre - kSymbolHeight / 2,
-                     std::min(symbolWidth(text), maxSymbolWidth()), kSymbolHeight,
+                     std::min(symbolWidth(text), max_width), kSymbolHeight,
                      ui::fitText(symbolFont(), text, inner),
                      d.kind == Kind::kSuburban ? ui::SymbolShape::kPill : ui::SymbolShape::kFrame);
 
@@ -239,7 +243,7 @@ int symbolWidth(const std::string& label) {
 
 std::string symbolLabel(const Departure& departure, ui::SizeStep step) {
   if (departure.kind == Kind::kLongDistance && step == ui::SizeStep::kS) return departure.category;
-  if (symbolWidth(departure.line) > maxSymbolWidth()) return departure.category;
+  if (symbolWidth(departure.line) > maxSymbolWidth(step)) return departure.category;
   return departure.line;
 }
 
@@ -289,7 +293,7 @@ int drawBoardColumn(ui::Canvas& canvas, const Board& board, const ColumnOptions&
           std::max(platforms, ui::textWidth(platformFont(), platformText(d, options.language)));
     }
   }
-  layout.dest_x = std::min(symbols, maxSymbolWidth()) + kDestinationGap;
+  layout.dest_x = std::min(symbols, maxSymbolWidth(options.step)) + kDestinationGap;
   if (options.step == ui::SizeStep::kL && platforms > 0) {
     layout.platform_x = layout.time_right - layout.time_width - kPlatformGap - platforms;
   }

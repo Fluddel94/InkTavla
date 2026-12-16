@@ -122,6 +122,12 @@ class GenWidgetsTest(unittest.TestCase):
             (fields({"type": "secret", "label": text, "test": text, "remove": text,
                      "states": dict.fromkeys(("set", "unset", "removing", "replacing"), text),
                      "check": {"pattern": "^x", "message": text}}), "one secret field"),
+            (fields({"type": "list", "key": "words", "label": text, "max_items": 3, "max_length": 9,
+                     "too_many": text, "mode": {"type": "switch", "key": "m", "label": text, "default": True}}),
+             "mode of a list"),
+            (fields({"type": "list", "key": "words", "label": text, "max_items": 3, "max_length": 9,
+                     "too_many": text, "mode": {"type": "choice", "key": "words", "label": text, "default": 1,
+                                                "choices": [1, 2]}}), "twice"),
         ]
         for widget, message in cases:
             root = tempfile.mkdtemp()

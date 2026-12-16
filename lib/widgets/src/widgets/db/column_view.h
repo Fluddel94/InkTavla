@@ -35,7 +35,8 @@ struct ColumnOptions {
 int symbolWidth(const std::string& label);
 
 // The label in the symbol: the line, or only the category if the line is
-// wider than "FLX 1234" or a long-distance train is drawn on step S.
+// wider than "FLX 1234" (on step L wider than "NJ 40420" and "TGV 9577") or
+// a long-distance train is drawn on step S.
 std::string symbolLabel(const Departure& departure, ui::SizeStep step);
 
 // Draws title, messages and departures (those still to come at now_s).

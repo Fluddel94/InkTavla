@@ -64,7 +64,7 @@ redraws the minute; the widgets keep their own seconds:
 | Seconds | Widgets |
 |---|---|
 | 2–15 | calendar, weather |
-| 20–45 | departures |
+| 20–45 | departures (MVG, DB) |
 | 46–59 | route |
 
 - Rare or large fetches (every few minutes or less often) take 2–15.

@@ -112,7 +112,8 @@ Each widget reads its own section under `widgets`, named by its ID.
 
 | Section | Widget | Settings |
 |---|---|---|
-| `widgets.mvg` | Departures | [departures.md](widgets/departures.md#settings) |
+| `widgets.mvg` | MVG departures | [departures.md](widgets/departures.md#settings) |
+| `widgets.db` | DB departures | [db.md](widgets/db.md#settings) |
 | `widgets.weather` | Weather | [weather.md](widgets/weather.md#settings) |
 | `widgets.calendar` | Calendar | [calendar.md](widgets/calendar.md#settings) |
 | `widgets.route` | Route | [route.md](widgets/route.md#settings) |

@@ -117,6 +117,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-v
 .row { display: flex; gap: 10px; }
 .row > * { flex: 1; min-width: 0; }
 .row > button { flex: 0 0 auto; }
+.row > select.mode { flex: 0 0 40%; }
 .labelrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
 .labelrow label { margin: 0; }
 

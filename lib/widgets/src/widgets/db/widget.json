@@ -128,26 +128,25 @@
             "default": true
           },
           {
-            "type": "choice",
-            "key": "filter_mode",
-            "label": {"de": "Filter", "en": "Filter"},
-            "default": "hide",
-            "sep": true,
-            "choices": [
-              ["hide", {"de": "alle einblenden außer …", "en": "show all except …"}],
-              ["only", {"de": "alle ausblenden außer …", "en": "hide all except …"}]
-            ]
-          },
-          {
             "type": "list",
             "key": "filter",
-            "label": {"de": "Linien, Züge oder Ziele", "en": "Lines, trains or destinations"},
+            "label": {"de": "Filter: Linien, Züge oder Ziele", "en": "Filter: lines, trains or destinations"},
+            "mode": {
+              "type": "choice",
+              "key": "filter_mode",
+              "label": {"de": "Filter", "en": "Filter"},
+              "default": "hide",
+              "choices": [
+                ["hide", {"de": "alle außer", "en": "all except"}],
+                ["only", {"de": "nur", "en": "only"}]
+              ]
+            },
             "max_items": 10,
             "max_length": 32,
             "too_many": {"de": "Höchstens {n} Einträge.", "en": "At most {n} entries."},
             "hint": {
-              "de": "Durch Komma getrennt, z. B. „S8, RE9, ICE, Augsburg“. Linien und Züge gelten genau („S1“ ist nicht „S11“, „ICE“ sind alle ICE), bei Zielen genügt ein Teil des Namens. Leer: kein Filter.",
-              "en": "Separated by commas, e.g. “S8, RE9, ICE, Augsburg”. Lines and trains must match exactly (“S1” is not “S11”, “ICE” means all ICE), for destinations part of the name is enough. Empty: no filter."
+              "de": "„alle außer“ blendet die genannten Züge aus, „nur“ zeigt nur sie. Durch Komma getrennt, z. B. „S8, RE9, ICE, Augsburg“. Linien und Züge gelten genau („S1“ ist nicht „S11“, „ICE“ sind alle ICE), bei Zielen genügt ein Teil des Namens. Leer: kein Filter.",
+              "en": "“all except” hides the trains named, “only” shows only them. Separated by commas, e.g. “S8, RE9, ICE, Augsburg”. Lines and trains must match exactly (“S1” is not “S11”, “ICE” means all ICE), for destinations part of the name is enough. Empty: no filter."
             }
           }
         ]
@@ -199,8 +198,8 @@
       }
     ],
     "foot": {
-      "de": "Abfahrtsdaten: Deutsche Bahn (OpenBoards) – ein Dienst mit eigenen Nutzungsbedingungen, die mit deinem Zugang für dich gelten. <a href=\"https://developers.deutschebahn.com/db-api-marketplace/apis/\" target=\"_blank\" rel=\"noopener\">DB API Marketplace</a>",
-      "en": "Departure data: Deutsche Bahn (OpenBoards) – a service with its own terms of use, which apply to you with your access. <a href=\"https://developers.deutschebahn.com/db-api-marketplace/apis/\" target=\"_blank\" rel=\"noopener\">DB API Marketplace</a>"
+      "de": "Datenquelle: Deutsche Bahn AG / DB InfraGO AG – OpenBoards API. InkTavla ist ein unabhängiges Projekt; die Anfragen gehen direkt vom Display an die DB, und mit deinem Zugang gelten ihre Bedingungen für dich. <a href=\"https://github.com/Fluddel94/InkTavla/blob/main/docs/widgets/db.md#using-the-openboards-api\" target=\"_blank\" rel=\"noopener\">Hinweise zur Nutzung</a>",
+      "en": "Data source: Deutsche Bahn AG / DB InfraGO AG – OpenBoards API. InkTavla is an independent project; the requests go directly from the display to DB, and with your access its terms apply to you. <a href=\"https://github.com/Fluddel94/InkTavla/blob/main/docs/widgets/db.md#using-the-openboards-api\" target=\"_blank\" rel=\"noopener\">Notes on the use</a>"
     },
     "texts": {
       "checkStation": {

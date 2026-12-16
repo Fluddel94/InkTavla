@@ -73,17 +73,23 @@ turns its part of the band sentence on or off (on by default, the calendar off).
   placeholder while no place is set, as on the display): tap a place to
   choose it, then pick its widget below the sketch (with a link to that
   widget's settings). Each place shows the widget's name, the service its
-  data come from (MVG, Open-Meteo, TomTom, iCal) and its width; the list
-  names the service after the name ("Abfahrten · MVG"); below that the language, the full refresh and the
+  data come from (MVG, OpenBoards, Open-Meteo, TomTom, iCal) and its width;
+  the list names the service after the name unless the name says it
+  already ("Wetter · Open-Meteo"); below that the language, the full refresh and the
   dotted lines between the columns. Every widget is offered once; choosing
   one that is in another column already swaps the two. With three widgets
   the wide column moves to where the departures are. Switching between
   band + 2 and band + 3 keeps the widgets shown so far where they fit; of
   two widgets that both need the wide column (departures and route) band + 3
   keeps the first.
-- **Abfahrten / Departures** (MVG): station search, one list, two
+- **MVG Abfahrten / MVG departures:** station search, one list, two
   directions or two stations, and the lines to show; see
-  [departures](widgets/departures.md#setting-it-up).
+  [MVG departures](widgets/departures.md#setting-it-up).
+- **DB Abfahrten / DB departures** (OpenBoards): the own access (client ID
+  and API key, with a guide and **Zugang testen** / **Test access**), the
+  EVA number of the station with **Bahnhof prüfen** / **Check station**,
+  the kinds of trains, the filter and the display; see
+  [DB departures](widgets/db.md#setting-it-up).
 - **Wetter / Weather** (Open-Meteo): place search and display name; see
   [weather](widgets/weather.md#setting-it-up).
 - **Kalender / Calendar:** the private iCal address (enter, test, replace
@@ -106,8 +112,8 @@ turns its part of the band sentence on or off (on by default, the calendar off).
   if the display can connect (otherwise it goes back to the old one).
 - **Firmware:** the installed version and the update (see [below](#updating-the-firmware)).
 - **Sicherung / Backup:** download and load `config.json` (secrets are never
-  in it: loading a backup keeps the calendar address and the TomTom key the
-  display has; on a new or reset display, enter them again).
+  in it: loading a backup keeps the calendar address, the TomTom key and the
+  DB API key the display has; on a new or reset display, enter them again).
 - **Zeit / Time:** time zone (also as a POSIX text) and time server.
 - **Neustart und Zurücksetzen / Restart and reset:** restart, and
   **Einstellungen zurücksetzen** / **Reset settings** (all settings to their

@@ -69,7 +69,9 @@ not stored unless "keep" is true; "hint" is optional everywhere):
                  [value, label, small]); "style": "seg" for buttons,
                  "unit": "minutes" for plain numbers, "sep": a line above
     list         key, label, max_items, max_length, too_many: words
-                 separated by commas, stored as a list
+                 separated by commas, stored as a list; "mode" (optional):
+                 a choice field drawn as a list box in the same row before
+                 the words (its label is only for screen readers)
     secret       the widget's secret: label, states {set, unset, removing,
                  replacing}, check {pattern, message}, remove, test,
                  placeholder/help (optional); the title of its group names it
@@ -114,7 +116,7 @@ FIELDS = {  # type: (required keys, optional keys)
     "text": ({"key", "label", "max"}, {"default", "hint"}),
     "switch": ({"key", "label", "default"}, {"hint"}),
     "choice": ({"key", "label", "default", "choices"}, {"style", "unit", "sep", "keep", "hint"}),
-    "list": ({"key", "label", "max_items", "max_length", "too_many"}, {"hint"}),
+    "list": ({"key", "label", "max_items", "max_length", "too_many"}, {"hint", "mode"}),
     "secret": ({"label", "states", "check", "remove"},
                {"test", "placeholder", "help", "hint", "required"}),
     "place": ({"placeholder", "empty"}, {"key", "label", "name_key", "search", "sep", "required"}),
@@ -288,6 +290,10 @@ def check_fields(path, fields, keys, inner=False):
                 f["key"], "is not one of its choices" if kind == "choice" else "does not fit a %s field" % kind))
         if kind == "advanced":
             check_fields(path, f["fields"], keys, True)
+        if kind == "list" and "mode" in f:
+            if not isinstance(f["mode"], dict) or f["mode"].get("type") != "choice" or "style" in f["mode"]:
+                fail(path, "settings: mode of a list must be a choice field without style")
+            check_fields(path, [f["mode"]], keys)
 
 
 def check_languages(path, value, where):
@@ -307,6 +313,8 @@ def all_fields(groups):
         for f in group["fields"]:
             yield f
             yield from f.get("fields", [])
+            if "mode" in f:
+                yield f["mode"]
 
 
 def check_settings(path, widget):

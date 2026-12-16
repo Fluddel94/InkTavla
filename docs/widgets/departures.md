@@ -1,4 +1,4 @@
-# Departures (MVG)
+# MVG departures
 
 Live departures of one or two stations, with delays, cancellations and
 disruption messages. Made and tested for Munich and its surroundings (the
@@ -8,7 +8,7 @@ Widget ID `mvg`.
 
 ## Setting it up
 
-On the settings page, page **Abfahrten / Departures**:
+On the settings page, page **MVG Abfahrten / MVG departures**:
 
 1. Search the station and pick it. The display name follows the chosen
    station and can still be edited. If the search does not find a station,
@@ -59,9 +59,9 @@ written by hand.
 | `lines` | list | `[]` (all lines) | Only show these lines, at most 16. Each entry is `"line:direction:type"`, see [below](#line-entries). Not used with `sections`. |
 | `direction` | `"all"`, `"H"`, `"R"` | `"all"` | Only departures with this MVG direction code (applies to all lines, in addition to `lines`). Not used with `sections`. |
 | `sections` | list of 2 sections | none (one list) | Show the departures in two freely named sections instead of one list, for two directions or two stations, see [below](#two-directions-sections). |
-| `time_format` | `"clock"`, `"minutes"` | `"clock"` | Departure as planned time with delay (`14:32 +3`; in a column of step L `14:32 +3 min`) or as minutes until departure (`4 min`, from 60 minutes on as clock time). |
-| `band` | `true`, `false` | `true` | Mention a cancelled departure in the sentence of the band (see [the band](../screen.md#the-band)). `false` leaves it out; the notes on failed updates stay. On the settings page: the switch at the top of the page *Abfahrten* ("Ausfälle im Satz des Bands nennen"). Only `false` is saved. |
-| `incidents` | `0`, `1`, `2` | `1` | Most lines of the disruption text under the station title. `0` hides only the text; the warning signs at the departures stay. Up to 0.4.x a switch: `false` still means `0`, `true` means `2`. On the settings page: page *Abfahrten*. |
+| `time_format` | `"clock"`, `"minutes"` | `"clock"` | Departure as planned time with delay (`14:32 +3`; in a column of step L `14:32 +3 min`) or as minutes until departure (`4 min`, from 60 minutes on as clock time). On the settings page: **Plan + Verspätung** / **Planned + delay** or **Minuten** / **Minutes**. |
+| `band` | `true`, `false` | `true` | Mention a cancelled departure in the sentence of the band (see [the band](../screen.md#the-band)). `false` leaves it out; the notes on failed updates stay. On the settings page: the switch at the top of the page *MVG Abfahrten* ("Ausfälle im Satz des Bands nennen"). Only `false` is saved. |
+| `incidents` | `0`, `1`, `2` | `1` | Most lines of the disruption text under the station title. `0` hides only the text; the warning signs at the departures stay. Up to 0.4.x a switch: `false` still means `0`, `true` means `2`. On the settings page: page *MVG Abfahrten*. |
 
 #### Line entries
 
@@ -191,3 +191,5 @@ warning signs and the cancellations stay.
 - At most 8 departures fit in one list, 6 with two sections; at most 16
   lines can be chosen per station (no limit when all lines are shown).
 - Platforms are not shown.
+- For trains all over Germany, with platforms, see
+  [DB departures](db.md).

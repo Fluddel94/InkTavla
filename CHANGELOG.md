@@ -7,7 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Widget **DB departures** (`db`): live trains of one station in Germany
+  (long-distance, regional, S-Bahn) from the OpenBoards API of Deutsche
+  Bahn, with delays, platforms (step L), cancellations, disruption
+  messages and a cancelled train in the band sentence. Every user needs an
+  own free access in the DB API Marketplace (client ID and API key); the
+  settings page has a guide, **Zugang testen** / **Test access** and
+  **Bahnhof prüfen** / **Check station**. Kinds of trains, a filter ("all
+  except" / "only" lines, trains or destinations), the time as planned
+  time with delay or actual time, and long-distance and regional trains in
+  one list or two sections. Data source: Deutsche Bahn AG / DB InfraGO AG –
+  OpenBoards API; see [the notes on the use](docs/widgets/db.md#using-the-openboards-api).
+- List fields of a widget page can have a mode as a list box in the same
+  row (`"mode"` in `widget.json`).
+
 ### Changed
+
+- The departures widget of the MVG is called "MVG Abfahrten" / "MVG
+  departures", and its time button "Uhrzeit" is now "Plan + Verspätung" /
+  "Planned + delay"; the setting `time_format` is unchanged.
+- The system page shortens names of data sources that do not fit with
+  "…".
 
 - The switch "Wetter im Satz des Bands nennen" (`widgets.weather.band`) now
   only takes the weather out of the band sentence: the weather picture and

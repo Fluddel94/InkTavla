@@ -393,7 +393,7 @@ const hintOf = (f) => f.hint && el("p", { class: "hint", "data-t": f.hint });
 
 function pageState(id, page) {
   const w = { id, page, extra: page.extra || {}, places: {}, secretChange: undefined };
-  w.fields = (page.groups || []).flatMap((g) => g.fields.flatMap((f) => (f.type === "advanced" ? f.fields : [f])));
+  w.fields = (page.groups || []).flatMap((g) => g.fields.flatMap((f) => (f.type === "advanced" ? f.fields : f.mode ? [f.mode, f] : [f])));
   w.secret = w.fields.find((f) => f.type === "secret");
   w.input = (key) => $(fieldId(w, key));
   // undefined: unchanged, null: remove, text: new value.
@@ -418,9 +418,12 @@ const FIELD_ELS = {
     } }, f.choices.map(([v, label, small]) => el("button", { type: "button", "data-v": String(v) },
       el("span", { "data-t": label }), small && el("small", {}, small)))), hintOf(f)]
     : [el("label", { for: fieldId(w, f.key), "data-t": f.label }), el("select", { id: fieldId(w, f.key) }), hintOf(f)]),
-  // Room for the words, commas and spaces.
+  // Room for the words, commas and spaces; a mode ("all except" / "only")
+  // as a list box in the same row.
   list: (w, f) => [el("label", { for: fieldId(w, f.key), "data-t": f.label }),
-    el("input", { id: fieldId(w, f.key), type: "text", maxlength: f.max_items * (f.max_length + 8) }),
+    ((input) => (f.mode ? el("div", { class: "row" },
+      el("select", { id: fieldId(w, f.mode.key), class: "mode", "data-label": f.mode.label }), input) : input))(
+      el("input", { id: fieldId(w, f.key), type: "text", maxlength: f.max_items * (f.max_length + 8) })),
     el("p", { id: fieldId(w, f.key + "-err"), class: "err", hidden: true, "data-err": "" }), hintOf(f)],
   hint: (w, f) => [el("p", { class: "hint", "data-t": f.text })],
   part: (w, f) => w.extra.part(f.name, w),
@@ -706,6 +709,8 @@ function applyTexts() {
   document.querySelectorAll("[data-t]").forEach((e) => {
     e.textContent = e.closest("#secSystem") ? te(e.dataset.t) : t(e.dataset.t);
   });
+  // Names of controls without a visible label of their own.
+  document.querySelectorAll("[data-label]").forEach((e) => { e.setAttribute("aria-label", t(e.dataset.label)); });
   // Texts of widget.json that may hold links.
   document.querySelectorAll("[data-h]").forEach((e) => { e.innerHTML = t(e.dataset.h); });
 }

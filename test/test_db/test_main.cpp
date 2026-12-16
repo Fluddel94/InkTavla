@@ -401,8 +401,17 @@ void test_symbol_label() {
   d.line = "FLX 1234";
   TEST_ASSERT_EQUAL_STRING("FLX 1234", db::symbolLabel(d, ui::SizeStep::kM).c_str());
   TEST_ASSERT_EQUAL_STRING("FLX", db::symbolLabel(d, ui::SizeStep::kS).c_str());
-  d.line = "FLX 12345";
-  TEST_ASSERT_EQUAL_STRING("FLX", db::symbolLabel(d, ui::SizeStep::kL).c_str());
+  // Step L allows night trains and TGVs with their numbers.
+  d.category = "NJ";
+  d.line = "NJ 40420";
+  TEST_ASSERT_EQUAL_STRING("NJ", db::symbolLabel(d, ui::SizeStep::kM).c_str());
+  TEST_ASSERT_EQUAL_STRING("NJ 40420", db::symbolLabel(d, ui::SizeStep::kL).c_str());
+  d.category = "TGV";
+  d.line = "TGV 9577";
+  TEST_ASSERT_EQUAL_STRING("TGV", db::symbolLabel(d, ui::SizeStep::kM).c_str());
+  TEST_ASSERT_EQUAL_STRING("TGV 9577", db::symbolLabel(d, ui::SizeStep::kL).c_str());
+  d.line = "TGV 957701";
+  TEST_ASSERT_EQUAL_STRING("TGV", db::symbolLabel(d, ui::SizeStep::kL).c_str());
   d.kind = db::Kind::kSuburban;
   d.category = "S";
   d.line = "S8";

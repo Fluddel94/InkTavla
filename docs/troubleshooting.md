@@ -17,7 +17,10 @@ Texts in a column or on the whole screen (German; in English with
 | Text | Meaning | What to do |
 |---|---|---|
 | "Auf der Einstellungsseite einrichten (Taste 3)" | The widget of this column is not set up yet. | Press KEY3 and set it up on the [settings page](settings-page.md). |
-| "Haltestelle fehlt" | Departures without a station. | Choose a station on the page *Abfahrten*. |
+| "Haltestelle fehlt" | MVG departures without a station. | Choose a station on the page *MVG Abfahrten*. |
+| "Bahnhof fehlt" / "Zugang fehlt" | DB departures without an EVA number, or without client ID or API key. | Enter them on the page *DB Abfahrten* ([how](widgets/db.md#setting-it-up)). |
+| "Zugang prüfen" | OpenBoards rejects the client ID or the API key, or OpenBoards is not subscribed for the application. | Press **Zugang testen** on the page *DB Abfahrten*; check the subscription in the DB API Marketplace. |
+| "Bahnhof prüfen" | OpenBoards knows no station with this EVA number. | Press **Bahnhof prüfen** on the page *DB Abfahrten* and correct the number. |
 | "Standort fehlt" | Weather without a place. | Choose a place on the page *Wetter*. |
 | "Kalender-Adresse fehlt" | No calendar address saved. | Enter it on the page *Kalender* ([how](widgets/calendar.md#the-calendar-address)). |
 | "Kalender-Adresse prüfen" | The calendar service rejected the address or sent no calendar (for example after the address was reset or the calendar no longer shared). | Copy the address again and test it on the page *Kalender*. |
