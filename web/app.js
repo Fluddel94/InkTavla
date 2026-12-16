@@ -343,10 +343,12 @@ function el(tag, attrs, ...children) {
 }
 // Line symbols: 24 grid, stroke 1.75, round ends (drawn in currentColor by
 // style.css, svg.i). A widget without a symbol of its own gets "blank", a
-// plain square without meaning.
+// plain square without meaning. "db" keeps the shape of its 512 px
+// original: drawn on that grid, scaled down, with its own stroke and square
+// ends, and cut at the left edge as if the train ran into the picture.
 const ICONS = {
   train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 14.5h.01M15 14.5h.01M8 17l-2 4M16 17l2 4"/>',
-  db: '<path d="M3 15.5V8a2 2 0 0 1 2-2h9.6a3 3 0 0 1 2.5 1.3l3.4 5v3.2z"/><path d="M3 10.5h16M2.5 20.5h19"/><circle cx="7.5" cy="18" r="1"/><circle cx="16" cy="18" r="1"/>',
+  db: '<g transform="translate(-8.543 -5.020) scale(0.06571)" stroke-width="20" stroke-linecap="butt"><path d="M40 143H290C318 143 335 150 350 160L465 241C474 248 478 255 478 268V300C478 321 461 338 440 338H40"/><path d="M478 257H368C361 257 355 251 355 244V212C355 195 375 182 392 190"/><rect x="38" y="190" width="259" height="60" rx="30"/><path d="M102 190V250M167 190V250M232 190V250"/><path d="M81 347A27 27 0 0 0 135 347M135 347A27 27 0 0 0 189 347M270 347A27 27 0 0 0 324 347M324 347A27 27 0 0 0 378 347M40 375H445"/></g>',
   cloud: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 7 18z"/>',
   car: '<path d="M5 16h14v-4l-2.2-4.6A2 2 0 0 0 15 6H9a2 2 0 0 0-1.8 1.4L5 12z"/><path d="M5 12h14M5 16v2.5M19 16v2.5M8.5 14h.01M15.5 14h.01"/>',
   cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
