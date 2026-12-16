@@ -52,7 +52,7 @@ the start, e.g. `+0:00:04`), a level, an area and a short English text:
 | `system` | start with the firmware version and the reason of the last restart (`start 0.3.0, reason: power on`); planned restarts with their reason |
 | `wifi` | connected again (time without connection, signal, channel), lost and a change of the reason while reconnecting (`attempt failed, -41 dBm, reason 202 (AUTH_FAIL)`: the signal of the access point that lost or refused the device, then the reason of the Wi-Fi driver), restart of the Wi-Fi module, new network set up; hourly the signal (`signal -63 dBm (good)`) |
 | `time` | the clock was set by NTP |
-| `mvg`, `weather`, `calendar`, `route` | at the start the second of the minute each source is asked at (`updates at second 33 of every 60 s`, random per start); the first failed update with its reason (e.g. `HTTP 404`, `HTTP 429` (too many requests: the source pauses for 30 minutes), `DNS failed`, `timed out`, `incomplete answer`, `took too long` (departures, weather and route: more than 20 s from the start of the request), a TLS error) and the duration, after an error answer of the service also its `Retry-After` value as sent (seconds or a date, at most 29 characters) or `no retry-after`, a change of the reason, working again after n attempts, failing for 30 minutes; an update that took 5 s or more (`slow fetch: 6.2 s`; route: 15 s or more, its answer takes 5–10 s); hourly the number of updates and their average and longest duration in seconds, and the longest time of each part of an update (`max dns 0.1, conn 1.2, read 0.3, rest 0.1 s`: name lookup, connection with TLS up to the answer, reading the answer, and the rest, e.g. computing the routes) |
+| `mvg`, `db`, `weather`, `calendar`, `route` | at the start the second of the minute each source is asked at (`updates at second 33 of every 60 s`, random per start); the first failed update with its reason (e.g. `HTTP 404`, `HTTP 429` (too many requests: the source pauses for 30 minutes), `DNS failed`, `timed out`, `incomplete answer`, `took too long` (departures, weather and route: more than 20 s from the start of the request), a TLS error) and the duration, after an error answer of the service also its `Retry-After` value as sent (seconds or a date, at most 29 characters) or `no retry-after`, a change of the reason, working again after n attempts, failing for 30 minutes; an update that took 5 s or more (`slow fetch: 6.2 s`; route: 15 s or more, its answer takes 5–10 s); hourly the number of updates and their average and longest duration in seconds, and the longest time of each part of an update (`max dns 0.1, conn 1.2, read 0.3, rest 0.1 s`: name lookup, connection with TLS up to the answer, reading the answer, and the rest, e.g. computing the routes) |
 | `display` | hourly: the refreshes of the panel and the longest of each kind (`last hour: 60 partial, max 1.3 s; 1 full, 2.9 s`) |
 | `memory` | hourly: free internal memory, its lowest value since the start (`min`), the largest free block (`block`), free PSRAM |
 | `settings` | settings page opened, closed (button, page, time up), logged in, wrong code, saved, reset |
@@ -105,8 +105,8 @@ same numbers.
 ## Buttons during an update
 
 The data sources are updated one after the other in the main loop, each at
-its own seconds of the minute (calendar and weather 2–15, departures 20–45,
-route 46–59); a large calendar takes a few seconds. While an update reads
+its own seconds of the minute (calendar and weather 2–15, departures of
+MVG and DB 20–45, route 46–59); a large calendar takes a few seconds. While an update reads
 its answer, the device draws the new minute in between and handles KEY2
 (system page) and KEY3 (settings page) at once; then the update goes on.
 KEY1 waits until the running update is done, then everything is fetched and

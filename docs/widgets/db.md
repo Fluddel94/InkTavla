@@ -73,7 +73,7 @@ with `python tools/inktavla_config.py db-api-key --port COM5` (`--clear`
 removes it) and send a configuration file with the settings below
 (`python tools/inktavla_config.py put my-config.json --port COM5`).
 
-The widget fits every column, from step S (183 px), see
+The widget fits every column, from step S (214 px), see
 [the screen](../screen.md#layouts-and-columns).
 
 ## The column

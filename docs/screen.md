@@ -4,13 +4,14 @@ At the top a band with the date, the time, a sentence and a weather
 picture; below it two or three columns with the widgets. This page explains
 how the screen is laid out and how the sentence of the band is made. The
 columns of the widgets are described on their own pages:
-[departures](widgets/departures.md), [weather](widgets/weather.md),
-[calendar](widgets/calendar.md).
+[MVG departures](widgets/departures.md), [DB departures](widgets/db.md),
+[weather](widgets/weather.md), [calendar](widgets/calendar.md),
+[route](widgets/route.md), [Wi-Fi QR code](widgets/wifi_qr.md).
 
 ## Updates and old data
 
-- The clock is redrawn every minute. Departures are fetched once a minute
-  (at a second between 20 and 45), the weather every 30 minutes and the
+- The clock is redrawn every minute. Departures (MVG and DB) are fetched
+  once a minute (each at a second between 20 and 45), the weather every 30 minutes and the
   calendar every 15 minutes or as set (both at a second between 2 and 15),
   the route in its time window (seconds 46–59); new departures and routes
   appear with the next minute (at once if they arrive late), new weather or
@@ -59,6 +60,7 @@ that width:
 | Widget | Smallest step |
 |---|---|
 | `mvg` | M (280 px) |
+| `db` | S (214 px) |
 | `weather` | S (214 px) |
 | `calendar` | S (214 px) |
 | `route` | M (280 px) |
@@ -153,7 +155,10 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    (or station), within the next hour, at most one (the earliest): "Die S2
    um 07:54 nach Dachau fällt aus.". Trams and buses are named with their
    kind, S-Bahn, U-Bahn and trains by their name: "Die Tram 19 …", "Der Bus
-   56 …", "Die RB6 …"; English "Tram 19 at …", "The S2 at …";
+   56 …", "Die RB6 …"; English "Tram 19 at …", "The S2 at …". The DB
+   departures add the same for their station: a cancelled train among the
+   next two, within the next hour ("Der RE9 um 15:15 nach Augsburg fällt
+   aus, der nächste fährt um 15:45.");
    - a jam on the route of the Route widget (if it is on the screen, only in
      its time window): from a delay of 5 minutes on TomTom's route (all its
      jams together) "9 Minuten Stau auf der A99." with the road of the
@@ -211,12 +216,13 @@ Morgen und einen schönen Dienstag.", "Noch einen schönen Dienstag.",
 "Have a nice Tuesday evening."); at night only "Ruhige Nacht." ("Have a
 good night."). Parts of sources without fresh data are left
 out. The band reads the weather section (`widgets.weather`) even if the
-weather column is not on the screen, the departures and the calendar only
-if they are on the screen.
+weather column is not on the screen, the departures, the route and the
+calendar only if they are on the screen.
 Every widget with a part in the band has a switch `band` in its section
 that takes its part out of the sentence: `widgets.weather.band: false`
 leaves out the weather sentence (the picture stays), `widgets.mvg.band:
-false` the cancellation, `widgets.route.band: false` the jam. The event of
+false` and `widgets.db.band: false` the cancellation of their widget,
+`widgets.route.band: false` the jam. The event of
 the calendar is off by default; `widgets.calendar.band: true` adds it. The notes on failed updates do not depend on it. The weather is
 fetched for the band picture whenever a place is set, also without a weather
 column and with `widgets.weather.band: false`; without a place the band

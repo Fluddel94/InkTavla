@@ -30,7 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Planned + delay"; the setting `time_format` is unchanged.
 - The system page shortens names of data sources that do not fit with
   "…".
-
 - The switch "Wetter im Satz des Bands nennen" (`widgets.weather.band`) now
   only takes the weather out of the band sentence: the weather picture and
   the temperature in the band stay whenever a place is set, also without a
