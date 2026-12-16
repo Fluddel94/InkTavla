@@ -254,7 +254,8 @@ void drawPage(ui::Canvas& canvas, const core::SystemReport& report,
   ui::drawColumnTitle(canvas, x0, left_end, y, "Data sources", "fails · 24h");
   y += kSourcesTop;
   for (const core::SourceReport& s : report.sources) {
-    ui::drawText(canvas, kValueFont, x0, y, sourceTitle(s.name));
+    ui::drawText(canvas, kValueFont, x0, y,
+                 ui::fitTextEllipsis(kValueFont, sourceTitle(s.name), kLabel));
     int sx = x0 + kLabel + 4;
     if (sourceWarning(s)) sx += ui::drawWarningSign(canvas, sx, y, kValueFont.cap_height) + 5;
     // Fails since the start and in the last 24 hours, at the right edge.

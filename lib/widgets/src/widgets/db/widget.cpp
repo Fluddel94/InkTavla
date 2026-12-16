@@ -110,6 +110,9 @@ Problem DbSource::problem(ui::Language language) const {
 }
 
 bool DbSource::fetch(int64_t wall_s) {
+  // Without the time (just after a start) the window would begin in 1970,
+  // which the API rejects like an unknown station: wait for the clock.
+  if (!core::isValidUnixTime(wall_s)) return false;
   JsonDocument doc(core::jsonAllocator());  // large: PSRAM on the device
   if (!api_.fetchBoard(config_, wall_s, doc)) {
     error_ = api_.lastError();

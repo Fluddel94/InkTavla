@@ -1,7 +1,7 @@
 {
   "id": "mvg",
   "order": 10,
-  "name": {"de": "Abfahrten", "en": "Departures"},
+  "name": {"de": "MVG Abfahrten", "en": "MVG departures"},
   "min_step": "M",
   "band": true,
   "api": true,
@@ -40,7 +40,7 @@
             "default": "clock",
             "keep": true,
             "choices": [
-              ["clock", {"de": "Uhrzeit", "en": "Clock time"}, "14:32 +3"],
+              ["clock", {"de": "Plan + Verspätung", "en": "Planned + delay"}, "15:15 +9"],
               ["minutes", {"de": "Minuten", "en": "Minutes"}, "4 min"]
             ]
           },

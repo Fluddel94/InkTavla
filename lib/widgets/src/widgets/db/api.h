@@ -6,11 +6,19 @@
 
 #include <ArduinoJson.h>
 
+#include <string>
+
 #include "widgets/db/widget.h"
 
 namespace widgets::db {
 
 #if defined(ARDUINO)
+// One request of the board with this API key, at most entries per kind of
+// train. An empty board (HTTP 404) is an answer without departures. On
+// failure, error says why.
+bool fetchBoardWithKey(const Config& config, const std::string& key, int64_t now_s, int entries,
+                       JsonDocument& doc, FetchError& error);
+
 class ApiSource : public Source {
  public:
   // Reads whether the API key is set (once, at the start).

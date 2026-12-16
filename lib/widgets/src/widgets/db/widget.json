@@ -1,10 +1,11 @@
 {
   "id": "db",
   "order": 15,
-  "name": {"de": "Abfahrten · DB", "en": "Departures · DB"},
+  "name": {"de": "DB Abfahrten", "en": "DB departures"},
   "min_step": "S",
   "band": true,
   "api": true,
+  "settings_routes": true,
   "secret": {
     "name": "db_api_key",
     "label": "DB API key",
@@ -12,12 +13,12 @@
     "noun": "key",
     "help": [
       "Your own API key of DB OpenBoards (input is hidden).",
-      "developers.deutschebahn.com -> your application -> API key; the client ID goes into the configuration."
+      "developers.deutschebahn.com -> your application -> Client Secret (API key); the client ID goes into the configuration."
     ]
   },
   "settings": {
-    "icon": "train",
-    "provider": "DB OpenBoards",
+    "icon": "db",
+    "provider": "OpenBoards",
     "band": {
       "label": {
         "de": "Ausfälle im Satz des Bands nennen",
@@ -25,6 +26,70 @@
       }
     },
     "groups": [
+      {
+        "title": {"de": "Zugang zu DB OpenBoards", "en": "Access to DB OpenBoards"},
+        "fields": [
+          {
+            "type": "text",
+            "key": "client_id",
+            "label": {"de": "Client ID", "en": "Client ID"},
+            "max": 64,
+            "hint": {
+              "de": "Steht im Marketplace unter „Anwendungen“ bei deiner Anwendung.",
+              "en": "Shown in the Marketplace under “Applications” with your application."
+            }
+          },
+          {
+            "type": "secret",
+            "label": {"de": "Neuer API-Key", "en": "New API key"},
+            "states": {
+              "set": {"de": "API-Key gesetzt", "en": "API key set"},
+              "unset": {"de": "kein API-Key", "en": "no API key"},
+              "removing": {"de": "wird beim Speichern gelöscht", "en": "deleted when saving"},
+              "replacing": {"de": "wird beim Speichern ersetzt", "en": "replaced when saving"}
+            },
+            "check": {
+              "pattern": "^\\S*$",
+              "message": {
+                "de": "Der API-Key darf keine Leerzeichen enthalten.",
+                "en": "The API key must not contain spaces."
+              }
+            },
+            "hint": {
+              "de": "Jeder braucht einen eigenen, kostenlosen Zugang im DB API Marketplace. Der API-Key heißt dort „Client Secret (API Key)“; er wird hier nie angezeigt und lässt sich nicht auslesen, nur ersetzen oder löschen.",
+              "en": "Everybody needs an own free access in the DB API Marketplace. The API key is called “Client Secret (API Key)” there; it is never shown here and cannot be read back, only replaced or deleted."
+            },
+            "help": {
+              "title": {"de": "So bekommst du einen Zugang", "en": "How to get an access"},
+              "steps": [
+                {
+                  "de": "Im <a href=\"https://developers.deutschebahn.com/db-api-marketplace/apis/start\" target=\"_blank\" rel=\"noopener\">DB API Marketplace</a> registrieren; dafür braucht es ein DB Kundenkonto (wie bei bahn.de), das sich dabei auch anlegen lässt.",
+                  "en": "Register in the <a href=\"https://developers.deutschebahn.com/db-api-marketplace/apis/start\" target=\"_blank\" rel=\"noopener\">DB API Marketplace</a>; this needs a DB customer account (as on bahn.de), which can be created on the way."
+                },
+                {
+                  "de": "„Neue Anwendung erstellen“, einen Titel eingeben (z. B. „InkTavla“), die Umleitungs-URL leer lassen. Das angezeigte „Client Secret (API Key)“ gleich kopieren – es erscheint nur dieses eine Mal.",
+                  "en": "“Create new application” (“Neue Anwendung erstellen”), enter a title (e.g. “InkTavla”), leave the redirect URL empty. Copy the “Client Secret (API Key)” shown at once – it appears only this one time."
+                },
+                {
+                  "de": "Bei <a href=\"https://developers.deutschebahn.com/db-api-marketplace/apis/product/open-boards\" target=\"_blank\" rel=\"noopener\">OpenBoards</a> im Nutzungsplan „Free“ auf „Abonnieren“ klicken, die Anwendung auswählen und das Abonnement bestätigen.",
+                  "en": "At <a href=\"https://developers.deutschebahn.com/db-api-marketplace/apis/product/open-boards\" target=\"_blank\" rel=\"noopener\">OpenBoards</a>, click “Subscribe” (“Abonnieren”) at the usage plan “Free”, choose the application and confirm the subscription."
+                },
+                {
+                  "de": "Die Client ID der Anwendung und den API-Key hier eintragen und „Zugang testen“ drücken.",
+                  "en": "Enter the client ID of the application and the API key here and press “Test access”."
+                }
+              ],
+              "note": {
+                "de": "Der Plan „Free“ kostet nichts und erlaubt 10 Anfragen pro Sekunde; das Display fragt einmal pro Minute. Mit deinem Zugang gelten die Bedingungen der DB für dich.",
+                "en": "The plan “Free” costs nothing and allows 10 requests per second; the display asks once a minute. With your access, the terms of DB apply to you."
+              }
+            },
+            "test": {"de": "Zugang testen", "en": "Test access"},
+            "remove": {"de": "API-Key löschen", "en": "Delete API key"},
+            "required": true
+          }
+        ]
+      },
       {
         "title": {"de": "Bahnhof", "en": "Station"},
         "fields": [
@@ -34,10 +99,11 @@
             "label": {"de": "EVA-Nummer des Bahnhofs", "en": "EVA number of the station"},
             "max": 8,
             "hint": {
-              "de": "Sieben Ziffern, z. B. 8000261 für München Hbf. Den Namen zeigt das Display nach dem ersten Abruf.",
-              "en": "Seven digits, e.g. 8000261 for München Hbf. The display shows the name after the first update."
+              "de": "Sieben Ziffern, z. B. 8000261 für München Hbf. Die Nummer steht z. B. im Wikipedia-Artikel des Bahnhofs (Infokasten, „IBNR“).",
+              "en": "Seven digits, e.g. 8000261 for München Hbf. The number is given e.g. in the Wikipedia article of the station (info box, “IBNR”)."
             }
-          }
+          },
+          {"type": "part", "name": "check"}
         ]
       },
       {
@@ -130,50 +196,61 @@
             }
           }
         ]
-      },
-      {
-        "title": {"de": "Zugang zu DB OpenBoards", "en": "Access to DB OpenBoards"},
-        "fields": [
-          {
-            "type": "text",
-            "key": "client_id",
-            "label": {"de": "Client-ID", "en": "Client ID"},
-            "max": 64
-          }
-        ]
-      },
-      {
-        "title": {"de": "API-Key", "en": "API key"},
-        "fields": [
-          {
-            "type": "secret",
-            "label": {"de": "Neuer API-Key", "en": "New API key"},
-            "states": {
-              "set": {"de": "API-Key gesetzt", "en": "API key set"},
-              "unset": {"de": "kein API-Key", "en": "no API key"},
-              "removing": {"de": "wird beim Speichern gelöscht", "en": "deleted when saving"},
-              "replacing": {"de": "wird beim Speichern ersetzt", "en": "replaced when saving"}
-            },
-            "check": {
-              "pattern": "^\\S*$",
-              "message": {
-                "de": "Der API-Key darf keine Leerzeichen enthalten.",
-                "en": "The API key must not contain spaces."
-              }
-            },
-            "hint": {
-              "de": "Jeder braucht einen eigenen, kostenlosen Zugang im DB API Marketplace (Plan „Free“ von OpenBoards). Der API-Key wird nie angezeigt und lässt sich nicht auslesen, nur ersetzen oder löschen.",
-              "en": "Everybody needs an own free access in the DB API Marketplace (plan “Free” of OpenBoards). The API key is never shown and cannot be read back, only replaced or deleted."
-            },
-            "remove": {"de": "API-Key löschen", "en": "Delete API key"},
-            "required": true
-          }
-        ]
       }
     ],
     "foot": {
       "de": "Abfahrtsdaten: Deutsche Bahn (OpenBoards) – ein Dienst mit eigenen Nutzungsbedingungen, die mit deinem Zugang für dich gelten. <a href=\"https://developers.deutschebahn.com/db-api-marketplace/apis/\" target=\"_blank\" rel=\"noopener\">DB API Marketplace</a>",
       "en": "Departure data: Deutsche Bahn (OpenBoards) – a service with its own terms of use, which apply to you with your access. <a href=\"https://developers.deutschebahn.com/db-api-marketplace/apis/\" target=\"_blank\" rel=\"noopener\">DB API Marketplace</a>"
+    },
+    "texts": {
+      "checkStation": {
+        "de": "Bahnhof prüfen",
+        "en": "Check station"
+      },
+      "stationOk": {
+        "de": "Gefunden: {name}",
+        "en": "Found: {name}"
+      },
+      "stationEmpty": {
+        "de": "Für diese Nummer kennt die DB in den nächsten 8 Stunden keine Abfahrten. Stimmt die Nummer?",
+        "en": "DB knows no departures for this number in the next 8 hours. Is the number right?"
+      },
+      "stationNone": {
+        "de": "Bitte zuerst die EVA-Nummer eingeben.",
+        "en": "Please enter the EVA number first."
+      },
+      "accessOk": {
+        "de": "Der Zugang funktioniert.",
+        "en": "The access works."
+      },
+      "err_no_key": {
+        "de": "Es ist noch kein API-Key gesetzt.",
+        "en": "No API key is set yet."
+      },
+      "err_no_client": {
+        "de": "Die Client ID fehlt.",
+        "en": "The client ID is missing."
+      },
+      "err_no_time": {
+        "de": "Das Display kennt die Uhrzeit noch nicht. Versuche es in einer Minute noch einmal.",
+        "en": "The display does not know the time yet. Try again in a minute."
+      },
+      "err_access": {
+        "de": "Die DB lehnt den Zugang ab. Stimmen Client ID und API-Key, und ist OpenBoards für die Anwendung abonniert?",
+        "en": "DB rejects the access. Are the client ID and API key right, and is OpenBoards subscribed for the application?"
+      },
+      "err_station": {
+        "de": "Die DB kennt keinen Bahnhof mit dieser Nummer.",
+        "en": "DB knows no station with this number."
+      },
+      "err_quota": {
+        "de": "Zu viele Anfragen. Versuche es gleich noch einmal.",
+        "en": "Too many requests. Try again in a moment."
+      },
+      "err_network": {
+        "de": "Die DB war nicht erreichbar. Versuche es gleich noch einmal.",
+        "en": "DB could not be reached. Try again in a moment."
+      }
     },
     "sketch": {
       "rank": 20,

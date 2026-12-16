@@ -34,6 +34,11 @@ A key typed in containing "reject", "norouting", "nosearch", "quota" or
 "offline" gives that error, any other one works; without a typed key the
 saved one is used (none at the start: /_mock/tomtom sets one).
 
+DB departures widget (POST /api/db/test, "Zugang testen" and "Bahnhof
+prüfen") answers the same way: a key typed in containing "reject", "quota"
+or "offline" gives that error; a station starting with "0" is unknown,
+8099999 has no departures, others get a name.
+
 Python standard library only. Used by hand and by Playwright checks; it is
 not part of the firmware.
 """
@@ -283,6 +288,8 @@ class Handler(BaseHTTPRequestHandler):
                                              ("slow", "timeout")) if w in url), None)
                 answer = {"ok": False, "error": error} if error else {"ok": True, "events": 12, "days": 7}
             return self.send(200, answer)
+        if p == "/api/db/test":
+            return self.send(200, db_answer(body or {}))
         if p.startswith("/api/route/"):
             return self.send(200, route_answer(p[len("/api/route/"):], body or {}))
         if p == "/api/update/install":
@@ -307,6 +314,25 @@ def mock_shape(corners, step=600):
     along += ((x - out[-1][0]) ** 2 + (y - out[-1][1]) ** 2) ** 0.5
     out.append([x, y, round(along)])
     return out
+
+
+def db_answer(body):
+    """"Zugang testen" and "Bahnhof prüfen" of the DB widget (made up, see the top)."""
+    key = body.get("key") or ""
+    if not key and not state["secrets"]["db_api_key"]:
+        return {"ok": False, "error": "no_key"}
+    if not (body.get("client_id") or "").strip():
+        return {"ok": False, "error": "no_client"}
+    time.sleep(0.6)
+    error = next((e for w, e in (("reject", "access"), ("quota", "quota"), ("offline", "network")) if w in key),
+                 None)
+    if error:
+        return {"ok": False, "error": error}
+    station = body.get("station") or ""
+    if station.startswith("0"):
+        return {"ok": False, "error": "station"}
+    names = {"8000105": "Frankfurt(Main)Hbf", "8000261": "München Hbf", "8099999": ""}
+    return {"ok": True, "station": names.get(station or "8000105", "Talheim Hbf")}
 
 
 def route_answer(what, body):

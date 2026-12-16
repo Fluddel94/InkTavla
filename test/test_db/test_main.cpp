@@ -16,6 +16,7 @@
 #include "widgets/db/column_view.h"
 #include "widgets/db/config.h"
 #include "widgets/db/departures.h"
+#include "widgets/db/setup.h"
 #include "widgets/db/testing.h"
 #include "widgets/db/widget.h"
 
@@ -269,17 +270,52 @@ void test_config() {
 void test_request_body() {
   db::Config c = config(R"({"long_distance": false})");
   JsonDocument body;
-  deserializeJson(body, db::requestBody(c, kNow));
+  deserializeJson(body, db::requestBody(c, kNow, db::entriesPerType(c)));
   TEST_ASSERT_EQUAL_STRING("8099001", body["stopPlaceOrStation"]["evaNumbers"][0]);
   TEST_ASSERT_EQUAL_STRING("2026-12-15T14:10:00Z", body["timeWindow"]["timeStart"]);
-  TEST_ASSERT_EQUAL_STRING("2026-12-15T16:10:00Z", body["timeWindow"]["timeEnd"]);
+  TEST_ASSERT_EQUAL_STRING("2026-12-15T22:10:00Z", body["timeWindow"]["timeEnd"]);
   TEST_ASSERT_EQUAL(2, body["transportTypes"].size());
   TEST_ASSERT_EQUAL_STRING("REGIONAL_TRAIN", body["transportTypes"][0]);
   TEST_ASSERT_EQUAL_STRING("CITY_TRAIN", body["transportTypes"][1]);
   TEST_ASSERT_EQUAL(db::kEntriesPerType, body["maxEntriesPerTransportType"].as<int>());
   TEST_ASSERT_EQUAL_STRING("deu", body["languages"][0]);
-  deserializeJson(body, db::requestBody(config(), kNow));
+  deserializeJson(body, db::requestBody(config(), kNow, 1));
+  TEST_ASSERT_EQUAL(1, body["maxEntriesPerTransportType"].as<int>());
   TEST_ASSERT_EQUAL(5, body["transportTypes"].size());
+}
+
+void test_entries_per_type() {
+  TEST_ASSERT_EQUAL(db::kEntriesPerType, db::entriesPerType(config()));
+  TEST_ASSERT_EQUAL(db::kEntriesPerType,
+                    db::entriesPerType(config(R"({"filter": ["S8"], "filter_mode": "hide"})")));
+  // "Hide all except …" without words hides nothing.
+  TEST_ASSERT_EQUAL(db::kEntriesPerType, db::entriesPerType(config(R"({"filter_mode": "only"})")));
+  TEST_ASSERT_EQUAL(db::kEntriesPerTypeOnly,
+                    db::entriesPerType(config(R"({"filter": ["S8"], "filter_mode": "only"})")));
+}
+
+// The API cut the S-Bahn after 15:21: later trains of the other kinds would
+// leave a gap (the S1 at 15:31 is missing from the answer), so they go too.
+void test_truncated_types() {
+  JsonDocument doc;
+  deserializeJson(doc, board(sample()));
+  doc["meta"]["truncatedTransportTypes"].add("CITY_TRAIN");
+  JsonArray deps = doc["departures"];
+  for (size_t i = deps.size(); i-- > 0;) {
+    const std::string planned = deps[i]["timeSchedule"].as<std::string>();
+    if (deps[i]["transport"]["type"] == "CITY_TRAIN" && planned > at("15:21")) deps.remove(i);
+  }
+  std::string answer;
+  serializeJson(doc, answer);
+  TEST_ASSERT_EQUAL_STRING("S4,S8,S6", joined(lines(parse(answer, config()))).c_str());
+  // The RE9 at 15:24 (15:15 +9) is after the last S-Bahn at 15:21.
+  TEST_ASSERT_EQUAL_STRING("S4,S8,S6",
+                           joined(lines(parse(answer, config(R"({"filter": ["RB55"]})")))).c_str());
+  // A cut kind without departures in the answer cuts nothing.
+  doc["meta"]["truncatedTransportTypes"][0] = "FERRY";
+  answer.clear();
+  serializeJson(doc, answer);
+  TEST_ASSERT_EQUAL(9, parse(answer, config()).departures.size());
 }
 
 void test_parse_board() {
@@ -445,6 +481,11 @@ void test_replay_and_source() {
   replay.body = &answer;
   db::DbSource source(config(R"({"client_id": "x"})"), replay);
   TEST_ASSERT_TRUE(source.isSetUp());
+  // Without the time (just after a start) nothing is asked: no "check the
+  // station" from a window in 1970.
+  TEST_ASSERT_FALSE(source.fetch(0));
+  TEST_ASSERT_FALSE(source.problem(ui::Language::kGerman).settings);
+  TEST_ASSERT_TRUE(source.board().departures.empty());
   TEST_ASSERT_TRUE(source.fetch(kNow));
   TEST_ASSERT_EQUAL(11, source.board().departures.size());
   db::DbSource no_access(config(), replay);
@@ -456,11 +497,23 @@ void test_replay_and_source() {
   TEST_ASSERT_TRUE(db::errorForStatus(503) == db::FetchError::kNetwork);
 }
 
+void test_setup_answers() {
+  TEST_ASSERT_EQUAL_STRING(R"({"ok":true,"station":"Talheim Hbf"})",
+                           db::testJson(nullptr, "Talheim Hbf").c_str());
+  TEST_ASSERT_EQUAL_STRING(R"({"ok":false,"error":"no_key"})", db::testJson("no_key", "").c_str());
+  TEST_ASSERT_EQUAL_STRING("access", db::fetchErrorName(db::FetchError::kAccess));
+  TEST_ASSERT_EQUAL_STRING("station", db::fetchErrorName(db::FetchError::kStation));
+  TEST_ASSERT_EQUAL_STRING("quota", db::fetchErrorName(db::FetchError::kQuota));
+  TEST_ASSERT_EQUAL_STRING("network", db::fetchErrorName(db::FetchError::kNetwork));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_parse_time);
   RUN_TEST(test_config);
   RUN_TEST(test_request_body);
+  RUN_TEST(test_entries_per_type);
+  RUN_TEST(test_truncated_types);
   RUN_TEST(test_parse_board);
   RUN_TEST(test_parse_rejects_other_answers);
   RUN_TEST(test_kinds_and_limit);
@@ -470,5 +523,6 @@ int main() {
   RUN_TEST(test_column_messages);
   RUN_TEST(test_column_images);
   RUN_TEST(test_replay_and_source);
+  RUN_TEST(test_setup_answers);
   return UNITY_END();
 }

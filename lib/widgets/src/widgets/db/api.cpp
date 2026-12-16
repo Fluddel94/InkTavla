@@ -15,14 +15,9 @@ void ApiSource::begin() {
   configured_ = secrets.has(kSecret.name);
 }
 
-bool ApiSource::fetchBoard(const Config& config, int64_t now_s, JsonDocument& doc) {
-  core::NvsSecretStore secrets;
-  std::string key;
-  if (!secrets.read(kSecret.name, key) || key.empty()) {
-    error_ = FetchError::kAccess;
-    return false;
-  }
-  const core::JsonPost post{requestBody(config, now_s),
+bool fetchBoardWithKey(const Config& config, const std::string& key, int64_t now_s, int entries,
+                       JsonDocument& doc, FetchError& error) {
+  const core::JsonPost post{requestBody(config, now_s, entries),
                             {{"DB-Client-ID", config.client_id}, {"DB-Api-Key", key}}};
   core::HttpResult result;
   const bool ok = core::fetchJsonStream(kDeparturesUrl, doc, boardFilter(), &result, &post);
@@ -30,11 +25,21 @@ bool ApiSource::fetchBoard(const Config& config, int64_t now_s, JsonDocument& do
     // OpenBoards answers an empty board with 404.
     doc.clear();
     doc["departures"].to<JsonArray>();
-    error_ = FetchError::kNone;
+    error = FetchError::kNone;
     return true;
   }
-  error_ = ok ? FetchError::kNone : errorForStatus(result.status);
+  error = ok ? FetchError::kNone : errorForStatus(result.status);
   return ok;
+}
+
+bool ApiSource::fetchBoard(const Config& config, int64_t now_s, JsonDocument& doc) {
+  core::NvsSecretStore secrets;
+  std::string key;
+  if (!secrets.read(kSecret.name, key) || key.empty()) {
+    error_ = FetchError::kAccess;
+    return false;
+  }
+  return fetchBoardWithKey(config, key, now_s, entriesPerType(config), doc, error_);
 }
 
 Source* deviceSource() {

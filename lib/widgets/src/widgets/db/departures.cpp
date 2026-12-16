@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <climits>
 #include <cstdio>
 #include <cstring>
 #include <map>
@@ -102,7 +103,12 @@ int Departure::delayMinutes() const {
   return expected > planned ? static_cast<int>((expected - planned) / 60) : 0;
 }
 
-std::string requestBody(const Config& config, int64_t now_s) {
+int entriesPerType(const Config& config) {
+  return config.filter_mode == FilterMode::kOnly && !config.filter.empty() ? kEntriesPerTypeOnly
+                                                                           : kEntriesPerType;
+}
+
+std::string requestBody(const Config& config, int64_t now_s, int entries) {
   JsonDocument doc;
   doc["stopPlaceOrStation"]["evaNumbers"].add(config.station);
   char start[24];
@@ -128,7 +134,7 @@ std::string requestBody(const Config& config, int64_t now_s) {
   }
   if (config.regional) types.add("REGIONAL_TRAIN");
   if (config.suburban) types.add("CITY_TRAIN");
-  doc["maxEntriesPerTransportType"] = kEntriesPerType;
+  doc["maxEntriesPerTransportType"] = entries;
   doc["languages"].add("deu");
   std::string body;
   serializeJson(doc, body);
@@ -148,6 +154,7 @@ const JsonDocument& boardFilter() {
     for (const char* key : {"category", "journeyNumber", "type"}) t[key] = true;
     t["line"]["name"] = true;
     t["direction"]["stopPlaces"].add<JsonObject>()["evaNumber"] = true;
+    f["meta"]["truncatedTransportTypes"] = true;
     JsonObject s = f["stopPlaces"].add<JsonObject>();
     s["evaNumber"] = true;
     s["localizedNames"].add<JsonObject>()["name"] = true;
@@ -232,6 +239,22 @@ bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures
     }
   }
 
+  // The end of the complete part: the earliest of the last times of the
+  // kinds of trains the API cut off.
+  int64_t end = INT64_MAX;
+  for (JsonVariantConst cut : doc["meta"]["truncatedTransportTypes"].as<JsonArrayConst>()) {
+    const char* cut_type = cut;
+    if (cut_type == nullptr) continue;
+    int64_t last = -1;
+    for (JsonObjectConst d : departures) {
+      const char* type = d["transport"]["type"];
+      if (type == nullptr || std::strcmp(type, cut_type) != 0) continue;
+      const int64_t t = parseTime(d["time"]);
+      last = std::max(last, t >= 0 ? t : parseTime(d["timeSchedule"]));
+    }
+    if (last >= 0) end = std::min(end, last);
+  }
+
   std::vector<Departure> result;
   for (JsonObjectConst d : departures) {
     JsonObjectConst t = d["transport"];
@@ -242,6 +265,7 @@ bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures
     if (dep.planned < 0) dep.planned = dep.expected;
     if (dep.planned < 0) continue;
     if (dep.expected < 0) dep.expected = dep.planned;
+    if (dep.expected > end) continue;
     const char* category = t["category"];
     dep.category = category != nullptr ? category : "";
     const char* line = t["line"]["name"];

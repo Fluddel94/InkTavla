@@ -12,6 +12,7 @@
 #include "widgets/calendar/api.h"
 #include "widgets/calendar/setup.h"
 #include "widgets/db/api.h"
+#include "widgets/db/setup.h"
 #include "widgets/mvg/api.h"
 #include "widgets/mvg/setup.h"
 #include "widgets/route/api.h"
@@ -78,6 +79,7 @@ Services deviceServices() {
 std::vector<core::SettingsRoute> settingsRoutes() {
   std::vector<core::SettingsRoute> routes;
   mvg::addSettingsRoutes(routes);
+  db::addSettingsRoutes(routes);
   weather::addSettingsRoutes(routes);
   calendar::addSettingsRoutes(routes);
   route::addSettingsRoutes(routes);

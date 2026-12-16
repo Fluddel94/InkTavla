@@ -57,14 +57,21 @@ struct Board {
 inline constexpr char kDeparturesUrl[] =
     "https://apis.deutschebahn.com/db-api-marketplace/apis/open-boards/v1/departures";
 
-// Departures asked for: the next two hours, at most this many per kind of
-// train (the answer has ~2 KB per departure before the filter).
-inline constexpr int kWindowMinutes = 120;
+// Departures asked for: the next eight hours (the longest the API allows,
+// for stations with few trains), at most this many per kind of train (the
+// answer has ~2 KB per departure before the filter). With "hide all except
+// …" a few more, since most of them are filtered out.
+inline constexpr int kWindowMinutes = 480;
 inline constexpr int kEntriesPerType = 10;
+inline constexpr int kEntriesPerTypeOnly = 15;
+
+// kEntriesPerType, or kEntriesPerTypeOnly with "hide all except …".
+int entriesPerType(const Config& config);
 
 // The JSON body of the request at now_s: the station, the chosen kinds of
-// trains, the time window from the current minute, German texts.
-std::string requestBody(const Config& config, int64_t now_s);
+// trains, the time window from the current minute, at most entries per kind
+// of train (API type), German texts.
+std::string requestBody(const Config& config, int64_t now_s, int entries);
 
 // The fields of the answer that are read (for deserializeJson).
 const JsonDocument& boardFilter();
@@ -83,8 +90,10 @@ int64_t parseTime(const char* text);
 bool passesFilter(const Departure& departure, const Config& config);
 
 // Reads the answer: the departures of the chosen kinds that pass the filter,
-// ordered by their best known time, at most max_departures. False if doc is
-// not a departure board.
+// ordered by their best known time, at most max_departures. The API cuts
+// each kind of train after its entries ("meta.truncatedTransportTypes");
+// departures after the last one of such a kind are left out, so that no
+// trains are missing in between. False if doc is not a departure board.
 bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures, Board& out);
 
 }  // namespace widgets::db

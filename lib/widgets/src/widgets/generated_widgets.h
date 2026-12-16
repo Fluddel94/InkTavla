@@ -36,7 +36,7 @@ struct Services {
 namespace widgets::mvg {
 
 inline const char* name(ui::Language language) {
-  return language == ui::Language::kEnglish ? "Departures" : "Abfahrten";
+  return language == ui::Language::kEnglish ? "MVG departures" : "MVG Abfahrten";
 }
 
 }  // namespace widgets::mvg
@@ -44,7 +44,7 @@ inline const char* name(ui::Language language) {
 namespace widgets::db {
 
 inline const char* name(ui::Language language) {
-  return language == ui::Language::kEnglish ? "Departures · DB" : "Abfahrten · DB";
+  return language == ui::Language::kEnglish ? "DB departures" : "DB Abfahrten";
 }
 
 inline constexpr core::SecretSpec kSecret = {
