@@ -140,13 +140,15 @@ std::string takeRetryAfter();
 // Durations of the phases of the requests of a fetch, for the hourly line
 // "max dns ...". The HTTP functions add them up per task: name
 // lookup (DNS), connection with TLS up to the status of the answer
-// (connect), and the body. take...() returns and clears them.
+// (connect), and the body; with the bytes of the bodies for the system
+// page. take...() returns and clears them.
 struct FetchTimes {
   uint32_t dns_ms = 0;
   uint32_t connect_ms = 0;
   uint32_t read_ms = 0;
+  uint32_t bytes = 0;
 };
-void noteFetchTimes(uint32_t dns_ms, uint32_t connect_ms, uint32_t read_ms);
+void noteFetchTimes(uint32_t dns_ms, uint32_t connect_ms, uint32_t read_ms, uint32_t bytes);
 FetchTimes takeFetchTimes();
 
 // A service asked to wait (HTTP 429, too many requests): the display

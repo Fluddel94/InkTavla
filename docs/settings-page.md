@@ -121,7 +121,8 @@ turns its part of the band sentence on or off (on by default, the calendar off).
   can still be reached; the page then opens again by itself after the
   restart).
 - **System** (state and diagnosis, always English): uptime, restart, Wi-Fi
-  and its drops, memory, the data sources with their fails, and the system
+  and its drops, memory, the data sources with their fails, the size of the
+  last answer and the next fetch, and the system
   log (see [system-log.md](system-log.md)).
 
 ## Updating the firmware

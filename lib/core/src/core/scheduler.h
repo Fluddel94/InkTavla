@@ -98,6 +98,8 @@ class Scheduler {
   // Milliseconds until the next task is due, 0 if one is due already,
   // -1 if there are no tasks.
   int64_t msUntilNextDue(int64_t now_ms) const;
+  // Milliseconds until this task is due, 0 if it is due already.
+  int64_t msUntilDue(TaskId id, int64_t now_ms) const;
 
   // Status for age hints ("as of 14:32").
   bool hasSucceeded(TaskId id) const;

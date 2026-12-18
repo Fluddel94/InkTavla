@@ -164,7 +164,7 @@ bool get(const std::string& url, bool follow_redirects, uint32_t limit_ms, size_
     }
     http.end();
   }
-  noteFetchTimes(dns_ms, connect_ms, read_ms);
+  noteFetchTimes(dns_ms, connect_ms, read_ms, static_cast<uint32_t>(r.bytes));
   if (!ok) {
     // No URL in the log: it may contain secrets (e.g. a private iCal address).
     Serial.printf("HTTP: request failed, status %d%s%s%s\n", r.status,

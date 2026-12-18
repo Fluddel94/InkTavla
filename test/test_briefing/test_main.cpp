@@ -1608,6 +1608,8 @@ core::SystemReport systemReportSample() {
   mvg.state = core::DataState::kFresh;
   mvg.last_success_wall_s = kSystemNow - 9;
   mvg.last_duration_ms = 850;
+  mvg.last_bytes = 21 * 1024;
+  mvg.next_fetch_wall_s = kSystemNow + 51;
   mvg.successes = 830;
   mvg.failures = 3;
   mvg.fails = 2;
@@ -1619,12 +1621,16 @@ core::SystemReport systemReportSample() {
   weather.state = core::DataState::kFresh;
   weather.last_success_wall_s = kSystemNow - 700;
   weather.last_duration_ms = 1620;
+  weather.last_bytes = 6 * 1024;
+  weather.next_fetch_wall_s = kSystemNow + 1100;
   weather.successes = 28;
   core::SourceReport calendar;
   calendar.name = "calendar";
   calendar.state = core::DataState::kStale;
   calendar.last_success_wall_s = kSystemNow - 1190;
   calendar.last_duration_ms = 1100;
+  calendar.last_bytes = 143 * 1024;
+  calendar.next_fetch_wall_s = kSystemNow + 50;
   calendar.successes = 54;
   calendar.failures = 4;
   calendar.fails = 1;
@@ -1633,11 +1639,13 @@ core::SystemReport systemReportSample() {
   calendar.last_failure_wall_s = kSystemNow - 130;
   calendar.problem = "HTTP 404";
   // The fourth: a widget of its own besides the departures and the calendar,
-  // with the weather only in the band.
-  core::SourceReport route = mvg;
-  route.name = "route";
-  route.fails = route.fails_24h = 0;
-  r.sources = {mvg, weather, calendar, route};
+  // with the weather only in the band; the longest name.
+  core::SourceReport db = mvg;
+  db.name = "db";
+  db.last_duration_ms = 2340;
+  db.last_bytes = 58 * 1024;
+  db.fails = db.fails_24h = 0;
+  r.sources = {mvg, weather, calendar, db};
   r.wifi_drops = 1;
   r.wifi_drops_24h = 1;
   r.warnings = 3;
@@ -1766,7 +1774,17 @@ void test_system_page_longest_texts_fit() {
     TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(
         value_width, ui::textWidth(ui::fonts::kRobotoCondensedMedium15, line), line.c_str());
   }
-  // As many sources as can be active at once, all failing, end above
+  // Both lines of a source fit: the longest names with a state and the
+  // fail counters, and the last answer of today with the next fetch.
+  const int source_width = widgets::briefing::systemPageSourceLineWidth();
+  for (const char* line :
+       {"MVG departures  not set up  99 · 99", "DB departures  not set up  99 · 99"}) {
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(source_width + 12, ui::textWidth(value_font, line), line);
+  }
+  const std::string answer = "ok 07:42 · 19.9 s · 256 KB · next 07:43";
+  TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(
+      source_width, ui::textWidth(ui::fonts::kRobotoCondensedMedium15, answer), answer.c_str());
+  // As many sources as can be active at once end above
   // "KEY2: back": one per column, and those the band shows without one.
   size_t sources = ui::kMaxColumns;
   for (const widgets::WidgetType& type : widgets::widgetTypes()) sources += type.band_alone;

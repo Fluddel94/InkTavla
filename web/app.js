@@ -278,7 +278,7 @@ const TEXTS = {
     sysPsram: "PSRAM", sysPsramText: "{free} of {size} MB free", sysCounts: "Log",
     qExcellent: "excellent", qGood: "good", qFair: "fair", qWeak: "weak",
     stateOk: "up to date", stateStale: "outdated", stateWaiting: "waiting", stateNoData: "no data", stateNotSetUp: "not set up",
-    sysLastOk: "last {time} ({s} s)", sysFailing: "failing since {time}: {problem} ({n}×)", sysLastFailure: "last failure {time}: {problem}",
+    sysLastOk: "last {time} ({s} s{kb})", sysNext: "next {time}", sysFailing: "failing since {time}: {problem} ({n}×)", sysLastFailure: "last failure {time}: {problem}",
     sysTotals: "{ok} ok, {failed} failed attempts", sysFails: "Fails {n} · last 24 h {day}", sysNoEntries: "No entries.", sysLoadFailed: "Could not be loaded.",
   },
 };
@@ -1509,9 +1509,10 @@ function renderSystem(r) {
     ...kv(te("sysCounts"), r.log.warnings + (r.log.warnings === 1 ? " warning, " : " warnings, ") + r.log.errors + (r.log.errors === 1 ? " error" : " errors"), r.log.errors ? "error" : r.log.warnings ? "warn" : ""));
   $("sysSources").replaceChildren(...(r.sources || []).flatMap((s) => {
     const parts = [te(STATE_KEYS[s.state] || s.state)];
-    if (s.last_success) parts.push(te("sysLastOk", { time: sysTime(s.last_success), s: num((s.duration_ms || 0) / 1000, 1) }));
+    if (s.last_success) parts.push(te("sysLastOk", { time: sysTime(s.last_success), s: num((s.duration_ms || 0) / 1000, 1), kb: s.bytes ? ", " + Math.round(s.bytes / 1024) + " KB" : "" }));
     if (s.failures_in_row) parts.push(te("sysFailing", { time: sysTime(s.last_failure), problem: s.problem || "–", n: s.failures_in_row }));
     else if (s.failures) parts.push(te("sysLastFailure", { time: sysTime(s.last_failure), problem: s.problem || "–" }));
+    if (s.next_fetch) parts.push(te("sysNext", { time: sysTime(s.next_fetch) }));
     const bad = s.state === "stale" || s.state === "no data" || s.failures_in_row > 0;
     // Second line, like on the display: the fails (a fail is a series of
     // failed attempts until the source works again) and the attempts.

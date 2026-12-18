@@ -209,6 +209,7 @@ class Handler(BaseHTTPRequestHandler):
                 "log": {"warnings": 1, "errors": 0},
                 "sources": [
                     {"name": "mvg", "state": "ok", "last_success": int(time.time()) - 60, "duration_ms": 900,
+                     "bytes": 21500, "next_fetch": int(time.time()) + 40,
                      "successes": 400, "failures": 1, "fails": 1, "fails_24h": 1,
                      "last_failure": int(time.time()) - 3000, "problem": "timeout"},
                     {"name": "weather", "state": "ok", "last_success": int(time.time()) - 700, "duration_ms": 600,

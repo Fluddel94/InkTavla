@@ -25,7 +25,9 @@ struct SourceReport {
   std::string problem;           // of the last failure, e.g. "HTTP 404"
   uint32_t failures_in_row = 0;  // 0 while it works
   uint32_t last_duration_ms = 0;
-  uint32_t successes = 0;  // since the start (attempts)
+  uint32_t last_bytes = 0;        // body of the last answer, 0: unknown
+  int64_t next_fetch_wall_s = 0;  // 0: unknown (or before NTP)
+  uint32_t successes = 0;         // since the start (attempts)
   uint32_t failures = 0;
   // Fails (series of failed attempts, core/fault_counts.h) since the start
   // and in the last 24 hours.
@@ -39,7 +41,8 @@ inline bool sameExceptState(const SourceReport& a, const SourceReport& b) {
          a.last_failure_wall_s == b.last_failure_wall_s && a.problem == b.problem &&
          a.failures_in_row == b.failures_in_row && a.last_duration_ms == b.last_duration_ms &&
          a.successes == b.successes && a.failures == b.failures && a.fails == b.fails &&
-         a.fails_24h == b.fails_24h;
+         a.fails_24h == b.fails_24h && a.last_bytes == b.last_bytes &&
+         a.next_fetch_wall_s == b.next_fetch_wall_s;
 }
 
 // What only the hardware knows (filled by main.cpp, fixed in the PC

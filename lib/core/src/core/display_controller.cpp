@@ -218,8 +218,10 @@ void DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
     r.last_success_wall_s = isValidUnixTime(wall_s) ? wall_s : 0;
     e.long_failure_logged = false;
     e.logged_problem.clear();
+    r.last_bytes = times.bytes;
     e.freshness.success(after_ms, wall_s);
     scheduler_.markSuccess(id, after_ms, wall_s);
+    noteNextFetch(r, id, after_ms, wall_s);
     return;
   }
   const std::string retry_after = takeRetryAfter();  // read before takeFetchProblem() clears it
@@ -259,6 +261,13 @@ void DisplayController::fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s) {
   }
   e.freshness.failure(after_ms);
   scheduler_.markFailure(id, after_ms, wall_s, pause_s);
+  noteNextFetch(r, id, after_ms, wall_s);
+}
+
+void DisplayController::noteNextFetch(SourceReport& r, Scheduler::TaskId id, int64_t now_ms,
+                                      int64_t wall_s) const {
+  r.next_fetch_wall_s =
+      isValidUnixTime(wall_s) ? wall_s + (scheduler_.msUntilDue(id, now_ms) + 999) / 1000 : 0;
 }
 
 void DisplayController::logSummary() {

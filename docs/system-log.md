@@ -8,8 +8,10 @@ can be found without a USB cable and a serial monitor.
 - **On the display: KEY2.** The system page shows the state of the device on
   the left (version, uptime, reason of the last restart, Wi-Fi connection
   and signal with its drops, clock, memory, number of warnings and errors,
-  and for every data source one line with its state, its last update and its
-  fails, plus its failure while it is failing) and the
+  and for every data source two lines: its whole name, its state unless it is
+  up to date and its fails, then its last update with duration and size of
+  the answer – or its failure while it is failing – and the next fetch, for
+  example `ok 07:42 · 0.8 s · 21 KB · next 07:43`) and the
   newest log lines on the right, newest first. KEY2 again, KEY3 (settings
   page) or two minutes without a press bring back the normal screen.
 - **On the settings page: page "System".** The same state, the whole log with

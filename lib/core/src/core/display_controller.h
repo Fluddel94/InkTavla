@@ -234,6 +234,8 @@ class DisplayController {
   // Runs one fetch and counts its result. Durations leave out the time in
   // checkpoints.
   void fetch(Entry& e, Scheduler::TaskId id, int64_t& wall_s);
+  // For the system page: when the task is due next, as wall time.
+  void noteNextFetch(SourceReport& r, Scheduler::TaskId id, int64_t now_ms, int64_t wall_s) const;
   // Whether data of a task that waits for the regular redraw arrived after
   // the minute of its slot (it is then drawn at once).
   bool arrivedLate(Scheduler::TaskId id, int64_t wall_s) const;

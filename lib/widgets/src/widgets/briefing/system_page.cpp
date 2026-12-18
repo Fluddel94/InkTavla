@@ -4,8 +4,10 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include "core/fault_counts.h"
+#include "core/log_texts.h"
 #include "core/time.h"
 #include "ui/elements.h"
 #include "ui/fonts.h"
@@ -132,13 +134,6 @@ Overview overviewOf(const core::SystemReport& report) {
   return o;
 }
 
-// "up to date · 07:41": the state and the last success.
-std::string sourceState(const core::SourceReport& s, int64_t now_s) {
-  std::string text = stateText(s.state);
-  if (s.last_success_wall_s > 0) text += " · " + clockText(s.last_success_wall_s, now_s);
-  return text;
-}
-
 // "failing 07:30: HTTP 404 (3×)", while the source is failing.
 std::string sourceFailure(const core::SourceReport& s, int64_t now_s) {
   std::string text = "failing " + clockText(s.last_failure_wall_s, now_s) + ": " + s.problem;
@@ -151,6 +146,31 @@ std::string sourceFailure(const core::SourceReport& s, int64_t now_s) {
 bool sourceWarning(const core::SourceReport& s) {
   return s.state == core::DataState::kStale || s.state == core::DataState::kNoData ||
          s.failures_in_row > 0;
+}
+
+// "0.9 s · 48 KB": duration and size of the last answer.
+std::string sourceCost(const core::SourceReport& s) {
+  if (s.last_duration_ms == 0) return "";
+  std::string text = core::secondsText(s.last_duration_ms);
+  if (s.last_bytes > 0) text += " · " + kilobytes(s.last_bytes);
+  return text;
+}
+
+// Parts joined with " · ", dropped from the end until they fit.
+std::string joinFitting(const ui::Font& font, std::vector<std::string> parts, int width) {
+  while (!parts.empty()) {
+    std::string text;
+    for (const std::string& p : parts) {
+      if (p.empty()) continue;
+      if (!text.empty()) text += " · ";
+      text += p;
+    }
+    if (ui::textWidth(font, text) <= width || parts.size() == 1) {
+      return ui::fitTextEllipsis(font, text, width);
+    }
+    parts.pop_back();
+  }
+  return "";
 }
 
 // Marker of the level: nothing, a warning sign, or a white sign in a black
@@ -211,7 +231,7 @@ constexpr int kOverviewRows = 10;
 constexpr int kOverviewRow = 20;
 constexpr int kSectionGap = 28;  // last row to the title "Data sources"
 constexpr int kSourcesTop = 22;  // title to the first source
-constexpr int kSourceLine = 17;  // line of a source to its failure line
+constexpr int kSourceLine = 17;  // first line of a source to its second
 constexpr int kSourceGap = 19;   // last line of a source to the next source
 constexpr int kFailureIndent = 12;
 
@@ -254,24 +274,35 @@ void drawPage(ui::Canvas& canvas, const core::SystemReport& report,
   ui::drawColumnTitle(canvas, x0, left_end, y, "Data sources", "fails · 24h");
   y += kSourcesTop;
   for (const core::SourceReport& s : report.sources) {
-    ui::drawText(canvas, kValueFont, x0, y,
-                 ui::fitTextEllipsis(kValueFont, sourceTitle(s.name), kLabel));
-    int sx = x0 + kLabel + 4;
-    if (sourceWarning(s)) sx += ui::drawWarningSign(canvas, sx, y, kValueFont.cap_height) + 5;
-    // Fails since the start and in the last 24 hours, at the right edge.
+    // First line: the whole name, the state unless up to date, and the fails
+    // since the start and in the last 24 hours at the right edge.
+    int nx = x0;
+    if (sourceWarning(s)) nx += ui::drawWarningSign(canvas, nx, y, kValueFont.cap_height) + 5;
     const std::string fails = std::to_string(s.fails) + " · " + std::to_string(s.fails_24h);
     const int fx = left_end - ui::textWidth(kFaultFont, fails);
     ui::drawText(canvas, kFaultFont, fx, y, fails);
-    std::string state = sourceState(s, now_s);
-    // A success of another day may not fit with its time: the date alone.
-    if (ui::textWidth(kLabelFont, state) > fx - 6 - sx) state.resize(state.rfind(' '));
-    ui::drawText(canvas, kLabelFont, sx, y, state);
-    if (s.failures_in_row > 0) {
-      y += kSourceLine;
-      ui::drawText(
-          canvas, kFaultFont, x0 + kFailureIndent, y,
-          ui::fitTextEllipsis(kFaultFont, sourceFailure(s, now_s), kLeftWidth - kFailureIndent));
+    const std::string title = ui::fitTextEllipsis(kValueFont, sourceTitle(s.name), fx - 8 - nx);
+    ui::drawText(canvas, kValueFont, nx, y, title);
+    const int tx = nx + ui::textWidth(kValueFont, title) + 8;
+    if (s.state != core::DataState::kFresh && tx < fx - 8) {
+      ui::drawText(canvas, kLabelFont, tx, y,
+                   ui::fitTextEllipsis(kLabelFont, stateText(s.state), fx - 8 - tx));
     }
+    // Second line: the last answer, or the failure while it lasts, and the
+    // next fetch; parts that do not fit are left out from the end.
+    y += kSourceLine;
+    const int ix = x0 + kFailureIndent;
+    const std::string next =
+        s.next_fetch_wall_s > 0 ? "next " + clockText(s.next_fetch_wall_s, now_s) : "";
+    std::vector<std::string> parts;
+    if (s.failures_in_row > 0) {
+      parts = {sourceFailure(s, now_s), next};
+    } else {
+      const std::string ok =
+          s.last_success_wall_s > 0 ? "ok " + clockText(s.last_success_wall_s, now_s) : "";
+      parts = {ok, ok.empty() ? "" : sourceCost(s), next};
+    }
+    ui::drawText(canvas, kFaultFont, ix, y, joinFitting(kFaultFont, parts, left_end - ix));
     y += kSourceGap;
   }
   ui::drawText(canvas, kLabelFont, x0, ui::kScreenHeight - ui::kMarginBottom, "KEY2: back");
@@ -296,11 +327,13 @@ int systemPageLogTextWidth() {
 
 int systemPageValueWidth() { return kLeftWidth - kLabel; }
 
+int systemPageSourceLineWidth() { return kLeftWidth - kFailureIndent; }
+
 int systemPageSourcesBottom(size_t sources) {
   const int last_row = kOverviewTop + (kOverviewRows - 1) * kOverviewRow;
   const int first = last_row + kSectionGap + kSourcesTop;
   if (sources == 0) return first - kSourcesTop;
-  // Every source with its failure line: two lines.
+  // Every source has two lines.
   return first + static_cast<int>(sources) * (kSourceLine + kSourceGap) - kSourceGap;
 }
 

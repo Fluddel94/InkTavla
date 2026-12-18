@@ -282,10 +282,11 @@ std::string takeRetryAfter() {
   return text;
 }
 
-void noteFetchTimes(uint32_t dns_ms, uint32_t connect_ms, uint32_t read_ms) {
+void noteFetchTimes(uint32_t dns_ms, uint32_t connect_ms, uint32_t read_ms, uint32_t bytes) {
   fetch_times.dns_ms += dns_ms;
   fetch_times.connect_ms += connect_ms;
   fetch_times.read_ms += read_ms;
+  fetch_times.bytes += bytes;
 }
 
 FetchTimes takeFetchTimes() {

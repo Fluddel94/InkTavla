@@ -130,6 +130,8 @@ std::string systemReportJson(const SystemReport& report) {
     o["problem"] = s.problem;
     o["failures_in_row"] = s.failures_in_row;
     o["duration_ms"] = s.last_duration_ms;
+    o["bytes"] = s.last_bytes;
+    o["next_fetch"] = s.next_fetch_wall_s;
     o["successes"] = s.successes;
     o["failures"] = s.failures;
     o["fails"] = s.fails;

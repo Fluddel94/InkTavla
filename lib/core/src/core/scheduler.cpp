@@ -154,6 +154,11 @@ int64_t Scheduler::msUntilNextDue(int64_t now_ms) const {
   return std::max<int64_t>(wait, 0);
 }
 
+int64_t Scheduler::msUntilDue(TaskId id, int64_t now_ms) const {
+  if (!valid(id) || tasks_[id].due_now) return 0;
+  return std::max<int64_t>(tasks_[id].next_due_ms - now_ms, 0);
+}
+
 bool Scheduler::hasSucceeded(TaskId id) const { return valid(id) && tasks_[id].succeeded; }
 
 int64_t Scheduler::msSinceSuccess(TaskId id, int64_t now_ms) const {

@@ -48,8 +48,8 @@ class FakeContent : public core::Content {
     calls.push_back(wall_s);
     if (!succeed && !problem.empty()) core::noteFetchProblem("%s", problem.c_str());
     if (!succeed && answered) core::noteRetryAfter(retry_after);
-    if (times.dns_ms + times.connect_ms + times.read_ms > 0) {
-      core::noteFetchTimes(times.dns_ms, times.connect_ms, times.read_ms);
+    if (times.dns_ms + times.connect_ms + times.read_ms + times.bytes > 0) {
+      core::noteFetchTimes(times.dns_ms, times.connect_ms, times.read_ms, times.bytes);
     }
     if (pause_s > 0) core::noteFetchPause(pause_s);
     return succeed;
@@ -639,6 +639,24 @@ void test_controller_reports_only_fetching_sources() {
   TEST_ASSERT_TRUE(c.sourceReports()[0].last_success_wall_s > 0);
 }
 
+// The system page shows the size of the last answer and the next fetch.
+void test_controller_reports_size_and_next_fetch() {
+  FakeClock clock;
+  hal::PngDisplay display(16, 8);
+  FakeRenderer renderer;
+  core::DisplayController c(clock, display, renderer, 60);
+  FakeContent a;  // every minute at second 1
+  a.times.bytes = 21500;
+  c.addContent(a);
+  c.setNetworkConnected(true);
+  c.step();
+  const core::SourceReport r = c.sourceReports()[0];
+  TEST_ASSERT_EQUAL_UINT32(21500, r.last_bytes);
+  TEST_ASSERT_GREATER_THAN(r.last_success_wall_s, r.next_fetch_wall_s);
+  TEST_ASSERT_LESS_OR_EQUAL(r.last_success_wall_s + 61, r.next_fetch_wall_s);
+  TEST_ASSERT_EQUAL(1, r.next_fetch_wall_s % 60);
+}
+
 void test_controller_logs_a_summary_every_hour() {
   FakeClock clock;
   core::setLogClock([&] { return clock.ms; }, [&] { return clock.wallTime(); });
@@ -1033,6 +1051,7 @@ int main() {
   RUN_TEST(test_controller_logs_failures_once_and_the_recovery);
   RUN_TEST(test_controller_logs_retry_after);
   RUN_TEST(test_controller_reports_only_fetching_sources);
+  RUN_TEST(test_controller_reports_size_and_next_fetch);
   RUN_TEST(test_controller_logs_a_summary_every_hour);
   RUN_TEST(test_controller_logs_phases_and_refreshes_every_hour);
   RUN_TEST(test_controller_pauses_a_source_after_too_many_requests);
