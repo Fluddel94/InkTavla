@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Disruption text of the MVG and DB departures: only as many lines or
+  trains as fit in a third of the line stand in front of the message
+  ("S1, S2, S3 …: "), so that a message for many trains still shows its
+  text.
 - The departures widget of the MVG is called "MVG Abfahrten" / "MVG
   departures", and its time button "Uhrzeit" is now "Plan + Verspätung" /
   "Planned + delay"; the setting `time_format` is unchanged.

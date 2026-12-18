@@ -34,15 +34,6 @@ const ui::Font& destinationFont() { return ui::fonts::kRobotoCondensedMedium20; 
 const ui::Font& timeFont() { return ui::fonts::kRobotoCondensedBold21; }
 const ui::Font& delayFont() { return ui::fonts::kRobotoCondensedBold15; }
 
-std::string joinLines(const std::vector<std::string>& lines) {
-  std::string text;
-  for (const std::string& l : lines) {
-    if (!text.empty()) text += ", ";
-    text += l;
-  }
-  return text;
-}
-
 // Messages of the departures that are really drawn: the first `rows[s]`
 // departures of every section, in the order of the sections.
 std::vector<Incident> visibleIncidents(const std::vector<Section>& sections,
@@ -105,7 +96,7 @@ IncidentPlan planIncidents(int canvas_height, int text_width, const std::vector<
     }
     bool complete = true;
     const IncidentLabel label =
-        incidentLabel(incidents, showsSeveralLines(sections, rows), language);
+        incidentLabel(incidents, showsSeveralLines(sections, rows), text_width, language);
     plan.lines = ui::wrapNotice(label.text, label.more, text_width, lines, &complete);
     plan.rows = rows;
     if (complete) break;
@@ -191,12 +182,12 @@ int columnRowsThatFit(int canvas_height, int sections) {
                          kColumnSectionGap + 6);
 }
 
-IncidentLabel incidentLabel(const std::vector<Incident>& incidents, bool with_lines,
+IncidentLabel incidentLabel(const std::vector<Incident>& incidents, bool with_lines, int width,
                             ui::Language /*language*/) {
   IncidentLabel label;
   if (incidents.empty()) return label;
   const Incident& first = incidents[0];
-  if (with_lines && !first.lines.empty()) label.text = joinLines(incidentLines({first})) + ": ";
+  if (with_lines) label.text = ui::noticePrefix(incidentLines({first}), width);
   label.text += first.message;  // no full stop at the end (2026-11-26)
   if (incidents.size() > 1) {
     label.more = "+" + std::to_string(incidents.size() - 1);  // all languages (2026-11-24)

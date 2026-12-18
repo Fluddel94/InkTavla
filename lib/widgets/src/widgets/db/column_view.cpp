@@ -187,10 +187,7 @@ IncidentPlan planIncidents(int canvas_height, int width, const std::vector<Group
     const bool named =
         std::any_of(first.lines.begin(), first.lines.end(),
                     [&](const std::string& l) { return mentions(first.message, l); });
-    if (showsSeveralLines(groups, rows) && !named) {
-      for (const std::string& l : first.lines) text += (text.empty() ? "" : ", ") + l;
-      text += ": ";
-    }
+    if (showsSeveralLines(groups, rows) && !named) text = ui::noticePrefix(first.lines, width);
     text += first.message;
     const std::string more = incidents.size() > 1 ? "+" + std::to_string(incidents.size() - 1) : "";
     bool complete = true;

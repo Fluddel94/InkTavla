@@ -91,6 +91,12 @@ inline constexpr int kNoticeTitleGap = 28;
 std::vector<std::string> wrapNotice(std::string_view text, std::string_view more, int width,
                                     int max_lines, bool* complete = nullptr);
 
+// The lines a message is reported for, in front of its text: "S2, S3: ".
+// Only as many as fit in a third of width (at least the first), so that a
+// message for many trains still shows its text; a shortened list ends with
+// " …" ("ICE 512, ICE 618 …: "). Empty for no lines.
+std::string noticePrefix(const std::vector<std::string>& lines, int width);
+
 // Draws the warning sign and the lines, the first with its baseline at
 // `first`; returns the baseline of the last line.
 int drawNoticeLines(Canvas& canvas, const std::vector<std::string>& lines, int first);

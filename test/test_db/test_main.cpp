@@ -87,6 +87,10 @@ std::string board(const std::vector<Dep>& deps) {
       "Wegen einer Reparatur an einer Weiche kommt es bei den Zügen der Linie RE 9 zu "
       "Verspätungen.\nWeitere Informationen unter …";
   weiche["descriptions"][0]["textShort"] = "RE 9: Reparatur an einer Weiche";
+  JsonObject stellwerk = doc["messages"]["disruptions"].add<JsonObject>();
+  stellwerk["messageID"] = 6;
+  stellwerk["displayPriority"] = 10;
+  stellwerk["descriptions"][0]["text"] = "Störung an einem Stellwerk";
   JsonObject attr = doc["messages"]["attributes"].add<JsonObject>();
   attr["messageID"] = 1;
   attr["descriptions"][0]["text"] = "Fahrradmitnahme begrenzt möglich";
@@ -502,6 +506,13 @@ void test_column_messages() {
   db::drawBoardColumn(canvas, parse(board(deps), config()), options, kNow, &text);
   TEST_ASSERT_EQUAL(1, text.size());
   TEST_ASSERT_EQUAL_STRING("RE 9: Reparatur an einer Weiche", text[0].c_str());
+  // A message for many trains: only the first lines stand in front, so that
+  // the one line still shows the message.
+  for (Dep& d : deps) d.messages = {6};
+  options.incident_lines = 1;
+  db::drawBoardColumn(canvas, parse(board(deps), config()), options, kNow, &text);
+  TEST_ASSERT_EQUAL(1, text.size());
+  TEST_ASSERT_EQUAL_STRING("S8, S6, RE9 \u2026: Störung an einem Stellwerk", text[0].c_str());
 }
 
 // The messages under the title are those of the trains shown, and these

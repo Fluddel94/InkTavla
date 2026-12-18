@@ -235,6 +235,21 @@ std::vector<std::string> wrapNotice(std::string_view text, std::string_view more
   return lines;
 }
 
+std::string noticePrefix(const std::vector<std::string>& lines, int width) {
+  if (lines.empty()) return "";
+  constexpr char kColon[] = ": ";
+  constexpr char kCut[] = " \u2026: ";
+  const int max_width = width / 3;
+  std::string text = lines[0];
+  for (size_t i = 1; i < lines.size(); i++) {
+    const std::string longer = text + ", " + lines[i];
+    const char* end = i + 1 == lines.size() ? kColon : kCut;
+    if (textWidth(noticeFont(), longer + end) > max_width) return text + kCut;
+    text = longer;
+  }
+  return text + kColon;
+}
+
 int drawNoticeLines(Canvas& canvas, const std::vector<std::string>& lines, int first) {
   drawWarningSign(canvas, 0, first, kNoticeSignHeight);
   int y = first;

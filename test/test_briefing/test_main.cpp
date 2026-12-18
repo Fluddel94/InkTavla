@@ -1227,19 +1227,33 @@ void test_incident_label() {
       {"Reparatur an einem Signal", {"S2"}},
       {"Verspätung eines vorausfahrenden Zuges", {"S2", "S3"}},
       {"Technische Störung am Zug", {"S3"}}};
-  auto label = widgets::mvg::incidentLabel(three, true, ui::Language::kGerman);
+  auto label = widgets::mvg::incidentLabel(three, true, 400, ui::Language::kGerman);
   TEST_ASSERT_EQUAL_STRING("S2: Reparatur an einem Signal", label.text.c_str());
   TEST_ASSERT_EQUAL_STRING("+2", label.more.c_str());
-  label = widgets::mvg::incidentLabel(three, false, ui::Language::kEnglish);
+  label = widgets::mvg::incidentLabel(three, false, 400, ui::Language::kEnglish);
   TEST_ASSERT_EQUAL_STRING("Reparatur an einem Signal", label.text.c_str());
   TEST_ASSERT_EQUAL_STRING("+2", label.more.c_str());
-  label = widgets::mvg::incidentLabel({three[1]}, true, ui::Language::kGerman);
+  label = widgets::mvg::incidentLabel({three[1]}, true, 400, ui::Language::kGerman);
   TEST_ASSERT_EQUAL_STRING("S2, S3: Verspätung eines vorausfahrenden Zuges", label.text.c_str());
   TEST_ASSERT_EQUAL_STRING("", label.more.c_str());
-  label = widgets::mvg::incidentLabel({three[0], three[2]}, true, ui::Language::kGerman);
+  label = widgets::mvg::incidentLabel({three[0], three[2]}, true, 400, ui::Language::kGerman);
   TEST_ASSERT_EQUAL_STRING("+1", label.more.c_str());
   TEST_ASSERT_EQUAL_STRING(
-      "", widgets::mvg::incidentLabel({}, true, ui::Language::kGerman).text.c_str());
+      "", widgets::mvg::incidentLabel({}, true, 400, ui::Language::kGerman).text.c_str());
+}
+
+// Only as many lines as fit in a third of the width stand in front of the
+// message; the first always.
+void test_notice_prefix() {
+  const std::vector<std::string> many = {"S1", "S2", "S3", "S4", "S6", "S7", "S8", "S20"};
+  TEST_ASSERT_EQUAL_STRING("", ui::noticePrefix({}, 300).c_str());
+  TEST_ASSERT_EQUAL_STRING("S1, S2: ", ui::noticePrefix({"S1", "S2"}, 300).c_str());
+  TEST_ASSERT_EQUAL_STRING("S1, S2, S3 \u2026: ", ui::noticePrefix(many, 300).c_str());
+  TEST_ASSERT_EQUAL_STRING("ICE 1234 \u2026: ",
+                           ui::noticePrefix({"ICE 1234", "ICE 5678"}, 60).c_str());
+  const auto label =
+      widgets::mvg::incidentLabel({{"Stellwerksstörung", many}}, true, 300, ui::Language::kGerman);
+  TEST_ASSERT_EQUAL_STRING("S1, S2, S3 \u2026: Stellwerksstörung", label.text.c_str());
 }
 
 void test_preview_departure_incidents() {
@@ -3042,6 +3056,7 @@ int main() {
   RUN_TEST(test_preview_departure_columns);
   RUN_TEST(test_view_incidents_switch);
   RUN_TEST(test_incident_label);
+  RUN_TEST(test_notice_prefix);
   RUN_TEST(test_preview_departure_incidents);
   RUN_TEST(test_incident_variants);
   RUN_TEST(test_incident_text_is_cut_at_the_letter);

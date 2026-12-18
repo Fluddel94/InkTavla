@@ -40,15 +40,16 @@ struct ColumnOptions {
 
 // The disruption text: only the first message (the one of the earliest
 // departure drawn), ending with a full stop, with its lines in front ("S2:
-// Reparatur an einem Signal.") if with_lines; the lines are left out when the
-// station or section shows only one line. If there are more messages, `more`
+// Reparatur an einem Signal.") if with_lines, only as many as fit in a third
+// of width (see ui::noticePrefix); the lines are left out when the station or
+// section shows only one line. If there are more messages, `more`
 // says so ("+2", in every language, 2026-11-24); it is put at the end of the
 // text.
 struct IncidentLabel {
   std::string text;
   std::string more;
 };
-IncidentLabel incidentLabel(const std::vector<Incident>& incidents, bool with_lines,
+IncidentLabel incidentLabel(const std::vector<Incident>& incidents, bool with_lines, int width,
                             ui::Language language);
 
 // The disruption text gets fewer lines than allowed (at least one) if
