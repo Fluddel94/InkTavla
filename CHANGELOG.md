@@ -17,13 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and a cancelled train in the band sentence. Every user needs an
   own free access in the DB API Marketplace (client ID and API key); the
   settings page has a guide, **Zugang testen** / **Test access** and
-  **Bahnhof prüfen** / **Check station**. Kinds of trains, a filter ("all
-  except" / "only" lines, trains or destinations), the time as planned
-  time with delay or actual time, and long-distance and regional trains in
-  one list or two sections. Data source: Deutsche Bahn AG / DB InfraGO AG –
+  a **station search** by name (in a list of the DB InfraGO stations built
+  into the firmware, from OpenStation, CC0; other stations by EVA number
+  under "Advanced" with **Bahnhof prüfen** / **Check station**). Kinds of
+  trains, a filter ("all except" / "only" lines, trains or destinations),
+  the time as planned time with delay or actual time, and long-distance
+  and regional trains in one list or two sections. Data source: Deutsche Bahn AG / DB InfraGO AG –
   OpenBoards API; see [the notes on the use](docs/widgets/db.md#using-the-openboards-api).
 - List fields of a widget page can have a mode as a list box in the same
   row (`"mode"` in `widget.json`).
+- The "Advanced" part of a widget page can hold text, hint and part fields,
+  not only coordinates.
 
 ### Changed
 

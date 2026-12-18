@@ -1,7 +1,9 @@
 #pragma once
 
-// Setup help of the DB departures widget on the settings page: "Zugang
-// testen" and "Bahnhof prüfen" (POST /api/db/test, see addSettingsRoutes()).
+// Setup help of the DB departures widget on the settings page: the station
+// search (GET /api/db/stations?q=…, the built-in list of stations.h),
+// "Zugang testen" and "Bahnhof prüfen" (POST /api/db/test); see
+// addSettingsRoutes().
 // The API key is a secret: only a request header, never part of a reply and
 // never logged. The answer of the test goes to the page and is dropped.
 

@@ -34,8 +34,10 @@ A key typed in containing "reject", "norouting", "nosearch", "quota" or
 "offline" gives that error, any other one works; without a typed key the
 saved one is used (none at the start: /_mock/tomtom sets one).
 
-DB departures widget (POST /api/db/test, "Zugang testen" and "Bahnhof
-prüfen") answers the same way: a key typed in containing "reject", "quota"
+DB departures widget: the station search (GET /api/db/stations) looks up
+the built-in list, simpler than the display (part of the name or the EVA
+number). "Zugang testen" and "Bahnhof prüfen" (POST /api/db/test) answer
+like the route widget: a key typed in containing "reject", "quota"
 or "offline" gives that error; a station starting with "0" is unknown,
 8099999 has no departures, others get a name.
 
@@ -227,6 +229,8 @@ class Handler(BaseHTTPRequestHandler):
         if route in ANSWERS:
             time.sleep(0.4)  # the display takes its time, the page shows that it waits
             return self.send(200, ANSWERS[route])
+        if route == "db/stations":
+            return self.send(200, db_stations(q.get("q", "")))
         if route == "mvg/station":
             return self.send(200, {"id": q.get("id", ""), "name": "Haltestelle " + q.get("id", "")})
         if route == "wifi/scan":
@@ -315,6 +319,17 @@ def mock_shape(corners, step=600):
     along += ((x - out[-1][0]) ** 2 + (y - out[-1][1]) ** 2) ** 0.5
     out.append([x, y, round(along)])
     return out
+
+
+def db_stations(query):
+    """The station search of the DB widget, simplified: part of the name or
+    the EVA number, in the built-in list (station_list.cpp)."""
+    path = os.path.join(ROOT, WIDGETS_DIR, "db", "station_list.cpp")
+    with open(path, encoding="utf-8") as f:
+        lines = [m.split(";", 2) for m in re.findall(r'^    "(.*)\\n"', f.read(), re.M)]
+    query = query.strip().casefold()
+    hits = [l for l in lines if query == l[0] or (len(query) >= 2 and query in l[2].casefold())]
+    return [{"eva": eva, "name": name} for eva, _, name in sorted(hits, key=lambda l: (l[1] if l[1].isdigit() else "9", len(l[2])))[:10]]
 
 
 def db_answer(body):

@@ -87,7 +87,8 @@ turns its part of the band sentence on or off (on by default, the calendar off).
   [MVG departures](widgets/departures.md#setting-it-up).
 - **DB Abfahrten / DB departures** (OpenBoards): the own access (client ID
   and API key, with a guide and **Zugang testen** / **Test access**), the
-  EVA number of the station with **Bahnhof prüfen** / **Check station**,
+  station (search by name; the EVA number with **Bahnhof prüfen** /
+  **Check station** under **Erweitert** / **Advanced**),
   the kinds of trains, the filter and the display; see
   [DB departures](widgets/db.md#setting-it-up).
 - **Wetter / Weather** (Open-Meteo): place search and display name; see

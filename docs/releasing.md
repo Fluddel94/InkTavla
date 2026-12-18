@@ -31,6 +31,10 @@ file names), so they are not changed without a reason.
      above it. Check the section for duplicates and order; a short
      introduction above the first heading is fine. This section becomes
      the text of the release.
+   - Station list of the DB departures: if its date
+     (`kStationListDate` in `lib/widgets/src/widgets/db/station_list.cpp`)
+     is more than about six months old, decide whether to renew it first
+     ([how](widgets/db.md#station-list)); not required for a release.
    - `python tools/png_strip.py --check` finds nothing (no personal
      metadata in images or 3D models of the repository; CI checks it too).
    - Commit message exactly: `chore(release): X.Y.Z`. Push it to `main`.

@@ -169,6 +169,11 @@ How to build, test and change InkTavla: [CONTRIBUTING.md](CONTRIBUTING.md).
 | [esptool](https://github.com/espressif/esptool) | 5.6.0 (pioarduino) | GPL-2.0-or-later | Merges `firmware-full.bin` during the build; a build tool, not part of the firmware |
 | [ESP Web Tools](https://github.com/esphome/esp-web-tools) | 10.4.0 | Apache-2.0 | Web installer page only (bundles esptool-js, Lit, Material Web, tslib), downloaded from npm when the site is built, not part of the firmware or the repository |
 
+Station list of the DB departures (`lib/widgets/src/widgets/db/station_list.cpp`):
+from OpenStation of DB InfraGO AG, under
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/), reduced to EVA
+number, category and name.
+
 MVV line symbols (S-Bahn, U-Bahn): from Wikimedia Commons ("München S1.svg"
 etc. by Claus Färber, marked as public domain), converted to 1 bit. They may
 be trademarks of MVV, MVG or DB. Tram and night tram symbols are our own.

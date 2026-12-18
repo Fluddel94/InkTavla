@@ -52,11 +52,17 @@ departures** (above the cards the band switch, like on every widget page):
       access works. The key is saved with the other settings; afterwards
       the page only says "API-Key gesetzt" / "API key set" – it can be
       replaced or deleted, never read back.
-2. **Station.** The EVA number of the station, seven digits (e.g. 8000261
-   for München Hbf). It is given e.g. in the info box of the station's
-   Wikipedia article ("IBNR"). **Bahnhof prüfen** / **Check station** asks
+2. **Station.** Type part of the name and pick the station from the hits
+   ("Muenchen Hbf", "münchen hauptbahnhof" and "Pasing" all work). The
+   search runs on the display, in a list of the passenger stations of DB
+   InfraGO built into the firmware (see [Station list](#station-list)); it
+   asks nobody on the internet. Stations it does not know (other railways
+   such as the Tegernsee-Bahn, stations abroad) are set by their **EVA
+   number** under **Erweitert** / **Advanced**: seven digits, e.g. 8000261
+   for München Hbf, given e.g. in the info box of the station's Wikipedia
+   article ("IBNR"). **Bahnhof prüfen** / **Check station** asks
    OpenBoards once and shows the name of the station. The column title is
-   the name from the answer.
+   always the name from the answer of OpenBoards.
 3. **Trains.** Switches for long-distance (ICE, IC, EC, …), regional (RE,
    RB, …) and S-Bahn trains, then the **filter** in one row: **alle
    außer** / **all except** hides the trains named in the field, **nur** /
@@ -177,3 +183,28 @@ secret of the display, never part of the file.
   waits).
 - The answers are only kept in the display's memory; the results of the
   tests on the settings page go to the page only.
+
+## Station list
+
+The station search uses a list of about 5 700 stations (EVA number,
+category and name) built into the firmware, about 140 KB of flash. It
+comes from **OpenStation**, the open data of DB InfraGO AG on its passenger
+stations ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), and
+holds only these stations: other railways and stations abroad are missing,
+although OpenBoards knows their departures (set them by EVA number). The
+date of the data is in `lib/widgets/src/widgets/db/station_list.cpp`.
+
+Stations rarely change, so the list is renewed only now and then (about
+every six months, see [releasing](../releasing.md)); a station set up
+earlier keeps working with an older list, because the display stores its
+EVA number and takes the name from OpenBoards. To renew it, download the
+current NeTEx file of OpenStation (<https://bahnhof.de/daten/netex>, about
+310 MB, no account needed) and run
+
+```
+python tools/gen_db_stations.py <file>.xml
+```
+
+The file name carries the date of the data; the tool writes
+`station_list.cpp` (one line `EVA;category;name` per station, sorted by EVA
+number).

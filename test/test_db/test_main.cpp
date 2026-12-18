@@ -4,6 +4,7 @@
 
 #include <unity.h>
 
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,7 @@
 #include "widgets/db/config.h"
 #include "widgets/db/departures.h"
 #include "widgets/db/setup.h"
+#include "widgets/db/stations.h"
 #include "widgets/db/testing.h"
 #include "widgets/db/widget.h"
 
@@ -803,6 +805,82 @@ void test_setup_answers() {
   TEST_ASSERT_EQUAL_STRING("network", db::fetchErrorName(db::FetchError::kNetwork));
 }
 
+// An invented list in the format of the built-in one.
+const char kTestStations[] =
+    "8000001;2;Talheim Hbf\n"
+    "8000002;5;Talheim Süd\n"
+    "8000003;6;Neu-Talheim\n"
+    "8000004;-;Bergtalheimer Weg\n"
+    "8000005;4;Großenstraße (Alb)\n"
+    "8000006;7;Talheim\n"
+    "8000007;3;Mühlbach (Oberbay)\n"
+    "8000008;1;Mühlberg Hbf\n"
+    "broken line\n"
+    "8000009;6;Ästhal";
+
+std::vector<std::string> names(const std::vector<db::StationHit>& hits) {
+  std::vector<std::string> out;
+  for (const auto& hit : hits) out.push_back(hit.name);
+  return out;
+}
+
+void assertNames(std::vector<std::string> expected, const char* query, size_t max = 10) {
+  const auto got = names(db::searchStations(query, max, kTestStations));
+  std::string a, b;
+  for (const auto& n : expected) a += n + " | ";
+  for (const auto& n : got) b += n + " | ";
+  TEST_ASSERT_EQUAL_STRING_MESSAGE(a.c_str(), b.c_str(), query);
+}
+
+void test_station_search() {
+  // The name itself, then names beginning with it (larger first), then a
+  // word beginning with it, then part of a word.
+  assertNames({"Talheim", "Talheim Hbf", "Talheim Süd", "Neu-Talheim", "Bergtalheimer Weg"},
+              "talheim");
+  assertNames({"Talheim"}, "talheim", 1);
+  // Every word counts, in any order; "Hauptbahnhof" is "Hbf".
+  assertNames({"Talheim Hbf"}, "Hbf Talheim");
+  assertNames({"Talheim Hbf"}, "Talheim Hauptbahnhof");
+  assertNames({}, "Talheim Nord");
+  // Umlauts with and without "e", "ß", brackets and dashes.
+  assertNames({"Mühlberg Hbf", "Mühlbach (Oberbay)"}, "Muehl");
+  assertNames({"Mühlberg Hbf", "Mühlbach (Oberbay)"}, "MUHL");
+  assertNames({"Mühlbach (Oberbay)"}, "muhlbach oberbay");
+  assertNames({"Großenstraße (Alb)"}, "grossenstrasse");
+  assertNames({"Ästhal"}, "aesthal");
+  assertNames({"Neu-Talheim"}, "neu talheim");
+  // Seven digits: the EVA number; too short a query finds nothing.
+  assertNames({"Mühlbach (Oberbay)"}, "8000007");
+  assertNames({}, "8000010");
+  assertNames({}, "t");
+  assertNames({}, " - ");
+  const auto hit = db::searchStations("8000007", 10, kTestStations);
+  TEST_ASSERT_EQUAL_STRING("8000007", hit.at(0).eva.c_str());
+  TEST_ASSERT_EQUAL_STRING(R"x([{"eva":"8000007","name":"Mühlbach (Oberbay)"}])x",
+                           db::stationsJson(hit).c_str());
+  TEST_ASSERT_EQUAL_STRING("[]", db::stationsJson({}).c_str());
+}
+
+// The built-in list: complete lines and the large stations first.
+void test_built_in_station_list() {
+  TEST_ASSERT_EQUAL(10, std::strlen(db::kStationListDate));
+  size_t lines = 0;
+  for (const char* p = db::kStationList; *p != '\0'; ++p) lines += *p == '\n';
+  TEST_ASSERT_GREATER_THAN(5000, lines);
+  TEST_ASSERT_EQUAL(0, db::searchStations("a", 10).size());  // too short
+  const auto munich = db::searchStations("Muenchen Hauptbahnhof", 3);
+  TEST_ASSERT_EQUAL_STRING("München Hbf", munich.at(0).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("8000261", munich.at(0).eva.c_str());
+  TEST_ASSERT_EQUAL_STRING("München Hbf", db::searchStations("münchen", 1).at(0).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Frankfurt (Main) Hbf",
+                           db::searchStations("Frankfurt Main", 1).at(0).name.c_str());
+  // A name with "Hauptbahnhof" in full.
+  TEST_ASSERT_EQUAL_STRING("Berlin Hauptbahnhof",
+                           db::searchStations("Berlin Hbf", 1).at(0).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Frankfurt (Main) Hbf",
+                           db::searchStations("8000105", 1).at(0).name.c_str());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_parse_time);
@@ -822,5 +900,7 @@ int main() {
   RUN_TEST(test_parts_of_a_train);
   RUN_TEST(test_replay_and_source);
   RUN_TEST(test_setup_answers);
+  RUN_TEST(test_station_search);
+  RUN_TEST(test_built_in_station_list);
   return UNITY_END();
 }

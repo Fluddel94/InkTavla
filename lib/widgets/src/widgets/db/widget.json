@@ -93,17 +93,23 @@
       {
         "title": {"de": "Bahnhof", "en": "Station"},
         "fields": [
+          {"type": "part", "name": "station"},
           {
-            "type": "text",
-            "key": "station",
-            "label": {"de": "EVA-Nummer des Bahnhofs", "en": "EVA number of the station"},
-            "max": 8,
-            "hint": {
-              "de": "Sieben Ziffern, z. B. 8000261 für München Hbf. Die Nummer steht z. B. im Wikipedia-Artikel des Bahnhofs (Infokasten, „IBNR“).",
-              "en": "Seven digits, e.g. 8000261 for München Hbf. The number is given e.g. in the Wikipedia article of the station (info box, “IBNR”)."
-            }
-          },
-          {"type": "part", "name": "check"}
+            "type": "advanced",
+            "fields": [
+              {
+                "type": "text",
+                "key": "station",
+                "label": {"de": "EVA-Nummer des Bahnhofs", "en": "EVA number of the station"},
+                "max": 8,
+                "hint": {
+                  "de": "Die Suche setzt die Nummer selbst ein. Von Hand nur für Bahnhöfe, die sie nicht kennt (andere Bahnen, Ausland): sieben Ziffern, z. B. 8000261 für München Hbf. Die Nummer steht z. B. im Wikipedia-Artikel des Bahnhofs (Infokasten, „IBNR“).",
+                  "en": "The search fills in the number itself. By hand only for stations it does not know (other railways, abroad): seven digits, e.g. 8000261 for München Hbf. The number is given e.g. in the Wikipedia article of the station (info box, “IBNR”)."
+                }
+              },
+              {"type": "part", "name": "check"}
+            ]
+          }
         ]
       },
       {
@@ -202,6 +208,13 @@
       "en": "Data source: Deutsche Bahn AG / DB InfraGO AG – OpenBoards API. InkTavla is an independent project; the requests go directly from the display to DB, and with your access its terms apply to you. <a href=\"https://github.com/Fluddel94/InkTavla/blob/main/docs/widgets/db.md#using-the-openboards-api\" target=\"_blank\" rel=\"noopener\">Notes on the use</a>"
     },
     "texts": {
+      "station": {"de": "Bahnhof", "en": "Station"},
+      "searchPlaceholder": {"de": "Name des Bahnhofs", "en": "Name of the station"},
+      "noStation": {"de": "Noch kein Bahnhof gewählt.", "en": "No station chosen yet."},
+      "notListed": {
+        "de": "Diese Nummer steht nicht in der Liste der Suche (z. B. eine andere Bahn oder Ausland). Ob die DB sie kennt, zeigt „Bahnhof prüfen“ unter „Erweitert“.",
+        "en": "This number is not in the list of the search (e.g. another railway or abroad). Whether DB knows it shows “Check station” under “Advanced”."
+      },
       "checkStation": {
         "de": "Bahnhof prüfen",
         "en": "Check station"

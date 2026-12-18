@@ -81,7 +81,9 @@ not stored unless "keep" is true; "hint" is optional everywhere):
                  (optional: text field the name of a hit goes into, else
                  stored as key.name), search (GET path, else settings.js
                  search()), placeholder, empty, sep
-    advanced     fields: [{"type": "coords", "place": key, "label"}]
+    advanced     fields: folded away under "Erweitert": {"type": "coords",
+                 "place": key, "label"} (latitude/longitude of a place) and
+                 text, hint or part fields
     hint         text
     part         name: drawn by settings.js part(name)
 "required": true on a secret or place: the overview marks the widget
@@ -125,6 +127,7 @@ FIELDS = {  # type: (required keys, optional keys)
     "hint": ({"text"}, set()),
     "part": ({"name"}, set()),
 }
+INNER = {"coords", "text", "hint", "part"}  # the fields allowed under "advanced"
 WEB_FILE = os.path.join("web", "widgets.js")
 TESTING_FILE = os.path.join(WIDGETS_DIR, "generated_testing.h")
 SECRET_KEYS = {"name", "label", "config_keys", "noun", "help"}
@@ -269,7 +272,7 @@ def check_fields(path, fields, keys, inner=False):
         fail(path, "settings: fields must be a list")
     for f in fields:
         kind = f.get("type") if isinstance(f, dict) else None
-        if not isinstance(kind, str) or kind not in FIELDS or (kind == "coords") != inner:
+        if not isinstance(kind, str) or kind not in FIELDS or (kind not in INNER if inner else kind == "coords"):
             fail(path, "settings: unknown field type %r here" % kind)
         need, may = FIELDS[kind]
         if not need <= set(f) - {"type"} or set(f) - {"type"} - need - may:

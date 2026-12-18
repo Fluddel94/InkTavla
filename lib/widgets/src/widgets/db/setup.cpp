@@ -10,6 +10,7 @@
 #include "core/syslog.h"
 #include "core/time.h"
 #include "widgets/db/api.h"
+#include "widgets/db/stations.h"
 #include "widgets/generated_widgets.h"
 #endif
 
@@ -61,6 +62,12 @@ bool apiKey(const std::map<std::string, std::string>& args, std::string& key) {
 }  // namespace
 
 void addSettingsRoutes(std::vector<core::SettingsRoute>& routes) {
+  // The station search: the built-in list, no request to DB.
+  routes.push_back({"db/stations", [](const auto& args, std::string& json) {
+                      const std::string query = core::settingsArgument(args, "q");
+                      json = stationsJson(searchStations(query.substr(0, 64), 10));
+                      return true;
+                    }});
   // "Zugang testen" (without a station: kTestStation) and "Bahnhof prüfen":
   // one small request (one train per kind) with the values of the form.
   routes.push_back({"db/test",

@@ -431,7 +431,9 @@ const FIELD_ELS = {
   part: (w, f) => w.extra.part(f.name, w),
   place: (w, f) => [f.label && el("span", { class: f.sep ? "label sep" : "label", "data-t": f.label }),
     el("div", { id: fieldId(w, (f.key || "place") + "-box") })],
+  // Folded away: coordinates of a place, or ordinary fields.
   advanced: (w, f) => [el("details", {}, el("summary", { "data-t": "advanced" }), f.fields.flatMap((c) => {
+    if (c.type !== "coords") return FIELD_ELS[c.type](w, c);
     const id = fieldId(w, c.place || "place");
     const coord = (which, label) => el("div", {}, el("label", { for: id + "-" + which, "data-t": label }),
       el("input", { id: id + "-" + which, type: "text", inputmode: "decimal", onchange: () => {
@@ -441,7 +443,7 @@ const FIELD_ELS = {
       } }));
     return [c.label && el("span", { class: "label", "data-t": c.label }),
       el("div", { class: "row" }, coord("lat", "latitude"), coord("lon", "longitude"))];
-  }), el("p", { id: fieldId(w, "coords-err"), class: "err", hidden: true, "data-err": "" }))],
+  }), f.fields.some((c) => c.type === "coords") && el("p", { id: fieldId(w, "coords-err"), class: "err", hidden: true, "data-err": "" }))],
   secret: (w, f) => {
     const id = fieldId(w, "secret");
     const input = el("input", { id, type: "password", autocomplete: "off", spellcheck: "false", placeholder: f.placeholder,
