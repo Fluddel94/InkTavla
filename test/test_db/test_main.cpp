@@ -36,6 +36,8 @@ struct Dep {
   const char* planned_platform;
   bool cancelled;
   std::vector<int> messages;
+  const char* id = nullptr;            // "journeyId"
+  std::vector<const char*> with = {};  // "journeyID" of "travelsWith"
 };
 
 std::string at(const char* hhmm) { return std::string("2026-12-15T") + hhmm + ":00+01:00"; }
@@ -66,6 +68,8 @@ std::string board(const std::vector<Dep>& deps) {
     t["journeyNumber"] = d.number;
     if (d.line != nullptr) t["line"]["name"] = d.line;
     for (int m : d.messages) o["messages"].add(m);
+    if (d.id != nullptr) o["journeyId"] = d.id;
+    for (const char* w : d.with) o["travelsWith"].add<JsonObject>()["journeyID"] = w;
   }
   JsonObject cause = doc["messages"]["risCauseCodes"].add<JsonObject>();
   cause["messageID"] = 4;
@@ -515,8 +519,9 @@ void test_column_messages() {
   TEST_ASSERT_EQUAL_STRING("S8, S6, RE9 \u2026: Störung an einem Stellwerk", text[0].c_str());
 }
 
-// The messages under the title are those of the trains shown, and these
-// trains carry the warning sign; a message of no train shown is left out.
+// The messages under the title are those of the trains shown, and on step L
+// these trains carry the warning sign (S and M have no room for it); a
+// message of no train shown is left out.
 void test_column_message_marks_its_train() {
   const auto differs = [](const ui::Bitmap& a, const ui::Bitmap& b) {
     for (int y = 0; y < a.height(); y++) {
@@ -527,19 +532,24 @@ void test_column_message_marks_its_train() {
     return false;
   };
   db::ColumnOptions options;
-  options.step = ui::SizeStep::kM;
   options.incident_lines = 0;
+  // Only the sign tells the two S6 apart, on step L.
+  for (ui::SizeStep step : {ui::SizeStep::kS, ui::SizeStep::kM, ui::SizeStep::kL}) {
+    options.step = step;
+    const int w = ui::stepWidth(step);
+    std::vector<Dep> deps = {sample()[4]};
+    ui::Bitmap marked(w, 120);
+    ui::BitmapCanvas marked_canvas(marked);
+    db::drawBoardColumn(marked_canvas, parse(board(deps), config()), options, kNow);
+    deps[0].messages.clear();
+    ui::Bitmap plain(w, 120);
+    ui::BitmapCanvas plain_canvas(plain);
+    db::drawBoardColumn(plain_canvas, parse(board(deps), config()), options, kNow);
+    TEST_ASSERT_EQUAL(step == ui::SizeStep::kL, differs(marked, plain));
+  }
+  options.step = ui::SizeStep::kM;
   const int width = ui::stepWidth(ui::SizeStep::kM);
-  // Only the sign tells the two S6 apart.
-  std::vector<Dep> deps = {sample()[4]};
-  ui::Bitmap marked(width, 120);
-  ui::BitmapCanvas marked_canvas(marked);
-  db::drawBoardColumn(marked_canvas, parse(board(deps), config()), options, kNow);
-  deps[0].messages.clear();
-  ui::Bitmap plain(width, 120);
-  ui::BitmapCanvas plain_canvas(plain);
-  db::drawBoardColumn(plain_canvas, parse(board(deps), config()), options, kNow);
-  TEST_ASSERT_TRUE(differs(marked, plain));
+  std::vector<Dep> deps;
 
   // The answer has its messages, but no train shown is reported for them:
   // no text. Here only the last train, which does not fit, has one.
@@ -574,6 +584,191 @@ void test_column_images() {
   options.note = "Stand 15:08";
   options.note_alert = true;
   drawColumns(b, options, {ui::SizeStep::kM, ui::SizeStep::kL}, "db_columns_split_clock");
+}
+
+// Parts of one train at Talheim Hbf: RB55, RB56 and RB57 split on the way
+// (linked only in a chain), a train with a through coach, a flügel train
+// without the link, and what stays apart.
+std::vector<Dep> parts() {
+  return {
+      {"REGIONAL_TRAIN",
+       "BRB",
+       79556,
+       "RB55",
+       "Waldheim",
+       "15:20",
+       "15:23",
+       "3",
+       nullptr,
+       false,
+       {},
+       "rb55",
+       {"rb56"}},
+      {"REGIONAL_TRAIN",
+       "BRB",
+       79856,
+       "RB57",
+       "Seedorf",
+       "15:20",
+       "15:23",
+       "3",
+       nullptr,
+       false,
+       {3},
+       "rb57",
+       {"rb56"}},
+      {"REGIONAL_TRAIN",
+       "BRB",
+       79656,
+       "RB56",
+       "Bergdorf (Hügelland)",
+       "15:20",
+       "15:25",
+       "3",
+       nullptr,
+       false,
+       {2},
+       "rb56",
+       {"rb55", "rb57"}},
+      {"INTERCITY_TRAIN",
+       "EN",
+       40416,
+       nullptr,
+       "Nordstadt",
+       "15:30",
+       nullptr,
+       "12",
+       nullptr,
+       false,
+       {},
+       "en16",
+       {"ic16", "en06"}},
+      {"INTERCITY_TRAIN",
+       "IC",
+       416,
+       nullptr,
+       "Nordstadt",
+       "15:30",
+       nullptr,
+       "12",
+       nullptr,
+       false,
+       {},
+       "ic16",
+       {"en16", "en06"}},
+      {"INTERCITY_TRAIN",
+       "EN",
+       40406,
+       nullptr,
+       "Ostburg Wschodnia",
+       "15:30",
+       nullptr,
+       "12",
+       nullptr,
+       false,
+       {},
+       "en06",
+       {"en16", "ic16"}},
+      {"REGIONAL_TRAIN",
+       "RE",
+       57931,
+       "RE22",
+       "Flughafen Talheim",
+       "15:40",
+       nullptr,
+       "8",
+       nullptr,
+       false,
+       {}},
+      {"REGIONAL_TRAIN",
+       "RE",
+       57991,
+       "RE22",
+       "Burgdorf",
+       "15:40",
+       nullptr,
+       "8",
+       nullptr,
+       false,
+       {}},
+      // Cancelled, and its replacement under the line "3": two rows.
+      {"CITY_TRAIN", "S", 3120, "S3", "Ostdorf", "15:45", nullptr, "5", nullptr, true, {}},
+      {"CITY_TRAIN", "S", 30120, "3", "Ostdorf", "15:45", nullptr, "5", nullptr, false, {}},
+      // Same line and minute, other platform: two trains.
+      {"REGIONAL_TRAIN", "RB", 4801, "RB7", "Waldheim", "15:50", nullptr, "1", nullptr, false, {}},
+      {"REGIONAL_TRAIN", "RB", 4802, "RB7", "Seestadt", "15:50", nullptr, "2", nullptr, false, {}},
+      // Linked, but at another minute (the link alone is not enough).
+      {"INTER_REGIONAL_TRAIN",
+       "FLX",
+       1328,
+       "30",
+       "Weststadt",
+       "15:55",
+       nullptr,
+       "11",
+       nullptr,
+       false,
+       {},
+       "flx",
+       {"ice"}},
+      {"HIGH_SPEED_TRAIN",
+       "ICE",
+       943,
+       nullptr,
+       "Weststadt",
+       "15:56",
+       nullptr,
+       "11",
+       nullptr,
+       false,
+       {},
+       "ice",
+       {"flx"}},
+  };
+}
+
+void test_parts_of_a_train() {
+  const db::Board b = parse(board(parts()), config());
+  TEST_ASSERT_EQUAL_STRING("RB55,IC 416,RE22,S3,S3,RB7,RB7,FLX 30,ICE 943",
+                           joined(lines(b)).c_str());
+  // The split train: one row with the latest time, the messages of all
+  // parts and the other destinations.
+  const db::Departure& rb = b.departures[0];
+  TEST_ASSERT_EQUAL_STRING("Waldheim", rb.destination.c_str());
+  TEST_ASSERT_EQUAL(5, rb.delayMinutes());
+  TEST_ASSERT_EQUAL(2, rb.messages.size());
+  TEST_ASSERT_EQUAL(2, rb.branches.size());
+  TEST_ASSERT_EQUAL_STRING("RB57", rb.branches[0].line.c_str());
+  TEST_ASSERT_EQUAL_STRING("Seedorf", rb.branches[0].destination.c_str());
+  TEST_ASSERT_EQUAL_STRING("Bergdorf (Hügelland)", rb.branches[1].destination.c_str());
+  // The train, not its through coach; the coach to the same destination is
+  // no branch.
+  const db::Departure& ic = b.departures[1];
+  TEST_ASSERT_EQUAL_STRING("IC", ic.category.c_str());
+  TEST_ASSERT_EQUAL(1, ic.branches.size());
+  TEST_ASSERT_EQUAL_STRING("EN 40406", ic.branches[0].line.c_str());
+  // Without the link: same line, platform and minute.
+  TEST_ASSERT_EQUAL_STRING("Burgdorf", b.departures[2].branches[0].destination.c_str());
+  TEST_ASSERT_TRUE(b.departures[3].cancelled);
+  TEST_ASSERT_FALSE(b.departures[4].cancelled);
+  TEST_ASSERT_TRUE(b.departures[5].branches.empty());
+  // A line of digits only gets the category: "FLX 30", "S3".
+  TEST_ASSERT_TRUE(b.departures[4].kind == db::Kind::kSuburban);
+  TEST_ASSERT_EQUAL_STRING("FLX", b.departures[7].category.c_str());
+  TEST_ASSERT_EQUAL_STRING("FLX 30", joined(lines(parse(board(parts()), config(R"({
+    "filter": ["flx30"], "filter_mode": "only"})"))))
+                                         .c_str());
+  // The filter sees each part: without the RB57 the others are still one.
+  const db::Board hidden = parse(board(parts()), config(R"({"filter": ["Seedorf"]})"));
+  TEST_ASSERT_EQUAL(1, hidden.departures[0].branches.size());
+  TEST_ASSERT_EQUAL_STRING("Bergdorf (Hügelland)",
+                           hidden.departures[0].branches[0].destination.c_str());
+
+  db::ColumnOptions options;
+  options.station = b.station;
+  options.incident_lines = 1;
+  drawColumns(b, options, {ui::SizeStep::kS, ui::SizeStep::kM, ui::SizeStep::kL},
+              "db_columns_parts");
 }
 
 void test_replay_and_source() {
@@ -624,6 +819,7 @@ int main() {
   RUN_TEST(test_column_messages);
   RUN_TEST(test_column_message_marks_its_train);
   RUN_TEST(test_column_images);
+  RUN_TEST(test_parts_of_a_train);
   RUN_TEST(test_replay_and_source);
   RUN_TEST(test_setup_answers);
   return UNITY_END();

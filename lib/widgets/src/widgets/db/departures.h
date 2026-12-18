@@ -39,7 +39,8 @@ struct Message {
 };
 
 struct Departure {
-  // As shown: the line ("S5", "RE76"), else category and number ("ICE 586").
+  // As shown: the line ("S5", "RE76"), else category and number ("ICE 586");
+  // a line of digits only gets the category ("FLX 30", "S3").
   std::string line;
   // The category ("ICE", "RE", "S"): the short form when the line is too
   // long for its symbol.
@@ -55,6 +56,13 @@ struct Departure {
   bool cancelled = false;  // at this station or the whole trip
   // Its disruptions, in the order of the answer, each once.
   std::vector<Message> messages;
+  // The other parts of the same train that go elsewhere (a train that is
+  // split on the way): line and destination, each destination once.
+  struct Branch {
+    std::string line;
+    std::string destination;
+  };
+  std::vector<Branch> branches;
 
   // Whole minutes, never negative (early is on time).
   int delayMinutes() const;
@@ -101,7 +109,15 @@ int64_t parseTime(const char* text);
 bool passesFilter(const Departure& departure, const Config& config);
 
 // Reads the answer: the departures of the chosen kinds that pass the filter,
-// ordered by their best known time, at most max_departures. The API cuts
+// ordered by their best known time, at most max_departures. The parts of one
+// train are one departure: the API lists each part under its own number
+// ("IC 416" and "EN 40416", or "RB55", "RB56" and "RB57" split on the way)
+// and links them with "travelsWith"; parts without the link count as one
+// train if they leave at the same planned minute from the same platform
+// with the same line. Cancelled parts stay apart from running ones. Of the
+// parts the one with the shortest label is shown (the train, not the
+// through coach "EN 40416"), the others with another destination become
+// its branches. The API cuts
 // each kind of train after its entries ("meta.truncatedTransportTypes");
 // departures after the last one of such a kind are left out, so that no
 // trains are missing in between. False if doc is not a departure board.

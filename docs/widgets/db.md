@@ -93,18 +93,27 @@ trains (the S-Bahn belongs to the regional trains). Rows of 28 px:
   kind and number. On step S long-distance trains show only their kind
   ("ICE"). A label wider than "FLX 1234" shows only its kind too; on step
   L the limit is wider, so that night trains and TGVs keep their numbers
-  ("NJ 40420", "TGV 9577"). All destinations start at the same place,
-  after the widest symbol shown.
+  ("NJ 40420", "TGV 9577"). A line of digits only gets its kind ("FLX
+  30", "S3"). All destinations start at the same place, after the widest
+  symbol shown.
 - **Destination:** without the part of a station ("München Hbf
   Gl.27-36" → "München Hbf"); a part in brackets goes first when the name
   does not fit.
+- **One row per train:** DB lists the parts of a train under their own
+  numbers, a train split on the way ("RB55", "RB56", "RB57") as well as
+  through coaches ("IC 416" and "EN 40416"). They are one row with the
+  shortest label and all destinations, shortened evenly when they do not
+  fit ("Przemy./Warsza."); the row has the messages of all parts. Parts
+  count as one train when DB links them, or when they leave at the same
+  planned minute from the same platform with the same line. A cancelled
+  part keeps its own row.
 - **Platform:** only on step L, before the time ("Gl. 12"); a changed
   platform is white on black.
 - **Time:** planned time and delay (`15:15 +9`, at most `+99`) or the
   actual time (`15:24`). A cancelled train keeps its planned time struck
-  through. A warning sign before the platform or the time marks a
+  through. On step L a warning sign before the platform marks a
   cancelled train and every train with a message, also when the text is
-  off.
+  off; steps S and M have no room for it.
 
 A cancelled train among the next two, within the next hour, is named in
 the sentence of the band ("Der RE9 um 15:15 nach Augsburg fällt aus, der
@@ -139,7 +148,7 @@ secret of the display, never part of the file.
 | `filter` | list | `[]` | Words of the [filter](#filter), at most 10 of at most 32 bytes. |
 | `filter_mode` | `"hide"`, `"only"` | `"hide"` | `"hide"`: show all except the matching trains; `"only"`: only them. |
 | `time_format` | `"delay"`, `"clock"` | `"delay"` | Planned time with delay (`15:15 +9`) or the actual time (`15:24`). |
-| `incidents` | `0`, `1`, `2` | `1` | Most lines of the disruption text under the station. `0` hides the text only; the warning signs at the trains stay. |
+| `incidents` | `0`, `1`, `2` | `1` | Most lines of the disruption text under the station. `0` hides the text only; the warning signs at the trains (step L) stay. |
 | `split` | `true`, `false` | `false` | Two sections: long-distance, then regional trains with the S-Bahn. |
 | `band` | `true`, `false` | `true` | Mention a cancelled train in the sentence of the band. Only `false` is saved. |
 

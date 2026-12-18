@@ -103,6 +103,73 @@ std::string messageText(JsonVariantConst message) {
   return full;
 }
 
+// A departure as read, with what links it to the other parts of its train.
+struct Part {
+  Departure departure;
+  std::string id;                     // "journeyId"
+  std::vector<std::string> partners;  // "journeyID" of "travelsWith"
+};
+
+bool sameTrain(const Part& a, const Part& b) {
+  const Departure& x = a.departure;
+  const Departure& y = b.departure;
+  if (x.planned != y.planned || x.cancelled != y.cancelled) return false;
+  const auto linked = [](const Part& p, const std::string& id) {
+    return !id.empty() && std::find(p.partners.begin(), p.partners.end(), id) != p.partners.end();
+  };
+  if (linked(a, b.id) || linked(b, a.id)) return true;
+  return !x.platform.empty() && x.platform == y.platform && x.line == y.line;
+}
+
+// The parts of each train made one departure (see parseBoard), in the order
+// of their first part.
+std::vector<Departure> joinParts(std::vector<Part>& parts) {
+  const size_t n = parts.size();
+  std::vector<size_t> train(n);  // index of the first part of its train
+  for (size_t i = 0; i < n; i++) {
+    train[i] = i;
+    for (size_t j = 0; j < i; j++) {
+      if (train[j] == train[i] || !sameTrain(parts[i], parts[j])) continue;
+      // Joins two trains if a part links both (A, C, B with A-B, B-C).
+      const size_t from = std::max(train[i], train[j]);
+      const size_t to = std::min(train[i], train[j]);
+      for (size_t k = 0; k <= i; k++) {
+        if (train[k] == from) train[k] = to;
+      }
+    }
+  }
+  std::vector<Departure> out;
+  for (size_t first = 0; first < n; first++) {
+    if (train[first] != first) continue;
+    std::vector<Departure*> members;
+    for (size_t i = first; i < n; i++) {
+      if (train[i] == first) members.push_back(&parts[i].departure);
+    }
+    std::stable_sort(members.begin(), members.end(), [](const Departure* a, const Departure* b) {
+      return a->line.size() < b->line.size();
+    });
+    Departure shown = std::move(*members[0]);
+    for (size_t m = 1; m < members.size(); m++) {
+      Departure& d = *members[m];
+      shown.expected = std::max(shown.expected, d.expected);
+      shown.platform_changed = shown.platform_changed || d.platform_changed;
+      for (Message& message : d.messages) {
+        if (std::none_of(shown.messages.begin(), shown.messages.end(),
+                         [&](const Message& x) { return x.text == message.text; })) {
+          shown.messages.push_back(std::move(message));
+        }
+      }
+      const bool known =
+          d.destination == shown.destination ||
+          std::any_of(shown.branches.begin(), shown.branches.end(),
+                      [&](const Departure::Branch& b) { return b.destination == d.destination; });
+      if (!known) shown.branches.push_back({d.line, d.destination});
+    }
+    out.push_back(std::move(shown));
+  }
+  return out;
+}
+
 }  // namespace
 
 std::string clockText(int64_t utc) {
@@ -160,7 +227,10 @@ const JsonDocument& boardFilter() {
   static const JsonDocument filter = [] {
     JsonDocument f;
     JsonObject d = f["departures"].add<JsonObject>();
-    for (const char* key : {"time", "timeSchedule", "cancelled", "messages"}) d[key] = true;
+    for (const char* key : {"time", "timeSchedule", "cancelled", "messages", "journeyId"}) {
+      d[key] = true;
+    }
+    d["travelsWith"].add<JsonObject>()["journeyID"] = true;
     d["platform"]["name"] = true;
     d["platformSchedule"]["name"] = true;
     d["journeyInfo"]["destination"]["evaNumber"] = true;
@@ -273,7 +343,7 @@ bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures
     if (last >= 0) end = std::min(end, last);
   }
 
-  std::vector<Departure> result;
+  std::vector<Part> result;
   for (JsonObjectConst d : departures) {
     JsonObjectConst t = d["transport"];
     Departure dep;
@@ -287,7 +357,11 @@ bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures
     const char* category = t["category"];
     dep.category = category != nullptr ? category : "";
     const char* line = t["line"]["name"];
-    if (line != nullptr && *line != '\0') {
+    if (line != nullptr && std::isdigit(static_cast<unsigned char>(*line))) {
+      // "30" of a Flixtrain: "FLX 30"; short categories without the space
+      // like the other lines ("S3").
+      dep.line = dep.category + (dep.category.size() > 2 ? " " : "") + line;
+    } else if (line != nullptr && *line != '\0') {
       dep.line = line;
     } else {
       dep.line = dep.category;
@@ -319,15 +393,21 @@ bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures
       }
     }
     if (!passesFilter(dep, config)) continue;
-    result.push_back(std::move(dep));
+    Part part{std::move(dep), d["journeyId"] | "", {}};
+    for (JsonVariantConst p : d["travelsWith"].as<JsonArrayConst>()) {
+      const char* id = p["journeyID"];
+      if (id != nullptr) part.partners.push_back(id);
+    }
+    result.push_back(std::move(part));
   }
-  std::stable_sort(result.begin(), result.end(),
+  std::vector<Departure> trains = joinParts(result);
+  std::stable_sort(trains.begin(), trains.end(),
                    [](const Departure& a, const Departure& b) { return a.expected < b.expected; });
   // At most max_departures of the long-distance and of the other trains
   // each, so that both sections of the split view have theirs.
   size_t long_distance = 0;
   size_t others = 0;
-  for (Departure& d : result) {
+  for (Departure& d : trains) {
     size_t& count = d.kind == Kind::kLongDistance ? long_distance : others;
     if (count >= max_departures) continue;
     count++;

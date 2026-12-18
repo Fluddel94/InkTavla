@@ -72,6 +72,18 @@ std::string fitDestination(const std::string& name, int width) {
   return ui::fitText(destinationFont(), withoutBrackets(name), width);
 }
 
+// "Przemysl Glowny/Warszawa Wschodnia": the destinations of all parts of
+// the train, shortened evenly.
+std::string fitDestinations(const Departure& d, int width) {
+  if (d.branches.empty()) return fitDestination(d.destination, width);
+  std::string all = d.destination;
+  for (const Departure::Branch& b : d.branches) all += "/" + b.destination;
+  if (ui::textWidth(destinationFont(), all) <= width) return all;
+  all = withoutBrackets(d.destination);
+  for (const Departure::Branch& b : d.branches) all += "/" + withoutBrackets(b.destination);
+  return ui::fitEvenly(destinationFont(), all, width);
+}
+
 struct Group {
   std::string title;  // "" for one list
   std::vector<const Departure*> departures;
@@ -221,16 +233,17 @@ void drawRow(ui::Canvas& c, const Departure& d, const RowLayout& layout, int top
   const int next =
       layout.platform_x > 0 ? layout.platform_x : layout.time_right - layout.time_width;
   int dest_right = next - kTimeGap;
-  if (d.cancelled || !d.messages.empty()) {
-    // The warning sign before the platform (step L) or the time, for a
-    // cancellation and for every train whose message the notice text can
-    // show; it shortens only the destination of its own row.
+  if (options.step == ui::SizeStep::kL && (d.cancelled || !d.messages.empty())) {
+    // The warning sign before the platform (or the time), for a cancellation and for every
+    // train whose message the notice text can show; it shortens only the
+    // destination of its own row. Steps S and M have no room for it (a
+    // cancellation still has its time struck through).
     const int sign_x = next - kSignGap - ui::warningSignWidth(kWarningHeight);
     ui::drawWarningSign(c, sign_x, centre + 8, kWarningHeight);
     dest_right = sign_x - kSignGap;
   }
   ui::drawText(c, destinationFont(), layout.dest_x, baseline,
-               fitDestination(d.destination, dest_right - layout.dest_x));
+               fitDestinations(d, dest_right - layout.dest_x));
 
   if (layout.platform_x > 0 && !d.platform.empty()) {
     const std::string platform = platformText(d, options.language);

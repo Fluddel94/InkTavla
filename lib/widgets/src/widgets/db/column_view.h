@@ -4,9 +4,11 @@
 // train symbol, the disruption messages of the shown trains (off, 1 or 2
 // lines), then one list or two sections (long-distance, regional with the
 // S-Bahn) down to the bottom of the column. Rows of 28 px: line symbol,
-// destination (all starting at the same place), on step L the platform,
-// and the time ("15:15 +9" or "15:24"); a cancelled train gets a warning
-// sign and its planned time struck through.
+// destination (all starting at the same place; a train split on the way
+// shows all, "Przemysl Glowny/Warszawa Wschodnia"), on step L the platform,
+// and the time ("15:15 +9" or "15:24"); a cancelled train has its planned
+// time struck through. On step L a warning sign marks the trains that are
+// cancelled or have a message.
 
 #include <string>
 #include <vector>
