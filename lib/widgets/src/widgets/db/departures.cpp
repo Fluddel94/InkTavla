@@ -76,16 +76,31 @@ std::string withoutPlatforms(std::string name) {
   return name;
 }
 
-// A disruption: its text up to the first line break (the rest are dates and
-// links); the cause of a delay as it is.
-std::string messageText(JsonVariantConst message) {
-  const char* text = message["descriptions"][0]["text"];
-  if (text == nullptr) return "";
-  std::string s = text;
-  const size_t end = s.find('\n');
-  if (end != std::string::npos) s.resize(end);
-  while (!s.empty() && (s.back() == ' ' || s.back() == '\r')) s.pop_back();
+// The first line of a text (the rest are dates and links), with runs of
+// spaces made one.
+std::string firstLine(const char* text) {
+  std::string s;
+  for (const char* p = text; *p != '\0' && *p != '\n'; p++) {
+    if (*p == '\r') continue;
+    if (*p == ' ' && (s.empty() || s.back() == ' ')) continue;
+    s += *p;
+  }
+  while (!s.empty() && s.back() == ' ') s.pop_back();
   return s;
+}
+
+// A disruption: its short text if that is shorter and says something
+// ("S1 und S3 derzeit über Dammtor." rather than three sentences); a very
+// short one is often only a heading ("Information.", "Grund: Bauarbeiten"),
+// then the first line of the long text.
+std::string messageText(JsonVariantConst message) {
+  constexpr size_t kMinShort = 20;
+  const char* text = message["descriptions"][0]["text"];
+  const char* text_short = message["descriptions"][0]["textShort"];
+  const std::string full = text != nullptr ? firstLine(text) : "";
+  const std::string brief = text_short != nullptr ? firstLine(text_short) : "";
+  if (brief.size() >= kMinShort && (full.empty() || brief.size() < full.size())) return brief;
+  return full;
 }
 
 }  // namespace
@@ -158,11 +173,12 @@ const JsonDocument& boardFilter() {
     JsonObject s = f["stopPlaces"].add<JsonObject>();
     s["evaNumber"] = true;
     s["localizedNames"].add<JsonObject>()["name"] = true;
-    for (const char* list : {"disruptions", "risCauseCodes"}) {
-      JsonObject m = f["messages"][list].add<JsonObject>();
-      m["messageID"] = true;
-      m["descriptions"].add<JsonObject>()["text"] = true;
-    }
+    JsonObject m = f["messages"]["disruptions"].add<JsonObject>();
+    m["messageID"] = true;
+    m["displayPriority"] = true;
+    JsonObject text = m["descriptions"].add<JsonObject>();
+    text["text"] = true;
+    text["textShort"] = true;
     return f;
   }();
   return filter;
@@ -232,10 +248,12 @@ bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures
     names[eva] = firstName(s["localizedNames"]);
     if (config.station == eva) board.station = names[eva];
   }
-  std::map<int, std::string> messages;  // ID -> text
-  for (const char* list : {"disruptions", "risCauseCodes"}) {
-    for (JsonObjectConst m : doc["messages"][list].as<JsonArrayConst>()) {
-      if (m["messageID"].is<int>()) messages[m["messageID"].as<int>()] = messageText(m);
+  constexpr int kLowestPriority = 60;
+  std::map<int, Message> messages;  // ID -> disruption
+  for (JsonObjectConst m : doc["messages"]["disruptions"].as<JsonArrayConst>()) {
+    const int priority = m["displayPriority"] | 0;
+    if (m["messageID"].is<int>() && priority < kLowestPriority) {
+      messages[m["messageID"].as<int>()] = {messageText(m), priority};
     }
   }
 
@@ -293,9 +311,10 @@ bool parseBoard(JsonObjectConst doc, const Config& config, size_t max_departures
     dep.cancelled = d["cancelled"].as<bool>() || d["journeyInfo"]["journeyCancelled"].as<bool>();
     for (JsonVariantConst id : d["messages"].as<JsonArrayConst>()) {
       const auto found = messages.find(id.as<int>());
-      if (found == messages.end() || found->second.empty()) continue;
-      if (std::find(dep.messages.begin(), dep.messages.end(), found->second) ==
-          dep.messages.end()) {
+      if (found == messages.end() || found->second.text.empty()) continue;
+      const std::string& text = found->second.text;
+      if (std::none_of(dep.messages.begin(), dep.messages.end(),
+                       [&](const Message& m) { return m.text == text; })) {
         dep.messages.push_back(found->second);
       }
     }

@@ -1,6 +1,7 @@
 #include "widgets/db/column_view.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 
 #include "core/time.h"
@@ -97,6 +98,7 @@ int rowsThatFit(int height, int sections) {
 // A message and the lines of the shown trains it is reported for.
 struct Incident {
   std::string message;
+  int priority = 0;
   std::vector<std::string> lines;
 };
 
@@ -107,18 +109,41 @@ std::vector<Incident> shownIncidents(const std::vector<Group>& groups,
     const size_t count = std::min<size_t>(std::max(0, rows[g]), groups[g].departures.size());
     for (size_t i = 0; i < count; i++) {
       const Departure& d = *groups[g].departures[i];
-      for (const std::string& m : d.messages) {
+      for (const Message& m : d.messages) {
         auto it = std::find_if(result.begin(), result.end(),
-                               [&](const Incident& x) { return x.message == m; });
+                               [&](const Incident& x) { return x.message == m.text; });
         if (it == result.end()) {
-          result.push_back({m, {d.line}});
+          result.push_back({m.text, m.priority, {d.line}});
         } else if (std::find(it->lines.begin(), it->lines.end(), d.line) == it->lines.end()) {
           it->lines.push_back(d.line);
         }
       }
     }
   }
+  // The most important first; equal ones in the order of the trains.
+  std::stable_sort(result.begin(), result.end(),
+                   [](const Incident& a, const Incident& b) { return a.priority < b.priority; });
   return result;
+}
+
+// True if the text names the line, spaces and case left out ("Linie RB 26"
+// names the RB26), and not as the start of another one ("S11" is not the S1).
+bool mentions(const std::string& text, const std::string& line) {
+  const auto squeeze = [](const std::string& s) {
+    std::string out;
+    for (char ch : s) {
+      if (ch != ' ') out += static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    }
+    return out;
+  };
+  const std::string t = squeeze(text);
+  const std::string l = squeeze(line);
+  if (l.empty()) return false;
+  for (size_t at = t.find(l); at != std::string::npos; at = t.find(l, at + 1)) {
+    const size_t end = at + l.size();
+    if (end == t.size() || !std::isdigit(static_cast<unsigned char>(t[end]))) return true;
+  }
+  return false;
 }
 
 bool showsSeveralLines(const std::vector<Group>& groups, const std::vector<int>& rows) {
@@ -155,12 +180,14 @@ IncidentPlan planIncidents(int canvas_height, int width, const std::vector<Group
     const std::vector<Incident> incidents = shownIncidents(groups, rows);
     if (incidents.empty()) break;
     // "RE9: Reparatur an einer Weiche" if the shown trains are of several
-    // lines, unless the message starts with its line already ("S6 -
-    // Bauarbeiten …", as disruptions do).
+    // lines, unless the message names one of them already ("S6 -
+    // Bauarbeiten …", "bei den Zügen der Linie RB 26").
     const Incident& first = incidents[0];
     std::string text;
-    if (showsSeveralLines(groups, rows) &&
-        first.message.compare(0, first.lines[0].size(), first.lines[0]) != 0) {
+    const bool named =
+        std::any_of(first.lines.begin(), first.lines.end(),
+                    [&](const std::string& l) { return mentions(first.message, l); });
+    if (showsSeveralLines(groups, rows) && !named) {
       for (const std::string& l : first.lines) text += (text.empty() ? "" : ", ") + l;
       text += ": ";
     }
@@ -197,9 +224,10 @@ void drawRow(ui::Canvas& c, const Departure& d, const RowLayout& layout, int top
   const int next =
       layout.platform_x > 0 ? layout.platform_x : layout.time_right - layout.time_width;
   int dest_right = next - kTimeGap;
-  if (d.cancelled) {
-    // The warning sign before the platform (step L) or the time; it shortens
-    // only the destination of its own row.
+  if (d.cancelled || !d.messages.empty()) {
+    // The warning sign before the platform (step L) or the time, for a
+    // cancellation and for every train whose message the notice text can
+    // show; it shortens only the destination of its own row.
     const int sign_x = next - kSignGap - ui::warningSignWidth(kWarningHeight);
     ui::drawWarningSign(c, sign_x, centre + 8, kWarningHeight);
     dest_right = sign_x - kSignGap;

@@ -79,8 +79,13 @@ The widget fits every column, from step S (214 px), see
 ## The column
 
 The title is the station with a train symbol. Below it the disruption
-messages of the trains shown (off, 1 or 2 lines, with "+n" for more), then
-one list or, with **two sections**, long-distance trains and regional
+messages of the trains shown (off, 1 or 2 lines, with "+n" for more): the
+most important first, as DB ranks them, in its short form when that says
+enough, and without the line in front when the text names it. A message
+of no train shown is left out, and so are the causes of delays
+("Verspätung aus vorheriger Fahrt"): the delay is in the row. Messages
+of the lowest rank DB gives are left out too: notes on equipment and
+access ("Fahrzeug ohne WLAN"), but also long planned construction work. Then one list or, with **two sections**, long-distance trains and regional
 trains (the S-Bahn belongs to the regional trains). Rows of 28 px:
 
 - **Line symbol:** S-Bahn as a pill ("S8"), other trains in a frame
@@ -97,7 +102,9 @@ trains (the S-Bahn belongs to the regional trains). Rows of 28 px:
   platform is white on black.
 - **Time:** planned time and delay (`15:15 +9`, at most `+99`) or the
   actual time (`15:24`). A cancelled train keeps its planned time struck
-  through, with a warning sign before the platform or the time.
+  through. A warning sign before the platform or the time marks a
+  cancelled train and every train with a message, also when the text is
+  off.
 
 A cancelled train among the next two, within the next hour, is named in
 the sentence of the band ("Der RE9 um 15:15 nach Augsburg fällt aus, der
@@ -132,7 +139,7 @@ secret of the display, never part of the file.
 | `filter` | list | `[]` | Words of the [filter](#filter), at most 10 of at most 32 bytes. |
 | `filter_mode` | `"hide"`, `"only"` | `"hide"` | `"hide"`: show all except the matching trains; `"only"`: only them. |
 | `time_format` | `"delay"`, `"clock"` | `"delay"` | Planned time with delay (`15:15 +9`) or the actual time (`15:24`). |
-| `incidents` | `0`, `1`, `2` | `1` | Most lines of the disruption text under the station. `0` hides the text only. |
+| `incidents` | `0`, `1`, `2` | `1` | Most lines of the disruption text under the station. `0` hides the text only; the warning signs at the trains stay. |
 | `split` | `true`, `false` | `false` | Two sections: long-distance, then regional trains with the S-Bahn. |
 | `band` | `true`, `false` | `true` | Mention a cancelled train in the sentence of the band. Only `false` is saved. |
 

@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Widget **DB departures** (`db`): live trains of one station in Germany
   (long-distance, regional, S-Bahn) from the OpenBoards API of Deutsche
   Bahn, with delays, platforms (step L), cancellations, disruption
-  messages and a cancelled train in the band sentence. Every user needs an
+  messages of the trains shown (these trains with a warning sign) and a
+  cancelled train in the band sentence. Every user needs an
   own free access in the DB API Marketplace (client ID and API key); the
   settings page has a guide, **Zugang testen** / **Test access** and
   **Bahnhof prüfen** / **Check station**. Kinds of trains, a filter ("all

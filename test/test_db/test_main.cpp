@@ -68,12 +68,25 @@ std::string board(const std::vector<Dep>& deps) {
     for (int m : d.messages) o["messages"].add(m);
   }
   JsonObject cause = doc["messages"]["risCauseCodes"].add<JsonObject>();
-  cause["messageID"] = 3;
-  cause["descriptions"][0]["text"] = "Reparatur an einer Weiche";
+  cause["messageID"] = 4;
+  cause["descriptions"][0]["text"] = "Verspätung aus vorheriger Fahrt";
   JsonObject dis = doc["messages"]["disruptions"].add<JsonObject>();
   dis["messageID"] = 2;
+  dis["displayPriority"] = 20;
   dis["descriptions"][0]["text"] =
-      "S6 - Bauarbeiten zwischen Talheim und Burgdorf\nWeitere Informationen unter …";
+      "S6 - Bauarbeiten  zwischen Talheim und Burgdorf\nWeitere Informationen unter …";
+  dis["descriptions"][0]["textShort"] = "Information.";
+  JsonObject weiche = doc["messages"]["disruptions"].add<JsonObject>();
+  weiche["messageID"] = 3;
+  weiche["displayPriority"] = 50;
+  JsonObject wlan = doc["messages"]["disruptions"].add<JsonObject>();
+  wlan["messageID"] = 5;
+  wlan["displayPriority"] = 60;
+  wlan["descriptions"][0]["text"] = "Fahrzeug ohne WLAN und Wagen der 1. Klasse.";
+  weiche["descriptions"][0]["text"] =
+      "Wegen einer Reparatur an einer Weiche kommt es bei den Zügen der Linie RE 9 zu "
+      "Verspätungen.\nWeitere Informationen unter …";
+  weiche["descriptions"][0]["textShort"] = "RE 9: Reparatur an einer Weiche";
   JsonObject attr = doc["messages"]["attributes"].add<JsonObject>();
   attr["messageID"] = 1;
   attr["descriptions"][0]["text"] = "Fahrradmitnahme begrenzt möglich";
@@ -95,7 +108,7 @@ const std::vector<Dep>& sample() {
        "6",
        nullptr,
        false,
-       {1}},
+       {1, 5}},
       {"REGIONAL_TRAIN",
        "RE",
        4076,
@@ -106,7 +119,7 @@ const std::vector<Dep>& sample() {
        "9",
        nullptr,
        false,
-       {3, 1}},
+       {3, 4, 1}},
       {"HIGH_SPEED_TRAIN",
        "ICE",
        514,
@@ -328,10 +341,17 @@ void test_parse_board() {
   TEST_ASSERT_EQUAL_STRING("Seestadt Hbf", re9.destination.c_str());
   TEST_ASSERT_EQUAL(9, re9.delayMinutes());
   TEST_ASSERT_EQUAL_STRING("RE", re9.category.c_str());
-  TEST_ASSERT_EQUAL(1, re9.messages.size());  // the attribute is not a message
-  TEST_ASSERT_EQUAL_STRING("Reparatur an einer Weiche", re9.messages[0].c_str());
+  // The cause of the delay and the attribute are no messages; the short
+  // text is shorter, so it is taken.
+  TEST_ASSERT_EQUAL(1, re9.messages.size());
+  TEST_ASSERT_EQUAL_STRING("RE 9: Reparatur an einer Weiche", re9.messages[0].text.c_str());
+  TEST_ASSERT_EQUAL(50, re9.messages[0].priority);
+  // The lowest rank (a note on the equipment) is no message either.
+  TEST_ASSERT_TRUE(b.departures[1].messages.empty());
+  // "Information." is too short to say anything: the long text, its first
+  // line, one space between the words.
   TEST_ASSERT_EQUAL_STRING("S6 - Bauarbeiten zwischen Talheim und Burgdorf",
-                           b.departures[2].messages[0].c_str());
+                           b.departures[2].messages[0].text.c_str());
   const db::Departure& ice = b.departures[4];
   TEST_ASSERT_TRUE(ice.kind == db::Kind::kLongDistance);
   TEST_ASSERT_TRUE(ice.platform_changed);
@@ -467,6 +487,67 @@ void test_column_messages() {
   options.incident_lines = 0;
   TEST_ASSERT_EQUAL(8, db::drawBoardColumn(canvas, b, options, kNow, &text));
   TEST_ASSERT_TRUE(text.empty());
+
+  // The more important message first, though the S8 with the other comes
+  // earlier.
+  std::vector<Dep> deps = sample();
+  deps[1].messages = {3};
+  options.incident_lines = 2;
+  db::drawBoardColumn(canvas, parse(board(deps), config()), options, kNow, &text);
+  TEST_ASSERT_EQUAL_STRING("S6 - Bauarbeiten zwischen Talheim und Burgdorf", text[0].c_str());
+  TEST_ASSERT_EQUAL_STRING("+1", text[1].c_str());
+  // A message that names its line ("RE 9") gets no "RE9:" in front, also
+  // when several lines are shown.
+  deps[4].messages.clear();
+  db::drawBoardColumn(canvas, parse(board(deps), config()), options, kNow, &text);
+  TEST_ASSERT_EQUAL(1, text.size());
+  TEST_ASSERT_EQUAL_STRING("RE 9: Reparatur an einer Weiche", text[0].c_str());
+}
+
+// The messages under the title are those of the trains shown, and these
+// trains carry the warning sign; a message of no train shown is left out.
+void test_column_message_marks_its_train() {
+  const auto differs = [](const ui::Bitmap& a, const ui::Bitmap& b) {
+    for (int y = 0; y < a.height(); y++) {
+      for (int x = 0; x < a.width(); x++) {
+        if (a.get(x, y) != b.get(x, y)) return true;
+      }
+    }
+    return false;
+  };
+  db::ColumnOptions options;
+  options.step = ui::SizeStep::kM;
+  options.incident_lines = 0;
+  const int width = ui::stepWidth(ui::SizeStep::kM);
+  // Only the sign tells the two S6 apart.
+  std::vector<Dep> deps = {sample()[4]};
+  ui::Bitmap marked(width, 120);
+  ui::BitmapCanvas marked_canvas(marked);
+  db::drawBoardColumn(marked_canvas, parse(board(deps), config()), options, kNow);
+  deps[0].messages.clear();
+  ui::Bitmap plain(width, 120);
+  ui::BitmapCanvas plain_canvas(plain);
+  db::drawBoardColumn(plain_canvas, parse(board(deps), config()), options, kNow);
+  TEST_ASSERT_TRUE(differs(marked, plain));
+
+  // The answer has its messages, but no train shown is reported for them:
+  // no text. Here only the last train, which does not fit, has one.
+  options.incident_lines = 2;
+  std::vector<std::string> text;
+  deps = sample();
+  for (Dep& d : deps) d.messages.clear();
+  ui::Bitmap bitmap(width, 260);
+  ui::BitmapCanvas canvas(bitmap);
+  TEST_ASSERT_EQUAL(
+      8, db::drawBoardColumn(canvas, parse(board(deps), config()), options, kNow, &text));
+  TEST_ASSERT_TRUE(text.empty());
+  ui::Bitmap small(width, 120);
+  ui::BitmapCanvas small_canvas(small);
+  deps.back().messages = {2};
+  const db::Board b = parse(board(deps), config());
+  TEST_ASSERT_EQUAL(1, b.departures.back().messages.size());
+  TEST_ASSERT_LESS_THAN(8, db::drawBoardColumn(small_canvas, b, options, kNow, &text));
+  TEST_ASSERT_TRUE(text.empty());
 }
 
 void test_column_images() {
@@ -530,6 +611,7 @@ int main() {
   RUN_TEST(test_symbol_label);
   RUN_TEST(test_band_part);
   RUN_TEST(test_column_messages);
+  RUN_TEST(test_column_message_marks_its_train);
   RUN_TEST(test_column_images);
   RUN_TEST(test_replay_and_source);
   RUN_TEST(test_setup_answers);

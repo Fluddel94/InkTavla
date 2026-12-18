@@ -10,6 +10,11 @@
 // long-distance trains only a category and number ("ICE", 586). The
 // destination is an EVA number whose name is in "stopPlaces"; messages are
 // IDs into the lists of "messages" (disruptions, causes of delays, notes).
+// Only the disruptions are kept: a cause of delay ("Verspätung aus
+// vorheriger Fahrt") explains a delay the row shows anyway. Of these, the
+// lowest rank ("displayPriority" 60, effect "other" or "modified service")
+// is left out too: it holds notes on equipment and access ("Fahrzeug ohne
+// WLAN") as well as long planned construction work.
 
 #include <ArduinoJson.h>
 
@@ -27,6 +32,12 @@ enum class Kind : uint8_t {
   kSuburban,      // CITY_TRAIN (S-Bahn)
 };
 
+// A disruption reported for a train.
+struct Message {
+  std::string text;
+  int priority = 0;  // "displayPriority": the lower, the more important
+};
+
 struct Departure {
   // As shown: the line ("S5", "RE76"), else category and number ("ICE 586").
   std::string line;
@@ -42,8 +53,8 @@ struct Departure {
   std::string platform;  // "" if none
   bool platform_changed = false;
   bool cancelled = false;  // at this station or the whole trip
-  // Disruptions and causes of delays, in the order of the answer, each once.
-  std::vector<std::string> messages;
+  // Its disruptions, in the order of the answer, each once.
+  std::vector<Message> messages;
 
   // Whole minutes, never negative (early is on time).
   int delayMinutes() const;
