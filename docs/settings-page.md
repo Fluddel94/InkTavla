@@ -2,7 +2,7 @@
 
 Everything on the display is set up in a browser, on a phone or a computer
 in the same Wi-Fi as the display. The page is in the language of the
-display (German or English, page *Layout und Darstellung*). What each
+display (German or English, page *Widgets und Layout*). What each
 setting does is described on the pages of the [widgets](../README.md#widgets)
 and in [configuration.md](configuration.md).
 
@@ -56,7 +56,7 @@ a row shows at most one mark: **n Fehler** / **n errors**, **Einrichten** /
 calendar without an address, route without a key, start or goal) or **geändert** / **changed** (differs from
 the settings as loaded, not saved yet). In a window at least 860 px wide
 the overview stays on the left and the chosen page is shown on the right
-(without a page chosen, "Layout und Darstellung"). The bar with **Speichern und neu starten** / **Save
+(without a page chosen, "Widgets und Layout"). The bar with **Speichern und neu starten** / **Save
 and restart** is at the bottom of every page (on the overview only once
 something is changed); it saves the changes of all pages at once. A row
 whose page has an entry to correct shows **1 Fehler** / **1 error**; a
@@ -65,7 +65,7 @@ overview, with a link to its page. At the top of the page of a widget that
 has something for the band (departures, weather, calendar, route) is a switch that
 turns its part of the band sentence on or off (on by default, the calendar off).
 
-- **Layout und Darstellung / Layout and display:** the arrangement of the
+- **Widgets und Layout / Widgets and layout:** the arrangement of the
   screen (band + 3 or band + 2) and a sketch of the display (the band shows
   an example with the date and time of the phone; its sentence follows the
   band switches of the widgets – one widget alone with a longer example,

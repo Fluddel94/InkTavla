@@ -58,7 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wind of tomorrow follows the sentence about tomorrow without a second
   "Morgen" ("Stürmisch, Sturmböen möglich."). In the afternoon the longest
   form says "Morgen ebenso, bis 8°." when tomorrow brings the same weather.
-- Settings page, "Layout und Darstellung": the places are listed with
+- Settings page: the page "Layout und Darstellung" / "Layout and display"
+  is now called "Widgets und Layout" / "Widgets and layout", as the
+  widgets shown are chosen there. Its places are listed with
   their number, width ("breit (M)", "schmal (S)") and a list box for the
   widget; arrows below the sketch move a place with its width to the left
   or right. Tapping a place in the sketch is gone, and so is the link to

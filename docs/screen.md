@@ -34,7 +34,7 @@ columns of the widgets are described on their own pages:
 
 The screen has two layouts: **band + 3** (three columns) and **band + 2**
 (two wide columns). The layout follows from the number of widgets chosen
-on the settings page (page *Layout und Darstellung*) or in `layout.slots`
+on the settings page (page *Widgets und Layout*) or in `layout.slots`
 (see [configuration.md](configuration.md#general-settings)).
 
 The columns only come in three widths, the size steps **S** (214 px),

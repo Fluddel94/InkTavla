@@ -205,7 +205,7 @@ button.busy::before { content: ""; display: inline-block; width: 12px; height: 1
 .kv dd.error { color: var(--bad); }
 #sysSources dd { font-weight: 400; }
 
-/* Page "Layout and display": the layouts to pick from (small sketches) and
+/* Page "Widgets and layout": the layouts to pick from (small sketches) and
    the sketch of the chosen one, true to scale, with a select per column. */
 .layouts { display: flex; gap: 10px; padding: 0 12px; }
 .layouts button { flex: 1; max-width: 200px; flex-direction: column; gap: 8px; min-height: 0; padding: 12px 10px 10px; border-color: var(--field); border-radius: 12px; font-size: 15px; }

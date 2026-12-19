@@ -25,7 +25,7 @@ Texts in a column or on the whole screen (German; in English with
 | "Kalender-Adresse fehlt" | No calendar address saved. | Enter it on the page *Kalender* ([how](widgets/calendar.md#the-calendar-address)). |
 | "Kalender-Adresse prüfen" | The calendar service rejected the address or sent no calendar (for example after the address was reset or the calendar no longer shared). | Copy the address again and test it on the page *Kalender*. |
 | "Kalender nicht erreichbar" | The calendar service has not answered for a minute. | Nothing; the display keeps trying. If it stays, look at the [system log](system-log.md). |
-| "Passt hier nicht" | The widget needs a wider column (the departures need step M). | Choose another arrangement on the page *Layout und Darstellung* ([columns](screen.md#layouts-and-columns)). |
+| "Passt hier nicht" | The widget needs a wider column (the departures need step M). | Choose another arrangement on the page *Widgets und Layout* ([columns](screen.md#layouts-and-columns)). |
 | "Stand 14:32" next to a title | The data could not be updated for more than a minute; it is from 14:32. | Usually nothing; it goes away with the next update. |
 | "Keine Verbindung" / "No connection" | No data since the start, no Wi-Fi. | Check the Wi-Fi; see the [system log](system-log.md). |
 | "Abruf fehlgeschlagen" / "Update failed" | No data since the start; the Wi-Fi works, but the service does not answer or refuses (the device keeps trying). | See the reason in the [system log](system-log.md) (`fetch failed: …`) or on the system page (KEY2). |

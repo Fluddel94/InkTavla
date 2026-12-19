@@ -54,7 +54,7 @@ window** (above them the band switch, like on every widget page).
    Saturday, every day, the weekend or an own range) and the hours. "Bis
    00:00" / "to 00:00" means midnight. Below, the page tells how often the
    display asks and about how many requests that makes in a month.
-5. Put **Route** into a column (page **Layout und Darstellung**)
+5. Put **Route** into a column (page **Widgets und Layout**)
    and save.
 
 Without the settings page: store the key over USB (the input is hidden)

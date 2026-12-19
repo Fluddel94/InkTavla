@@ -71,7 +71,7 @@ departures** (above the cards the band switch, like on every widget page):
    **Tatsächliche Zeit** / **Actual time** (`15:24`), how many lines of
    disruption text, and whether long-distance and regional trains are shown
    in two sections.
-5. Put **DB Abfahrten** into a column (page **Layout und Darstellung**) and
+5. Put **DB Abfahrten** into a column (page **Widgets und Layout**) and
    save.
 
 Without the settings page: store the key over USB (the input is hidden)

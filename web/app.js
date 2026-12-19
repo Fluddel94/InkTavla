@@ -27,7 +27,7 @@ const TEXTS = {
     saveHint: "Änderungen gelten nach dem Speichern; das Display startet dann neu.",
     // Overview and the heads of its pages
     overview: "Übersicht", g_display: "Anzeige", g_widgets: "Aktive Widgets", g_device: "Gerät", g_diag: "Diagnose",
-    p_layout: "Layout und Darstellung", p_restart: "Neustart und Zurücksetzen", firmware: "Firmware", time: "Zeit",
+    p_layout: "Widgets und Layout", p_restart: "Neustart und Zurücksetzen", firmware: "Firmware", time: "Zeit",
     s_backup: "Einstellungen als config.json", s_restart: "Display neu starten, Standardwerte",
     s_system: "Zustand der Quellen, Systemlog (englisch)", s_none: "Ohne Einstellungen",
     noPlace: "kein Ort", versionInstalled: "Version {v} installiert",
@@ -155,7 +155,7 @@ const TEXTS = {
     openUntil: "Open until",
     saveHint: "Changes apply after saving; the display then restarts.",
     overview: "Overview", g_display: "Display", g_widgets: "Active widgets", g_device: "Device", g_diag: "Diagnostics",
-    p_layout: "Layout and display", p_restart: "Restart and reset", firmware: "Firmware", time: "Time",
+    p_layout: "Widgets and layout", p_restart: "Restart and reset", firmware: "Firmware", time: "Time",
     s_backup: "Settings as config.json", s_restart: "Restart the display, default settings",
     s_system: "State of the sources, system log", s_none: "No settings",
     noPlace: "no place", versionInstalled: "Version {v} installed",
@@ -1592,7 +1592,7 @@ function hashPage() {
   return m && pageEl(m[1]) ? m[1] : "";
 }
 // Wide window (style.css, same width): overview on the left, the page on
-// the right; without a page chosen, "Layout und Darstellung" is open.
+// the right; without a page chosen, "Widgets und Layout" is open.
 const WIDE = window.matchMedia("(min-width: 860px)");
 const wide = () => WIDE.matches;
 const shownPage = () => (wide() ? page || "layout" : page);
