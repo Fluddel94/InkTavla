@@ -507,6 +507,21 @@ void test_widget_in_a_column_it_does_not_fit() {
   TEST_ASSERT_EQUAL_STRING(message.c_str(), issues[0].message.c_str());
 }
 
+void test_wide_column_from_the_configuration() {
+  // The wide column stays where "layout.wide" puts it: the departures of
+  // the MVG in another column do not fit there.
+  JsonDocument doc;
+  deserializeJson(doc, R"({"layout": {"slots": ["mvg", "db", "weather"], "wide": 2},
+    "widgets": {"mvg": {"station": "de:09162:10", "name": "Pasing"}}})");
+  core::ConfigIssues issues;
+  widgets::validateConfig(doc.as<JsonObjectConst>(), issues);
+  bool misfit = false;
+  for (const core::ConfigIssue& i : issues) {
+    misfit = misfit || i.message == "widget \"mvg\" does not fit slot 1 (214 px); it needs 280 px";
+  }
+  TEST_ASSERT_TRUE(misfit);
+}
+
 void test_layout_follows_the_widgets() {
   using widgets::layoutOptions;
   // Band + 3: the wide column is where the widget sits that needs M.
@@ -518,6 +533,11 @@ void test_layout_follows_the_widgets() {
   TEST_ASSERT_EQUAL_INT(1, layoutOptions({"calendar", "mvg", "mvg"}).wide_column);
   TEST_ASSERT_EQUAL_INT(0, layoutOptions({"calendar", "weather", "weather"}).wide_column);
   TEST_ASSERT_EQUAL_INT(0, layoutOptions({"clock", "weather", "calendar"}).wide_column);
+  // "layout.wide" chooses the wide column, also for a widget that needs
+  // only S; band + 2 ignores it.
+  TEST_ASSERT_EQUAL_INT(1, layoutOptions({"calendar", "db", "weather"}, true, 1).wide_column);
+  TEST_ASSERT_EQUAL_INT(2, layoutOptions({"calendar", "weather", "db"}, true, 2).wide_column);
+  TEST_ASSERT_EQUAL_INT(2, layoutOptions({"weather", "mvg"}, true, 1).columns);
   // Two entries: band + 2.
   TEST_ASSERT_EQUAL_INT(2, layoutOptions({"weather", "mvg"}).columns);
   TEST_ASSERT_FALSE(layoutOptions({"weather", "mvg"}, false).dividers);
@@ -930,6 +950,7 @@ int main() {
   RUN_TEST(test_missing_settings_and_unknown_widget);
   RUN_TEST(test_widget_in_a_column_it_does_not_fit);
   RUN_TEST(test_layout_follows_the_widgets);
+  RUN_TEST(test_wide_column_from_the_configuration);
   RUN_TEST(test_settings_page_gets_the_layouts);
   RUN_TEST(test_one_source_for_several_views);
   RUN_TEST(test_briefing_morning);

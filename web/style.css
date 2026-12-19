@@ -229,19 +229,27 @@ button.busy::before { content: ""; display: inline-block; width: 12px; height: 1
 .sketch .cols { flex: 275 0 0; display: flex; min-height: 0; padding: 2% 0; }
 .sketch .col + .col { border-left: 1px dotted #15181c; }
 .sketch .col { min-width: 0; display: flex; padding: 0 1.2%; }
-/* A place of the sketch: tap to choose it (paper colours in both modes). */
-.sketch button.slot { flex: 1; min-width: 0; min-height: 44px; padding: 4px 2px; flex-direction: column; gap: 2px; border: 1.5px dashed #8a9097; border-radius: 6px; background: #fff; color: #15181c; font-size: 14px; line-height: 1.2; }
-.sketch button.slot[aria-pressed=true] { border: 2px solid #0d5c63; background: #e3f0f0; }
-.sketch button.slot b { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A place of the sketch (paper colours in both modes). */
+.sketch .slot { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; border: 1.5px dashed #8a9097; border-radius: 6px; background: #fff; font-size: 14px; line-height: 1.2; }
+.sketch .slot b { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sketch svg { width: 20px; height: 20px; }
-@media (max-width: 480px) { .sketch button.slot { font-size: 13px; } }
 .sketch small { color: #4d545b; font-size: 12px; text-align: center; white-space: nowrap; }
 .sketch small.provider { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.sketch + .hint { margin-top: 10px; }
-#slotPick label { margin-top: 12px; }
-.more a { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 15px; text-decoration: none; }
-.more a svg { width: 18px; height: 18px; }
-p.more { margin: 2px 0 -8px; }
+/* The places as rows (number, width, widget) and below the sketch the
+   arrows that move a place; their columns line up with the sketch. */
+.place { display: grid; grid-template-columns: 26px 6em minmax(0, 1fr); gap: 10px; align-items: center; min-height: 54px; }
+.place > * { margin: 0; }
+.place + .place { border-top: 1px solid var(--line); }
+.place .num { display: inline-flex; width: 26px; height: 26px; border-radius: 13px; background: var(--ink); color: var(--panel); font-size: 13px; font-weight: 600; align-items: center; justify-content: center; }
+.place label { font-weight: 400; color: var(--muted); white-space: nowrap; }
+.place label b { color: var(--ink); font-weight: 600; }
+#slotPick { margin-bottom: 12px; }
+.moves { padding: 6px 8px 0; }
+.moves .cols { display: flex; }
+.moves .col { display: flex; justify-content: center; min-width: 0; }
+.moves .pair { display: flex; gap: 6px; }
+.moves button { min-height: 44px; width: 38px; padding: 0; }
+.moves + .hint { margin-top: 10px; }
 .link { border: 0; background: none; min-height: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 
 /* Wi-Fi */

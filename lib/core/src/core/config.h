@@ -40,6 +40,9 @@ struct CoreConfig {
   // Widgets of the columns from left to right; two entries are the layout
   // band + 2, three band + 3.
   std::vector<std::string> slots = {"mvg", "calendar", "weather"};
+  // Band + 3: index of the wide column ("layout.wide" counts from 1); -1
+  // without the key: where the widget sits that needs it.
+  int wide = -1;
   // Dotted lines between the columns ("dividers": false turns them off).
   bool dividers = true;
 

@@ -89,8 +89,9 @@ struct LayoutOptions {
   // Number of columns: 3 (band + 3, one column of M and two of S) or 2
   // (band + 2, two columns of L).
   int columns = 3;
-  // Band + 3: index of the column that is M wide (0 to 2). It is where the
-  // widget sits that needs M, see widgets::layoutOptions().
+  // Band + 3: index of the column that is M wide (0 to 2), from the
+  // configuration or where the widget sits that needs M, see
+  // widgets::layoutOptions().
   int wide_column = 0;
   // Dotted vertical lines between the columns (on by default).
   bool dividers = true;

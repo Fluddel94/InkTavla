@@ -32,9 +32,8 @@ const TEXTS = {
     s_system: "Zustand der Quellen, Systemlog (englisch)", s_none: "Ohne Einstellungen",
     noPlace: "kein Ort", versionInstalled: "Version {v} installiert",
     nErrors: "{n} Fehler", oneError: "1 Fehler", setupMark: "Einrichten", changedMark: "geändert",
-    tapHint: "Tippe auf einen Platz und wähle darunter das Widget für diesen Platz.",
-    slotPos: "Platz {n} ({pos})", posLeft: "linke Spalte", posMid: "mittlere Spalte", posRight: "rechte Spalte",
-    openSettings: "Einstellungen von „{name}“ öffnen",
+    placeName: "Platz {n}, {kind} ({step})", placeWide: "breit", placeNarrow: "schmal",
+    moveLeft: "{place} nach links", moveRight: "{place} nach rechts",
     yourDisplay: "Dein Display", fromFile: "Aus einer Datei",
     restartTitle: "Display neu starten", restartHint: "Die Einstellungen bleiben. Die Seite lädt sich danach von selbst neu.",
     resetHint: "Stellt die Standardwerte her und löscht die Kalender-Adresse und den TomTom-Schlüssel. Das WLAN bleibt.",
@@ -58,8 +57,7 @@ const TEXTS = {
     exMorningAlone: "Guten Morgen und einen schönen {day}.", exDayAlone: "Noch einen schönen {day}.",
     exEveningAlone: "Einen schönen {day}abend.",
     swapWith: "{name} (tauscht mit Platz {n})",
-    assignmentHint: "Jedes Widget gibt es einmal. Wählst du eines, das schon auf einem anderen Platz steht, tauschen die beiden.",
-    wideHint: "Der breite Platz liegt dort, wo ein Widget ihn braucht ({names}).",
+    assignmentHint: "Jedes Widget gibt es einmal. Wählst du eines, das schon auf einem anderen Platz steht, tauschen die beiden. Mit den Pfeilen wandert ein Platz samt Breite nach links oder rechts.",
     language: "Sprache",
     fullRefresh: "Voll-Refresh alle",
     fullRefreshHint: "Voll-Refresh: Das ganze Bild blinkt einmal und entfernt Geisterbilder.",
@@ -162,9 +160,8 @@ const TEXTS = {
     s_system: "State of the sources, system log", s_none: "No settings",
     noPlace: "no place", versionInstalled: "Version {v} installed",
     nErrors: "{n} errors", oneError: "1 error", setupMark: "Set up", changedMark: "changed",
-    tapHint: "Tap a slot and choose its widget below.",
-    slotPos: "Slot {n} ({pos})", posLeft: "left column", posMid: "middle column", posRight: "right column",
-    openSettings: "Open the settings of “{name}”",
+    placeName: "Slot {n}, {kind} ({step})", placeWide: "wide", placeNarrow: "narrow",
+    moveLeft: "{place} to the left", moveRight: "{place} to the right",
     yourDisplay: "Your display", fromFile: "From a file",
     restartTitle: "Restart the display", restartHint: "The settings stay. The page then reloads by itself.",
     resetHint: "Restores the default settings and deletes the calendar address and the TomTom key. The Wi-Fi stays.",
@@ -188,8 +185,7 @@ const TEXTS = {
     exMorningAlone: "Good morning, have a nice {day}.", exDayAlone: "Good afternoon, enjoy the rest of your {day}.",
     exEveningAlone: "Have a nice {day} evening.",
     swapWith: "{name} (swaps with slot {n})",
-    assignmentHint: "Every widget is there once. If you choose one that is in another slot already, the two swap.",
-    wideHint: "The wide slot is where a widget needs it ({names}).",
+    assignmentHint: "Every widget is there once. If you choose one that is in another slot already, the two swap. The arrows move a slot with its width to the left or right.",
     language: "Language",
     fullRefresh: "Full refresh every",
     fullRefreshHint: "Full refresh: the whole picture flashes once and removes ghosting.",
@@ -975,13 +971,19 @@ function fillForm() {
 // --- Display -----------------------------------------------------------------------
 
 // Widgets of the columns from left to right; their number is the layout
-// (two: band + 2, three: band + 3).
+// (two: band + 2, three: band + 3). In band + 3 wideAt is the column that
+// is wide.
 let slotIds = [];
+let wideAt = 0;
 
 function fillDisplay() {
   const layout = config.layout || {};
   const slots = Array.isArray(layout.slots) ? layout.slots.filter((id) => typeof id === "string") : [];
   slotIds = S.layouts.some((l) => l.steps.length === slots.length) ? slots : ["mvg", "calendar", "weather"];
+  // "wide" counts from 1; a file without it: where a widget needs the wide
+  // column, otherwise the first - the same rule as on the display.
+  const need = slotIds.findIndex((id) => widgetInfo(id) && STEPS.indexOf(widgetInfo(id).min) >= 1);
+  wideAt = Number.isInteger(layout.wide) && layout.wide >= 1 && layout.wide <= slotIds.length ? layout.wide - 1 : Math.max(need, 0);
   renderLayout();
   $("language").value = config.language === "en" ? "en" : "de";
   const refresh = (config.display && config.display.full_refresh_minutes) || 360;
@@ -998,32 +1000,17 @@ function fillDisplay() {
 
 const STEPS = ["S", "M", "L"];
 function widgetInfo(id) { return S.widgets.find((w) => w.id === id); }
-// Steps of the columns for these widgets. In band + 3 the wide column is the
-// first one whose widget needs it, otherwise the first column - the same
-// rule as on the display.
-function stepsFor(ids) {
-  const layout = S.layouts.find((l) => l.steps.length === ids.length) || S.layouts[0];
-  const steps = layout.steps.slice();
-  if (!layout.wide) return steps;
-  steps.splice(steps.indexOf(layout.wide), 1);
-  const need = STEPS.indexOf(layout.wide);
-  const at = ids.findIndex((id) => widgetInfo(id) && STEPS.indexOf(widgetInfo(id).min) >= need);
-  steps.splice(Math.max(at, 0), 0, layout.wide);
+// Steps of the columns: in band + 3 the wide step at wideAt.
+function columnSteps() {
+  const layout = S.layouts.find((l) => l.steps.length === slotIds.length) || S.layouts[0];
+  if (!layout.wide) return layout.steps.slice();
+  const steps = layout.steps.filter((s) => s !== layout.wide);
+  steps.splice(wideAt, 0, layout.wide);
   return steps;
 }
-function allFit(ids) {
-  const steps = stepsFor(ids);
-  return ids.every((id, i) => !widgetInfo(id) || STEPS.indexOf(widgetInfo(id).min) <= STEPS.indexOf(steps[i]));
-}
-// The columns after choosing a widget for column i: a widget that is in
-// another column already swaps places with the one it replaces.
-function withWidget(i, id) {
-  const ids = slotIds.slice();
-  const j = ids.indexOf(id);
-  if (j >= 0 && j !== i) ids[j] = ids[i];
-  ids[i] = id;
-  return ids;
-}
+// Unknown widgets (a file written by hand) fit everywhere here; the display
+// reports them.
+function fits(id, step) { return !widgetInfo(id) || STEPS.indexOf(widgetInfo(id).min) <= STEPS.indexOf(step); }
 // Columns of a sketch; their widths include the margins and half the gaps,
 // like the areas of the display.
 function sketchColumns(steps, content) {
@@ -1032,12 +1019,6 @@ function sketchColumns(steps, content) {
     const w = (i ? g : m) + S.steps[step] + (i < steps.length - 1 ? g : m);
     return el("div", { class: "col", style: "flex:" + w + " 0 0" }, content ? content(step, i) : null);
   }));
-}
-let slotChosen = 0;  // place chosen in the sketch
-function slotLabel(i) {
-  const n = slotIds.length;
-  const pos = i === 0 ? "posLeft" : i === n - 1 ? "posRight" : "posMid";
-  return t("slotPos", { n: i + 1, pos: t(pos) });
 }
 // Band of the sketch: an example in the language of the display, like the
 // band of the display (date and time of this device, the sentence, the
@@ -1072,18 +1053,15 @@ function renderLayout() {
     return el("button", { type: "button", "aria-pressed": String(n === slotIds.length), onclick: () => chooseLayout(n) },
       el("div", { class: "mini" }, el("div", { class: "band" }), sketchColumns(l.steps)), t("nWidgets", { n }));
   }));
-  const steps = stepsFor(slotIds);
-  slotChosen = Math.min(slotChosen, slotIds.length - 1);
-  // The sketch: a tap on a place chooses it; its widget is chosen below.
-  $("sketch").replaceChildren(bandSketch(), sketchColumns(steps, (step, i) =>
-    el("button", { type: "button", class: "slot", "aria-pressed": String(i === slotChosen),
-      "aria-label": slotLabel(i) + ": " + widgetName(slotIds[i]), onclick: () => { slotChosen = i; renderLayout(); } },
-    icon(pageIcon(slotIds[i])), el("b", {}, widgetName(slotIds[i])),
-    widgetProvider(slotIds[i]) && el("small", { class: "provider" }, widgetProvider(slotIds[i])),
-    el("small", {}, S.steps[step] + " px"))));
-  // One select per place (slot0, slot1 ...); only the chosen one is shown.
+  const steps = columnSteps(), n = slotIds.length;
+  const placeName = (i) => t("placeName", { n: i + 1, kind: t(steps[i] === "S" ? "placeNarrow" : "placeWide"), step: steps[i] });
+  // One row per place: its width and a select with the widgets that fit;
+  // one from another place swaps with this one if it fits there.
   $("slotPick").replaceChildren(...slotIds.map((current, i) => {
-    const options = S.widgets.filter((w) => allFit(withWidget(i, w.id))).map((w) => {
+    const options = S.widgets.filter((w) => {
+      const j = slotIds.indexOf(w.id);
+      return fits(w.id, steps[i]) && (j < 0 || j === i || fits(current, steps[j]));
+    }).map((w) => {
       const j = slotIds.indexOf(w.id);
       const name = j >= 0 && j !== i ? t("swapWith", { name: widgetNameWithProvider(w.id), n: j + 1 })
         : widgetNameWithProvider(w.id);
@@ -1091,35 +1069,52 @@ function renderLayout() {
     });
     // From a file written by hand: an unknown widget or one that does not fit.
     if (!options.some((o) => o.selected)) options.push(el("option", { value: current, selected: true }, widgetName(current)));
-    const select = el("select", { id: "slot" + i, onchange: () => {
-      slotIds = withWidget(i, select.value);
+    const select = el("select", { id: "slot" + i, "aria-label": placeName(i), onchange: () => {
+      const j = slotIds.indexOf(select.value);
+      if (j >= 0 && j !== i) slotIds[j] = slotIds[i];
+      slotIds[i] = select.value;
       layoutChanged();
       $("slot" + i).focus();
     } }, options);
-    return el("div", { hidden: i !== slotChosen }, el("label", { for: "slot" + i }, slotLabel(i)), select);
+    return el("div", { class: "place" }, el("span", { class: "num", "aria-hidden": "true" }, String(i + 1)),
+      el("label", { for: "slot" + i, "aria-hidden": "true" }, el("b", {}, t(steps[i] === "S" ? "placeNarrow" : "placeWide")), " (" + steps[i] + ")"),
+      select);
   }));
-  const chosen = slotIds[slotChosen];
-  $("slotLink").replaceChildren(pageEl(chosen)
-    ? el("a", { href: "#/" + chosen }, t("openSettings", { name: widgetName(chosen) }), icon("right")) : "");
-  const layout = S.layouts.find((l) => l.steps.length === slotIds.length);
-  const needWide = layout && layout.wide ? S.widgets.filter((w) => w.min === layout.wide).map((w) => widgetName(w.id)) : [];
-  $("assignmentHint").textContent = t("assignmentHint") + (needWide.length ? " " + t("wideHint", { names: needWide.join(", ") }) : "");
+  // The sketch, true to scale; below it arrows move a place with its width.
+  $("sketch").replaceChildren(bandSketch(), sketchColumns(steps, (step, i) =>
+    el("div", { class: "slot" }, icon(pageIcon(slotIds[i])), el("b", {}, widgetName(slotIds[i])),
+      widgetProvider(slotIds[i]) && el("small", { class: "provider" }, widgetProvider(slotIds[i])),
+      el("small", {}, S.steps[step] + " px"))));
+  $("moves").replaceChildren(sketchColumns(steps, (step, i) => el("div", { class: "pair" },
+    el("button", { type: "button", disabled: i === 0, "aria-label": t("moveLeft", { place: placeName(i) }), onclick: () => movePlace(i, -1) }, icon("left")),
+    el("button", { type: "button", disabled: i === n - 1, "aria-label": t("moveRight", { place: placeName(i) }), onclick: () => movePlace(i, 1) }, icon("right")))));
 }
-// Another layout: the first combination of n widgets that fits, the widgets
-// shown so far first and in their order (band + 2 with two wide widgets
-// keeps only the first of them in band + 3).
+// Swaps place i with its neighbour: the widget and the width go together.
+function movePlace(i, d) {
+  const k = i + d;
+  [slotIds[i], slotIds[k]] = [slotIds[k], slotIds[i]];
+  if (wideAt === i) wideAt = k; else if (wideAt === k) wideAt = i;
+  layoutChanged();
+  const next = $("moves").querySelectorAll("button")[2 * k + (d > 0 ? 1 : 0)];
+  (next && !next.disabled ? next : $("moves").querySelectorAll("button")[2 * k + (d > 0 ? 0 : 1)]).focus();
+}
+// Another layout. Band + 2: the wide place and the first other one stay.
+// Band + 3: the place of a widget that needs the wide column becomes the
+// wide one (a second such widget goes), otherwise the first; a widget that
+// is not shown yet and fits narrow fills the third place.
 function chooseLayout(n) {
   if (n === slotIds.length) return;
-  const order = [...slotIds, ...S.widgets.map((w) => w.id).filter((id) => !slotIds.includes(id))];
-  const pick = (from, ids) => {
-    if (ids.length === n) return allFit(ids) ? ids : null;
-    for (let k = from; k < order.length; k++) {
-      const found = pick(k + 1, [...ids, order[k]]);
-      if (found) return found;
-    }
-    return null;
-  };
-  slotIds = pick(0, []) || order.slice(0, n);
+  const wide = (id) => !fits(id, "S");
+  if (n === 2) {
+    const other = slotIds.findIndex((id, i) => i !== wideAt);
+    slotIds = slotIds.filter((id, i) => i === wideAt || i === other);
+  } else {
+    const first = slotIds.findIndex(wide);
+    const ids = slotIds.filter((id, i) => !wide(id) || i === first);
+    for (const w of S.widgets) if (ids.length < n && !ids.includes(w.id) && fits(w.id, "S")) ids.push(w.id);
+    slotIds = ids;
+    wideAt = Math.max(slotIds.findIndex(wide), 0);
+  }
   layoutChanged();
 }
 $("language").addEventListener("change", renderLayout);
@@ -1454,6 +1449,7 @@ function buildConfig() {
   // Display
   c.layout = c.layout || {};
   c.layout.slots = slotIds.slice();
+  if (slotIds.length === 3) c.layout.wide = wideAt + 1; else delete c.layout.wide;
   if ($("dividers").checked) delete c.layout.dividers; else c.layout.dividers = false;
   c.language = $("language").value;
   c.display = c.display || {};

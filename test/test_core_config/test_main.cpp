@@ -207,6 +207,34 @@ void test_layout_variants() {
   TEST_ASSERT_TRUE(c.dividers);
 }
 
+void test_layout_wide_column() {
+  JsonDocument doc;
+  core::ConfigIssues issues;
+  core::CoreConfig c = core::parseCoreConfig(doc.as<JsonObjectConst>(), issues);
+  TEST_ASSERT_EQUAL_INT(-1, c.wide);  // without the key: follows the widgets
+  // Counted from 1 like the places of the settings page, kept as index.
+  deserializeJson(doc, R"({"layout": {"slots": ["calendar", "db", "weather"], "wide": 2}})");
+  c = core::parseCoreConfig(doc.as<JsonObjectConst>(), issues);
+  TEST_ASSERT_EQUAL_size_t(0, issues.size());
+  TEST_ASSERT_EQUAL_INT(1, c.wide);
+  for (const char* text : {R"({"layout": {"wide": 0}})", R"({"layout": {"wide": 4}})",
+                           R"({"layout": {"wide": "middle"}})"}) {
+    issues.clear();
+    deserializeJson(doc, text);
+    c = core::parseCoreConfig(doc.as<JsonObjectConst>(), issues);
+    TEST_ASSERT_EQUAL_size_t(1, issues.size());
+    TEST_ASSERT_EQUAL_STRING("layout.wide", issues[0].path.c_str());
+    TEST_ASSERT_EQUAL_INT(-1, c.wide);
+  }
+  // Band + 2 has no wide column of its own (both are L).
+  issues.clear();
+  deserializeJson(doc, R"({"layout": {"slots": ["weather", "mvg"], "wide": 1}})");
+  c = core::parseCoreConfig(doc.as<JsonObjectConst>(), issues);
+  TEST_ASSERT_EQUAL_size_t(1, issues.size());
+  TEST_ASSERT_EQUAL_STRING("only used with three slots; ignored", issues[0].message.c_str());
+  TEST_ASSERT_EQUAL_INT(-1, c.wide);
+}
+
 void test_layout_slots_two_or_three_entries() {
   JsonDocument doc;
   core::ConfigIssues issues;
@@ -269,6 +297,7 @@ int main() {
   RUN_TEST(test_helpers);
   RUN_TEST(test_removed_layout_settings_are_unknown);
   RUN_TEST(test_layout_variants);
+  RUN_TEST(test_layout_wide_column);
   RUN_TEST(test_layout_slots_two_or_three_entries);
   RUN_TEST(test_settings_page_opens_only_without_settings);
   return UNITY_END();

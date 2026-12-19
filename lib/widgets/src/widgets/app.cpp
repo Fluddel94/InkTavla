@@ -107,7 +107,7 @@ class Builder {
 
 void validateConfig(JsonObjectConst root, core::ConfigIssues& issues) {
   const core::CoreConfig config = core::parseCoreConfig(root, issues);
-  const ui::Layout layout = ui::screenLayout(layoutOptions(config.slots));
+  const ui::Layout layout = ui::screenLayout(layoutOptions(config.slots, true, config.wide));
   Builder builder(root, Services{}, issues);
   for (size_t i = 0; i < layout.slots.size(); i++) {
     builder.viewFor(i < config.slots.size() ? config.slots[i] : "", i, layout.steps[i]);
@@ -126,7 +126,8 @@ void App::configure(JsonObjectConst root, core::ConfigIssues& issues) {
   config_ = core::parseCoreConfig(root, issues);
   core::setTimeZone(config_.time_zone.c_str());
   const ui::Language language = ui::languageFromCode(config_.language);
-  const ui::Layout layout = ui::screenLayout(layoutOptions(config_.slots, config_.dividers));
+  const ui::Layout layout =
+      ui::screenLayout(layoutOptions(config_.slots, config_.dividers, config_.wide));
 
   Builder builder(root, services_, issues);
   views_.clear();

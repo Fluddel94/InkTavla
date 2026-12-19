@@ -206,7 +206,7 @@ CoreConfig parseCoreConfig(JsonObjectConst root, ConfigIssues& issues) {
 
   JsonObjectConst layout = root["layout"];
   if (!layout.isNull()) {
-    reportUnknownKeys(layout, {"slots", "dividers"}, "layout", issues);
+    reportUnknownKeys(layout, {"slots", "wide", "dividers"}, "layout", issues);
     JsonVariantConst slots = layout["slots"];
     if (!slots.isNull()) {
       std::vector<std::string> ids;
@@ -222,6 +222,11 @@ CoreConfig parseCoreConfig(JsonObjectConst root, ConfigIssues& issues) {
       } else {
         c.slots = ids;
       }
+    }
+    c.wide = readInt(layout, "wide", 0, 1, static_cast<int>(kMaxSlots), "layout", issues) - 1;
+    if (c.wide >= 0 && c.slots.size() != kMaxSlots) {
+      addIssue(issues, "layout.wide", "only used with three slots; ignored");
+      c.wide = -1;
     }
 
     c.dividers = readBool(layout, "dividers", c.dividers, "layout", issues);

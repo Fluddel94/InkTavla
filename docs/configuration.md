@@ -101,6 +101,7 @@ firmware.
 | `ntp_server` | text | `"pool.ntp.org"` | Time server (host name or IP address). |
 | `display.full_refresh_minutes` | 1–1440 | `360` | Minutes between full refreshes of the panel against ghosting; in between only changed areas are refreshed. |
 | `layout.slots` | list of 2 or 3 widget IDs | `["mvg", "calendar", "weather"]` | Widget for each column of the screen from left to right. The number of entries is the layout: three widgets below the band, or two. A widget may appear more than once (its data is fetched only once); the settings page offers every widget once. |
+| `layout.wide` | `1`, `2`, `3` | – | Band + 3: the column that is wide (280 px), counted from the left. Without it the wide column is where the widget sits that needs it, otherwise the first one. Ignored (and reported) with two widgets. |
 | `layout.dividers` | `true`, `false` | `true` | Dotted vertical lines in the middle between the columns; `false` turns them off. |
 
 How the number of widgets decides the layout and which widget fits in

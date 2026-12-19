@@ -34,7 +34,7 @@ bool bandEnabled(JsonObjectConst root, const WidgetType& type, core::ConfigIssue
   return core::readBool(section, "band", type.band_default, path, issues);
 }
 
-ui::LayoutOptions layoutOptions(const std::vector<std::string>& slots, bool dividers) {
+ui::LayoutOptions layoutOptions(const std::vector<std::string>& slots, bool dividers, int wide) {
   ui::LayoutOptions options;
   options.dividers = dividers;
   if (slots.size() == 2) {
@@ -42,6 +42,10 @@ ui::LayoutOptions layoutOptions(const std::vector<std::string>& slots, bool divi
     return options;
   }
   options.columns = 3;
+  if (wide >= 0 && wide < 3) {
+    options.wide_column = wide;
+    return options;
+  }
   for (size_t i = 0; i < slots.size() && i < 3; i++) {
     const WidgetType* type = findWidgetType(slots[i]);
     if (type != nullptr && type->min_step >= ui::SizeStep::kM) {

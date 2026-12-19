@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   row (`"mode"` in `widget.json`).
 - The "Advanced" part of a widget page can hold text, hint and part fields,
   not only coordinates.
+- Configuration: `layout.wide` (1 to 3) says which column is the wide one
+  in band + 3. Without it the wide column is still where a widget needs
+  it.
 
 ### Changed
 
@@ -55,9 +58,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wind of tomorrow follows the sentence about tomorrow without a second
   "Morgen" ("Stürmisch, Sturmböen möglich."). In the afternoon the longest
   form says "Morgen ebenso, bis 8°." when tomorrow brings the same weather.
+- Settings page, "Layout und Darstellung": the places are listed with
+  their number, width ("breit (M)", "schmal (S)") and a list box for the
+  widget; arrows below the sketch move a place with its width to the left
+  or right. Tapping a place in the sketch is gone, and so is the link to
+  the settings of the chosen widget (the overview has them).
 
 ### Fixed
 
+- Settings page: a widget that needs only the narrow width (such as the
+  DB departures) can stay on the wide place in band + 3; before, the wide
+  place moved to the first column or to the widget that needs it.
 - Departures: when a train is cancelled, the band sentence names the next
   one with the time the column shows (planned time plus delay), not the
   planned time alone.

@@ -80,9 +80,11 @@ const core::SecretList& widgetSecrets();
 bool bandEnabled(JsonObjectConst root, const WidgetType& type, core::ConfigIssues& issues);
 
 // The layout for the widgets of "layout.slots": two entries give band + 2,
-// everything else band + 3. In band + 3 the wide column (M) is the first
-// one from the left whose widget needs M, otherwise the first column.
-ui::LayoutOptions layoutOptions(const std::vector<std::string>& slots, bool dividers = true);
+// everything else band + 3. In band + 3 the wide column (M) is the one at
+// index wide ("layout.wide"); without it the first one from the left whose
+// widget needs M, otherwise the first column.
+ui::LayoutOptions layoutOptions(const std::vector<std::string>& slots, bool dividers = true,
+                                int wide = -1);
 
 // For the settings page, as JSON object members: the widgets with their
 // smallest step and whether they offer something for the band, the layouts
