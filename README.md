@@ -70,7 +70,7 @@ the arrangement of the screen, then **Speichern und neu starten** / **Save
 and restart**. The page closes by itself after 30 minutes.
 
 <p align="center">
-  <img alt="The settings page in a browser: the state of the display and the overview on the left, on the right the page of the DB departures widget with the station search" src="docs/images/settings-page.png">
+  <img alt="The settings page in a browser: the state of the display and the overview on the left, on the right the page for the layout with the widgets of the three columns and a sketch of the screen" src="docs/images/settings-page.png">
 </p>
 
 More: [the settings page](docs/settings-page.md),
