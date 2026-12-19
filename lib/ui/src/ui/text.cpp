@@ -208,21 +208,33 @@ std::string fitEvenly(const Font& font, std::string_view text, int max_width) {
     start = slash + 1;
   }
 
-  size_t max_length = 0;
-  for (const std::string& p : parts) max_length = std::max(max_length, utf8Length(p));
-
-  for (size_t k = max_length > 1 ? max_length - 1 : 0; k >= 1; k--) {
+  // Every part gets one character more in turn, from the left, as long as
+  // the whole still fits: short parts become complete, the others share
+  // the rest of the width.
+  std::vector<size_t> lengths(parts.size(), 1);
+  const auto joined = [&]() {
     std::string result;
     for (size_t i = 0; i < parts.size(); i++) {
-      std::string p = parts[i];
-      if (utf8Length(p) > k) p = trimmed(prefix(p, k)) + ".";
       if (i > 0) result += "/";
-      result += p;
+      result += utf8Length(parts[i]) > lengths[i] ? trimmed(prefix(parts[i], lengths[i])) + "."
+                                                  : parts[i];
     }
-    if (textWidth(font, result) <= max_width) return result;
-    if (k == 1) break;
+    return result;
+  };
+  if (textWidth(font, joined()) > max_width) return fitText(font, text, max_width);
+  for (bool grown = true; grown;) {
+    grown = false;
+    for (size_t i = 0; i < parts.size(); i++) {
+      if (lengths[i] >= utf8Length(parts[i])) continue;
+      lengths[i]++;
+      if (textWidth(font, joined()) <= max_width) {
+        grown = true;
+      } else {
+        lengths[i]--;
+      }
+    }
   }
-  return fitText(font, text, max_width);
+  return joined();
 }
 
 namespace {

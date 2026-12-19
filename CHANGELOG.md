@@ -12,9 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Widget **DB departures** (`db`): live trains of one station in Germany
   (long-distance, regional, S-Bahn) from the OpenBoards API of Deutsche
   Bahn, with delays, platforms (step L), cancellations, disruption
-  messages of the trains shown (on step L these trains with a warning
-  sign), one row for the parts of a train with all their destinations
-  and a cancelled train in the band sentence. Every user needs an
+  messages of the trains shown in DB's short form (on step L these trains
+  with a warning sign), one row for the parts of a train with all their
+  destinations and a cancelled train in the band sentence. Every user needs an
   own free access in the DB API Marketplace (client ID and API key); the
   settings page has a guide, **Zugang testen** / **Test access** and
   a **station search** by name (in a list of the DB InfraGO stations built
@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Several destinations in one row ("Waldheim/Seedorf/Bergdorf"): shortened
+  only as far as the width needs. The room left goes to the destinations
+  in turn from the left instead of all being cut to the same length.
 - Disruption text of the MVG and DB departures: only as many lines or
   trains as fit in a third of the line stand in front of the message
   ("S1, S2, S3 …: "), so that a message for many trains still shows its

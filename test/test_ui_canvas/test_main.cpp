@@ -236,6 +236,11 @@ void test_fit_evenly_cuts_long_parts_first() {
   const std::string mixed = "Riem/Flughafen München";
   const int w = ui::textWidth(font(), "Riem/Flughaf.");
   TEST_ASSERT_EQUAL_STRING("Riem/Flughaf.", ui::fitEvenly(font(), mixed, w).c_str());
+  // Only as short as needed: the width left over goes to the parts in turn
+  // from the left, not lost because all parts would have to grow at once.
+  const std::string four = "Neustadt Mitte/Langenfeld/Rotenburg Nord/Kirchberg";
+  const int room = ui::textWidth(font(), "Neu./Lan./Ro./Ki.");
+  TEST_ASSERT_EQUAL_STRING("Neu./Lan./Ro./Ki.", ui::fitEvenly(font(), four, room).c_str());
   TEST_ASSERT_EQUAL_STRING(text.c_str(),
                            ui::fitEvenly(font(), text, ui::textWidth(font(), text)).c_str());
 }

@@ -51,9 +51,9 @@ std::string toUpper(std::string_view text);
 // adding "." ("Petershausen" -> "Petersh."), without a space before the dot.
 std::string fitText(const Font& font, std::string_view text, int max_width);
 
-// Shortens several destinations "A/B/C" evenly: every part is cut to at
-// most k characters (with "."), k decreases until everything fits; short
-// parts stay complete as long as possible.
+// Shortens several destinations "A/B/C" evenly and only as far as needed:
+// the parts grow one character at a time in turn (cut ones end in "."), so
+// short parts stay complete and the width is used up.
 std::string fitEvenly(const Font& font, std::string_view text, int max_width);
 
 // Shortens a text to max_width with "…" at the end ("Mittagessen mi…"), for

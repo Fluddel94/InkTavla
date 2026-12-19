@@ -80,8 +80,8 @@ std::string board(const std::vector<Dep>& deps) {
   dis["messageID"] = 2;
   dis["displayPriority"] = 20;
   dis["descriptions"][0]["text"] =
-      "S6 - Bauarbeiten  zwischen Talheim und Burgdorf\nWeitere Informationen unter …";
-  dis["descriptions"][0]["textShort"] = "Information.";
+      "Aktuell kommt es auf der Linie S6 zu Einschränkungen.\nWeitere Informationen unter …";
+  dis["descriptions"][0]["textShort"] = "S6 - Bauarbeiten  zwischen Talheim und Burgdorf";
   JsonObject weiche = doc["messages"]["disruptions"].add<JsonObject>();
   weiche["messageID"] = 3;
   weiche["displayPriority"] = 50;
@@ -352,14 +352,14 @@ void test_parse_board() {
   TEST_ASSERT_EQUAL(9, re9.delayMinutes());
   TEST_ASSERT_EQUAL_STRING("RE", re9.category.c_str());
   // The cause of the delay and the attribute are no messages; the short
-  // text is shorter, so it is taken.
+  // text is taken.
   TEST_ASSERT_EQUAL(1, re9.messages.size());
   TEST_ASSERT_EQUAL_STRING("RE 9: Reparatur an einer Weiche", re9.messages[0].text.c_str());
   TEST_ASSERT_EQUAL(50, re9.messages[0].priority);
   // The lowest rank (a note on the equipment) is no message either.
   TEST_ASSERT_TRUE(b.departures[1].messages.empty());
-  // "Information." is too short to say anything: the long text, its first
-  // line, one space between the words.
+  // Always the short text, also when the long one is shorter; one space
+  // between the words.
   TEST_ASSERT_EQUAL_STRING("S6 - Bauarbeiten zwischen Talheim und Burgdorf",
                            b.departures[2].messages[0].text.c_str());
   const db::Departure& ice = b.departures[4];
@@ -513,7 +513,8 @@ void test_column_messages() {
   TEST_ASSERT_EQUAL(1, text.size());
   TEST_ASSERT_EQUAL_STRING("RE 9: Reparatur an einer Weiche", text[0].c_str());
   // A message for many trains: only the first lines stand in front, so that
-  // the one line still shows the message.
+  // the one line still shows the message (it has no short text, so the long
+  // one).
   for (Dep& d : deps) d.messages = {6};
   options.incident_lines = 1;
   db::drawBoardColumn(canvas, parse(board(deps), config()), options, kNow, &text);

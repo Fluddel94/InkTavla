@@ -89,18 +89,15 @@ std::string firstLine(const char* text) {
   return s;
 }
 
-// A disruption: its short text if that is shorter and says something
-// ("S1 und S3 derzeit über Dammtor." rather than three sentences); a very
-// short one is often only a heading ("Information.", "Grund: Bauarbeiten"),
-// then the first line of the long text.
+// A disruption: its short text, which says the most in one or two lines
+// (the long one often starts with "Aktuell kommt es zu …"); the first line
+// of the long text only if there is no short one.
 std::string messageText(JsonVariantConst message) {
-  constexpr size_t kMinShort = 20;
-  const char* text = message["descriptions"][0]["text"];
   const char* text_short = message["descriptions"][0]["textShort"];
-  const std::string full = text != nullptr ? firstLine(text) : "";
   const std::string brief = text_short != nullptr ? firstLine(text_short) : "";
-  if (brief.size() >= kMinShort && (full.empty() || brief.size() < full.size())) return brief;
-  return full;
+  if (!brief.empty()) return brief;
+  const char* text = message["descriptions"][0]["text"];
+  return text != nullptr ? firstLine(text) : "";
 }
 
 // A departure as read, with what links it to the other parts of its train.

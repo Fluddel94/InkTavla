@@ -86,8 +86,9 @@ The widget fits every column, from step S (214 px), see
 
 The title is the station with a train symbol. Below it the disruption
 messages of the trains shown (off, 1 or 2 lines, with "+n" for more): the
-most important first, as DB ranks them, in its short form when that says
-enough, and without the line in front when the text names it. A message
+most important first, as DB ranks them, in DB's short form (the first
+line of the long text only when there is no short one), and without the
+line in front when the text names it. A message
 of no train shown is left out, and so are the causes of delays
 ("Verspätung aus vorheriger Fahrt"): the delay is in the row. Messages
 of the lowest rank DB gives are left out too: notes on equipment and
@@ -108,8 +109,8 @@ trains (the S-Bahn belongs to the regional trains). Rows of 28 px:
 - **One row per train:** DB lists the parts of a train under their own
   numbers, a train split on the way ("RB55", "RB56", "RB57") as well as
   through coaches ("IC 416" and "EN 40416"). They are one row with the
-  shortest label and all destinations, shortened evenly when they do not
-  fit ("Przemy./Warsza."); the row has the messages of all parts. Parts
+  shortest label and all destinations, shortened only as far as the
+  width needs ("Przemy./Warsza."); the row has the messages of all parts. Parts
   count as one train when DB links them, or when they leave at the same
   planned minute from the same platform with the same line. A cancelled
   part keeps its own row.
