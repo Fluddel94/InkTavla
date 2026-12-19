@@ -70,7 +70,7 @@ the arrangement of the screen, then **Speichern und neu starten** / **Save
 and restart**. The page closes by itself after 30 minutes.
 
 <p align="center">
-  <img alt="The settings page in a browser: the state of the display and the overview on the left, on the right the layout with a sketch of the screen" src="docs/images/settings-page.png">
+  <img alt="The settings page in a browser: the state of the display and the overview on the left, on the right the page of the DB departures widget with the station search" src="docs/images/settings-page.png">
 </p>
 
 More: [the settings page](docs/settings-page.md),
@@ -79,14 +79,14 @@ More: [the settings page](docs/settings-page.md),
 
 ## Widgets
 
-| Widget | Shows | Data from |
+| Widget | Looks | Shows |
 |---|---|---|
-| [MVG departures](docs/widgets/departures.md) | Departures of one or two stations, in one list or in two directions, with delays, cancellations and disruptions | MVG (made for Munich; much of Bavaria works too) |
-| [DB departures](docs/widgets/db.md) | Trains of one station in Germany (long-distance, regional, S-Bahn) with delays, platforms, cancellations and disruptions | Deutsche Bahn OpenBoards API (your own free access) |
-| [Weather](docs/widgets/weather.md) | Today as a curve with symbols, the next days | Open-Meteo |
-| [Calendar](docs/widgets/calendar.md) | Today, the next day with events and the rest of the week | Your calendar's private iCal address (Google, Outlook, Nextcloud, iCloud, …) |
-| [Route](docs/widgets/route.md) | Travel time by car with the traffic of now, the route with its jams and up to two alternatives | TomTom Routing API (your own free key) |
-| [Wi-Fi QR code](docs/widgets/wifi_qr.md) | A code that lets a phone join your guest network, with name and password | Entered by you; nothing is fetched |
+| [MVG departures](docs/widgets/departures.md) | <a href="docs/widgets/departures.md"><img src="docs/images/widget-mvg-departures.png" width="110" alt="Departure list of the MVG widget"></a> | Departures of one or two stations, in one list or in two directions, with delays, cancellations and disruptions.<br><sub>Data from: MVG (made for Munich; much of Bavaria works too)</sub> |
+| [DB departures](docs/widgets/db.md) | <a href="docs/widgets/db.md"><img src="docs/images/widget-db-departures.png" width="110" alt="Departure list of the DB widget"></a> | Trains of one station in Germany (long-distance, regional, S-Bahn) with delays, platforms, cancellations and disruptions.<br><sub>Data from: Deutsche Bahn OpenBoards API (your own free access)</sub> |
+| [Weather](docs/widgets/weather.md) | <a href="docs/widgets/weather.md"><img src="docs/images/widget-weather.png" width="110" alt="Weather curve with symbols and the next days"></a> | Today as a curve with symbols, the next days.<br><sub>Data from: Open-Meteo</sub> |
+| [Calendar](docs/widgets/calendar.md) | <a href="docs/widgets/calendar.md"><img src="docs/images/widget-calendar.png" width="110" alt="Calendar column with today and tomorrow"></a> | Today, the next day with events and the rest of the week.<br><sub>Data from: Your calendar's private iCal address (Google, Outlook, Nextcloud, iCloud, …)</sub> |
+| [Route](docs/widgets/route.md) | <a href="docs/widgets/route.md"><img src="docs/images/widget-route.png" width="110" alt="Route with travel time and alternatives"></a> | Travel time by car with the traffic of now, the route with its jams and up to two alternatives.<br><sub>Data from: TomTom Routing API (your own free key)</sub> |
+| [Wi-Fi QR code](docs/widgets/wifi_qr.md) | <a href="docs/widgets/wifi_qr.md"><img src="docs/images/widget-wifi-qr.png" width="110" alt="Wi-Fi QR code with network name and password"></a> | A code that lets a phone join your guest network, with name and password.<br><sub>Data from: Entered by you; nothing is fetched</sub> |
 
 The screen shows three of them below the band, or two in wide columns.
 

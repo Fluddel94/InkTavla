@@ -16,3 +16,10 @@ under the GPL-3.0-or-later.
 `settings-page.png` is a screenshot of the settings page in English, taken
 from `tools/mock_device.py` (made-up data, no real device) in a window
 1100 px wide; it is under the GPL-3.0-or-later too.
+
+`widget-*.png` are one column of each widget cut out of the reference images
+of the firmware (`test/fixtures/ui`: `mvg_columns.png`, `db_columns.png`,
+`briefing_calendar_columns.png`, `route_columns.png`, `wifi_qr_columns.png`
+and `sim_layout_calendar_m.png` for the weather), used in the table of
+widgets in the README; the data in them is made up. They are under the
+GPL-3.0-or-later like the software.
