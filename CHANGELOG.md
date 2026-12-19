@@ -7,47 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-19
+
+This version brings the departures of Deutsche Bahn for a station anywhere
+in Germany, with a station search on the settings page, the parts of a
+train in one row and disruption messages. In band + 3 the wide column can
+now be any of the three; it is chosen on the settings page, whose layout
+page is now called "Widgets und Layout". The system page shows every data
+source with its last update and the next fetch.
+
 ### Added
 
+- Band + 3: the wide column (280 px) can be any of the three columns. On
+  the settings page the arrows below the sketch move a place with its
+  width; a widget that needs only the narrow width (such as the DB
+  departures) can stay on the wide place. Configuration: `layout.wide`
+  (1 to 3); without it the wide column is still where a widget needs it.
 - Widget **DB departures** (`db`): live trains of one station in Germany
   (long-distance, regional, S-Bahn) from the OpenBoards API of Deutsche
   Bahn, with delays, platforms (step L), cancellations, disruption
   messages of the trains shown in DB's short form (on step L these trains
   with a warning sign), one row for the parts of a train with all their
-  destinations and a cancelled train in the band sentence. Every user needs an
-  own free access in the DB API Marketplace (client ID and API key); the
-  settings page has a guide, **Zugang testen** / **Test access** and
-  a **station search** by name (in a list of the DB InfraGO stations built
+  destinations and a cancelled train in the band sentence. Every user needs
+  an own free access in the DB API Marketplace (client ID and API key); the
+  settings page has a guide, **Zugang testen** / **Test access** and a
+  **station search** by name (in a list of the DB InfraGO stations built
   into the firmware, from OpenStation, CC0; other stations by EVA number
   under "Advanced" with **Bahnhof prüfen** / **Check station**). Kinds of
   trains, a filter ("all except" / "only" lines, trains or destinations),
   the time as planned time with delay or actual time, and long-distance
-  and regional trains in one list or two sections. Data source: Deutsche Bahn AG / DB InfraGO AG –
-  OpenBoards API; see [the notes on the use](docs/widgets/db.md#using-the-openboards-api).
-- List fields of a widget page can have a mode as a list box in the same
-  row (`"mode"` in `widget.json`).
-- The "Advanced" part of a widget page can hold text, hint and part fields,
-  not only coordinates.
-- Configuration: `layout.wide` (1 to 3) says which column is the wide one
-  in band + 3. Without it the wide column is still where a widget needs
-  it.
+  and regional trains in one list or two sections. Data source: Deutsche
+  Bahn AG / DB InfraGO AG – OpenBoards API; see
+  [the notes on the use](docs/widgets/db.md#using-the-openboards-api).
+- Widget pages: list fields can have a mode as a list box in the same row
+  (`"mode"` in `widget.json`), and the "Advanced" part can hold text, hint
+  and part fields, not only coordinates.
 
 ### Changed
 
-- Several destinations in one row ("Waldheim/Seedorf/Bergdorf"): shortened
-  only as far as the width needs. The room left goes to the destinations
-  in turn from the left instead of all being cut to the same length.
-- Disruption text of the MVG and DB departures: only as many lines or
-  trains as fit in a third of the line stand in front of the message
-  ("S1, S2, S3 …: "), so that a message for many trains still shows its
-  text.
-- The departures widget of the MVG is called "MVG Abfahrten" / "MVG
-  departures", and its time button "Uhrzeit" is now "Plan + Verspätung" /
-  "Planned + delay"; the setting `time_format` is unchanged.
-- The system page shows every data source in two lines: the whole name, and
-  the last update with duration and size of the answer (or the failure
-  while it lasts) and the time of the next fetch. The settings page shows
-  the size and the next fetch too.
 - The switch "Wetter im Satz des Bands nennen" (`widgets.weather.band`) now
   only takes the weather out of the band sentence: the weather picture and
   the temperature in the band stay whenever a place is set, also without a
@@ -61,19 +58,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wind of tomorrow follows the sentence about tomorrow without a second
   "Morgen" ("Stürmisch, Sturmböen möglich."). In the afternoon the longest
   form says "Morgen ebenso, bis 8°." when tomorrow brings the same weather.
+- Several destinations in one row ("Waldheim/Seedorf/Bergdorf"): shortened
+  only as far as the width needs. The room left goes to the destinations
+  in turn from the left instead of all being cut to the same length.
+- Disruption text of the MVG and DB departures: only as many lines or
+  trains as fit in a third of the line stand in front of the message
+  ("S1, S2, S3 …: "), so that a message for many trains still shows its
+  text.
+- The departures widget of the MVG is called "MVG Abfahrten" / "MVG
+  departures", and its time button "Uhrzeit" is now "Plan + Verspätung" /
+  "Planned + delay"; the setting `time_format` is unchanged.
 - Settings page: the page "Layout und Darstellung" / "Layout and display"
   is now called "Widgets und Layout" / "Widgets and layout", as the
-  widgets shown are chosen there. Its places are listed with
-  their number, width ("breit (M)", "schmal (S)") and a list box for the
-  widget; arrows below the sketch move a place with its width to the left
-  or right. Tapping a place in the sketch is gone, and so is the link to
-  the settings of the chosen widget (the overview has them).
+  widgets shown are chosen there. Its places are listed with their number,
+  width ("breit (M)", "schmal (S)") and a list box for the widget. Tapping
+  a place in the sketch is gone, and so is the link to the settings of the
+  chosen widget (the overview has them).
+- The system page shows every data source in two lines: the whole name, and
+  the last update with duration and size of the answer (or the failure
+  while it lasts) and the time of the next fetch. The settings page shows
+  the size and the next fetch too.
 
 ### Fixed
 
-- Settings page: a widget that needs only the narrow width (such as the
-  DB departures) can stay on the wide place in band + 3; before, the wide
-  place moved to the first column or to the widget that needs it.
 - Departures: when a train is cancelled, the band sentence names the next
   one with the time the column shows (planned time plus delay), not the
   planned time alone.
