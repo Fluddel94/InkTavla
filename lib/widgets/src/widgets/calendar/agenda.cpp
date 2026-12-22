@@ -75,8 +75,10 @@ std::string clockText(int64_t utc) {
   return text;
 }
 
-// "bis Fr" for a last day within the week, "bis 3.11." after that.
+// "bis heute" on the last day, "bis Fr" for one within the week, "bis 3.11."
+// ("until 3 Nov") after that.
 std::string untilDay(int64_t last_day, int64_t day, ui::Language language) {
+  if (last_day == day) return label(language, Label::kUntilToday);
   std::string out = label(language, Label::kUntil);
   out += ' ';
   if (last_day - day < 7) {
@@ -84,7 +86,9 @@ std::string untilDay(int64_t last_day, int64_t day, ui::Language language) {
   } else {
     int y, m, d;
     civilFromDays(last_day, y, m, d);
-    out += std::to_string(d) + "." + std::to_string(m) + ".";
+    out += language == ui::Language::kGerman
+               ? std::to_string(d) + "." + std::to_string(m) + "."
+               : std::to_string(d) + " " + std::string(ui::monthName(language, m), 3);
   }
   return out;
 }
@@ -186,7 +190,8 @@ std::vector<AgendaDay> buildAgenda(const Occurrences& occurrences, int64_t now_s
     std::vector<Entry> timed;
     bool next_found = false;
     for (const Occurrence& o : occurrences) {
-      if (o.last_day < d || o.first_day > d) continue;
+      // Once only: today if it is running, else on its first day.
+      if (o.last_day < d || std::max(o.first_day, today) != d) continue;
       const bool timed_start = !o.all_day && o.first_day == d;
       if (!display.all_day && !timed_start) continue;
       const std::string_view summary(o.summary.data(), o.summary.size());
@@ -202,16 +207,15 @@ std::vector<AgendaDay> buildAgenda(const Occurrences& occurrences, int64_t now_s
       if (o.all_day) {
         entry.kind = Entry::Kind::kAllDay;
         entry.continues = o.first_day < d;
-        entry.suffix =
-            o.last_day > d ? untilDay(o.last_day, d, language) : label(language, Label::kAllDay);
+        if (o.last_day > o.first_day) entry.until = untilDay(o.last_day, d, language);
         day.entries.push_back(std::move(entry));
       } else if (!timed_start) {
         // Continues from an earlier day: shown like an all-day event.
         entry.kind = Entry::Kind::kAllDay;
         entry.continues = true;
-        entry.suffix = o.last_day == d
-                           ? std::string(label(language, Label::kUntil)) + " " + clockText(o.end)
-                           : untilDay(o.last_day, d, language);
+        entry.until = o.last_day == d
+                          ? std::string(label(language, Label::kUntil)) + " " + clockText(o.end)
+                          : untilDay(o.last_day, d, language);
         day.entries.push_back(std::move(entry));
       } else {
         entry.kind = Entry::Kind::kTimed;
@@ -219,6 +223,8 @@ std::vector<AgendaDay> buildAgenda(const Occurrences& occurrences, int64_t now_s
         // Events without length (end = start) and events that end on a
         // later day have no end time of their own.
         if (o.end > o.start && localDay(o.end - 1) == d) entry.end = clockText(o.end);
+        // A party until 02:00 needs no "until", a weekend trip does.
+        if (o.end - o.start >= kSecondsPerDay) entry.until = untilDay(o.last_day, d, language);
         if (d == today && !entry.past) {
           if (o.start <= now_s) {
             entry.note = label(language, Label::kRunning);

@@ -16,7 +16,9 @@
 // (2026-10-25: the next event is no longer bold). A long title wraps once
 // onto a second line if there is room (today: as long as all events of today
 // that fit in single lines still fit), else it is shortened with "…";
-// all-day events with a small calendar sheet instead of the time. Settings
+// all-day events with a small calendar sheet instead of the time. An event
+// of several days is listed once, its end in small letters below the title
+// ("bis Fr"), in the lines of the week on the right. Settings
 // (2026-11-05): the place below the title and a hint "+ 2 weitere Termine"
 // below today and the next day if events are left out; titles in single
 // lines only.
@@ -50,9 +52,10 @@ inline constexpr int kColumnWeekRowHeight = 22;
 // Extra height of a title that wraps onto a second line.
 inline constexpr int kColumnDayLineHeight = 22;
 inline constexpr int kColumnWeekLineHeight = 20;
-// Place below the title (setting "location") and the hint "+ 2 weitere
+// Small line below the title (the end of an event of several days, the place
+// with the setting "location") and the hint "+ 2 weitere
 // Termine" below today or the next day (setting "more").
-inline constexpr int kColumnLocationLineHeight = 18;
+inline constexpr int kColumnDetailLineHeight = 18;
 inline constexpr int kColumnMoreLineHeight = 20;
 
 // Draws the agenda (from buildAgenda(); today first).

@@ -142,17 +142,18 @@ cal::Config parseCalendarConfig(const char* json, core::ConfigIssues& issues) {
   return cal::parseConfig(doc.as<JsonObjectConst>(), issues);
 }
 
-// "kind:time title suffix note" of the entries of one agenda day.
+// "kind:time title until note" of the entries of one agenda day.
 std::string entries(const cal::AgendaDay& day) {
   std::string out;
   for (const cal::Entry& e : day.entries) {
     if (!out.empty()) out += " | ";
-    if (e.kind == cal::Entry::Kind::kAllDay) out += "[" + e.title + "] " + e.suffix;
+    if (e.kind == cal::Entry::Kind::kAllDay) out += "[" + e.title + "]";
     if (e.kind == cal::Entry::Kind::kNone) out += "(" + e.title + ")";
     if (e.kind == cal::Entry::Kind::kTimed) {
       out += e.time + " " + (e.next ? "*" : "") + e.title;
       if (!e.note.empty()) out += " (" + e.note + ")";
     }
+    if (!e.until.empty()) out += " " + e.until;
   }
   return out;
 }
@@ -718,10 +719,9 @@ void test_agenda_morning() {
   TEST_ASSERT_EQUAL_STRING(
       "08:30 *Team-Standup (in 48 min) | 12:30 Mittagessen mit Jonas | 17:15 Zahnarzt",
       entries(agenda[0]).c_str());
-  TEST_ASSERT_EQUAL_STRING("[Papiertonne] ganztägig | 18:30 Kino mit Lena",
-                           entries(agenda[1]).c_str());
+  TEST_ASSERT_EQUAL_STRING("[Papiertonne] | 18:30 Kino mit Lena", entries(agenda[1]).c_str());
   TEST_ASSERT_EQUAL_STRING("19:00 Chorprobe", entries(agenda[2]).c_str());
-  TEST_ASSERT_EQUAL_STRING("[Geburtstag Oma] ganztägig", entries(agenda[3]).c_str());
+  TEST_ASSERT_EQUAL_STRING("[Geburtstag Oma]", entries(agenda[3]).c_str());
   TEST_ASSERT_EQUAL_INT64(cal::daysFromCivil(2026, 10, 24), agenda[3].day);
   // End times (shown on step L, 2026-11-16); none for all-day events.
   TEST_ASSERT_EQUAL_STRING("08:45", agenda[0].entries[0].end.c_str());
@@ -746,12 +746,11 @@ void test_agenda_during_the_day() {
                            entries(agenda[0]).c_str());
   // After midnight they are gone; Wednesday is today.
   agenda = weekAgenda(kNow + 17 * 3600);
-  TEST_ASSERT_EQUAL_STRING("[Papiertonne] ganztägig | 18:30 *Kino mit Lena (in 18 h)",
+  TEST_ASSERT_EQUAL_STRING("[Papiertonne] | 18:30 *Kino mit Lena (in 18 h)",
                            entries(agenda[0]).c_str());
   // English.
   agenda = weekAgenda(kNow, ui::Language::kEnglish);
-  TEST_ASSERT_EQUAL_STRING("[Papiertonne] all day | 18:30 Kino mit Lena",
-                           entries(agenda[1]).c_str());
+  TEST_ASSERT_EQUAL_STRING("[Papiertonne] | 18:30 Kino mit Lena", entries(agenda[1]).c_str());
 }
 
 void test_agenda_multi_day() {
@@ -759,17 +758,37 @@ void test_agenda_multi_day() {
       "BEGIN:VEVENT\r\nSUMMARY:Urlaub\r\nDTSTART;VALUE=DATE:20261019\r\n"
       "DTEND;VALUE=DATE:20261031\r\nEND:VEVENT\r\n"
       "BEGIN:VEVENT\r\nSUMMARY:Messe\r\nDTSTART:20261020T160000Z\r\n"
-      "DTEND:20261022T100000Z\r\nEND:VEVENT\r\n");
+      "DTEND:20261022T100000Z\r\nEND:VEVENT\r\n"
+      "BEGIN:VEVENT\r\nSUMMARY:Party\r\nDTSTART:20261021T180000Z\r\n"
+      "DTEND:20261022T000000Z\r\nEND:VEVENT\r\n"
+      "BEGIN:VEVENT\r\nSUMMARY:Besuch\r\nDTSTART;VALUE=DATE:20261023\r\n"
+      "DTEND;VALUE=DATE:20261026\r\nEND:VEVENT\r\n");
   const cal::Parser parser = parse(text);
-  const int64_t today = cal::localDay(kNow);
-  const auto agenda =
-      cal::buildAgenda(cal::expandEvents(parser, today, today + 7), kNow, ui::Language::kGerman);
-  TEST_ASSERT_GREATER_THAN_size_t(6, agenda.size());
-  TEST_ASSERT_EQUAL_STRING("[Urlaub] bis 30.10. | 18:00 *Messe (in 10 h)",
+  const auto agendaAt = [&](int64_t now, ui::Language language = ui::Language::kGerman) {
+    const int64_t today = cal::localDay(now);
+    return cal::buildAgenda(cal::expandEvents(parser, today, today + 7), now, language);
+  };
+  // Tuesday: each event once, today or on its first day; days without
+  // another event are left out. No end for an event past midnight.
+  auto agenda = agendaAt(kNow);
+  TEST_ASSERT_EQUAL_size_t(3, agenda.size());
+  TEST_ASSERT_EQUAL_STRING("[Urlaub] bis 30.10. | 18:00 *Messe (in 10 h) bis Do",
                            entries(agenda[0]).c_str());
-  TEST_ASSERT_EQUAL_STRING("[Urlaub] bis 30.10. | [Messe] bis Do", entries(agenda[1]).c_str());
-  TEST_ASSERT_EQUAL_STRING("[Urlaub] bis 30.10. | [Messe] bis 12:00", entries(agenda[2]).c_str());
-  TEST_ASSERT_EQUAL_STRING("[Urlaub] bis Fr", entries(agenda[6]).c_str());
+  TEST_ASSERT_EQUAL_STRING("20:00 Party", entries(agenda[1]).c_str());
+  TEST_ASSERT_EQUAL_STRING("[Besuch] bis So", entries(agenda[2]).c_str());
+  agenda = agendaAt(kNow, ui::Language::kEnglish);
+  TEST_ASSERT_EQUAL_STRING("[Urlaub] until 30 Oct | 18:00 *Messe (in 10 h) until Thu",
+                           entries(agenda[0]).c_str());
+  // Thursday 00:42: the party is still running; tomorrow the visit begins.
+  agenda = agendaAt(kNow + 41 * 3600);
+  TEST_ASSERT_EQUAL_STRING("[Urlaub] bis 30.10. | [Messe] bis 12:00 | [Party] bis 02:00",
+                           entries(agenda[0]).c_str());
+  TEST_ASSERT_TRUE(agenda[0].entries[0].continues);
+  TEST_ASSERT_EQUAL_STRING("[Besuch] bis So", entries(agenda[1]).c_str());
+  // Friday a week later: the last day; nothing on the day after.
+  agenda = agendaAt(kNow + 10 * 86400);
+  TEST_ASSERT_EQUAL_STRING("[Urlaub] bis heute", entries(agenda[0]).c_str());
+  TEST_ASSERT_EQUAL_STRING("(Keine Termine)", entries(agenda[1]).c_str());
 }
 
 // --- Widget ------------------------------------------------------------------------
@@ -934,7 +953,7 @@ void test_agenda_settings() {
   agenda = weekAgenda(kNow, ui::Language::kGerman, "week.ics", d);
   TEST_ASSERT_EQUAL_STRING("12:30 *Mittagessen mit Jonas (in 5 h) | 17:15 Zahnarzt",
                            entries(agenda[0]).c_str());
-  TEST_ASSERT_EQUAL_STRING("[Papiertonne] ganztägig", entries(agenda[1]).c_str());
+  TEST_ASSERT_EQUAL_STRING("[Papiertonne]", entries(agenda[1]).c_str());
 
   // Places, in one line.
   agenda = weekAgenda(kNow);

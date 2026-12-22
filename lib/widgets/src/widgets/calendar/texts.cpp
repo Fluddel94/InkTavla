@@ -9,14 +9,14 @@ const char* label(ui::Language language, Label id) {
       return de ? "Heute" : "Today";
     case Label::kTomorrow:
       return de ? "Morgen" : "Tomorrow";
-    case Label::kAllDay:
-      return de ? "ganztägig" : "all day";
     case Label::kNoEvents:
       return de ? "Keine Termine" : "No events";
     case Label::kRunning:
       return de ? "läuft" : "now";
     case Label::kUntil:
       return de ? "bis" : "until";
+    case Label::kUntilToday:
+      return de ? "bis heute" : "until today";
     case Label::kIn:
       return "in";
     case Label::kHoursUnit:

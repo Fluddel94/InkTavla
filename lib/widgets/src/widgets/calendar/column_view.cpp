@@ -1,6 +1,7 @@
 #include "widgets/calendar/column_view.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "core/time.h"
 #include "ui/elements.h"
@@ -89,15 +90,15 @@ std::vector<std::string> titleLines(const ui::Font& font, const std::string& tit
   return lines;
 }
 
-const ui::Font& kLocationFont = ui::fonts::kRobotoCondensedMedium15;
+const ui::Font& kDetailFont = ui::fonts::kRobotoCondensedMedium15;
 const ui::Font& kMoreFont = ui::fonts::kRobotoCondensedMedium15;
 
-// A row of today or the next day: how many lines its title gets and whether
-// its place is shown below.
+// A row of today or the next day: how many lines its title gets and the small
+// line below it.
 struct Row {
   const Entry* entry = nullptr;
   int lines = 1;
-  bool location = false;
+  std::string detail;  // detailText(), "" if there is no room for it
 };
 
 // The rows of a day that fit, and how many events are left out.
@@ -109,7 +110,7 @@ struct DayLayout {
 
 int rowHeight(const Row& r) {
   return kColumnDayRowHeight + (r.lines > 1 ? kColumnDayLineHeight : 0) +
-         (r.location ? kColumnLocationLineHeight : 0);
+         (!r.detail.empty() ? kColumnDetailLineHeight : 0);
 }
 
 int wrappedLines(const Entry& e, int width, int title_x, const DisplayConfig& display) {
@@ -117,14 +118,21 @@ int wrappedLines(const Entry& e, int width, int title_x, const DisplayConfig& di
   return titleLines(kTitleFont, e.title, width - title_x, 2).size() > 1 ? 2 : 1;
 }
 
-bool showsLocation(const Entry& e, const DisplayConfig& display) {
-  return display.location && e.kind != Entry::Kind::kNone && !e.location.empty();
+// The small line below a title: the end of an event of several days, then
+// the place if it is switched on ("bis Fr · Messe München").
+std::string detailText(const Entry& e, const DisplayConfig& display) {
+  std::string out = e.until;
+  if (display.location && !e.location.empty()) {
+    if (!out.empty()) out += " · ";
+    out += e.location;
+  }
+  return out;
 }
 
 // Layout of today (and of the next day with the hint switched on): first as
 // many events as fit in single lines (past events go first, then the last
-// ones; with display.more a line for the hint is kept free), then places and
-// second title lines in the space that is left, from the top.
+// ones; with display.more a line for the hint is kept free), then small
+// lines and second title lines in the space that is left, from the top.
 DayLayout fitDay(const AgendaDay& day, int width, int title_x, int space,
                  const DisplayConfig& display) {
   std::vector<const Entry*> all;
@@ -148,11 +156,12 @@ DayLayout fitDay(const AgendaDay& day, int width, int title_x, int space,
     out.hint = true;
     spare -= kColumnMoreLineHeight;
   }
-  for (const Entry* e : all) out.rows.push_back({e, 1, false});
+  for (const Entry* e : all) out.rows.push_back({e, 1, ""});
   for (Row& r : out.rows) {
-    if (showsLocation(*r.entry, display) && kColumnLocationLineHeight <= spare) {
-      r.location = true;
-      spare -= kColumnLocationLineHeight;
+    std::string detail = detailText(*r.entry, display);
+    if (!detail.empty() && kColumnDetailLineHeight <= spare) {
+      r.detail = std::move(detail);
+      spare -= kColumnDetailLineHeight;
     }
   }
   for (Row& r : out.rows) {
@@ -165,18 +174,18 @@ DayLayout fitDay(const AgendaDay& day, int width, int title_x, int space,
 }
 
 // Layout of the next day without the hint (as before the settings): row by
-// row from the top, each with its place and a second line if they still fit,
-// until the space is used up.
+// row from the top, each with its small line and a second line if they
+// still fit, until the space is used up.
 DayLayout fillDay(const AgendaDay& day, int width, int title_x, int space,
                   const DisplayConfig& display) {
   DayLayout out;
   int used = 0;
   for (const Entry& e : day.entries) {
     if (used + kColumnDayRowHeight > space) break;
-    Row r{&e, 1, false};
-    r.location = showsLocation(e, display) && used + rowHeight({&e, 1, true}) <= space;
+    Row r{&e, 1, detailText(e, display)};
+    if (used + rowHeight(r) > space) r.detail.clear();
     if (wrappedLines(e, width, title_x, display) > 1 &&
-        used + rowHeight({&e, 2, r.location}) <= space) {
+        used + rowHeight({&e, 2, r.detail}) <= space) {
       r.lines = 2;
     }
     used += rowHeight(r);
@@ -215,10 +224,10 @@ int drawDayRow(ui::Canvas& c, const Row& r, int y, int title_x, bool end_times) 
                  lines[i]);
   }
   int height = kColumnDayRowHeight + (lines.size() > 1 ? kColumnDayLineHeight : 0);
-  if (r.location) {
-    ui::drawText(c, kLocationFont, title_x, y + height + 12,
-                 ui::fitTextEllipsis(kLocationFont, e.location, title_width));
-    height += kColumnLocationLineHeight;
+  if (!r.detail.empty()) {
+    ui::drawText(c, kDetailFont, title_x, y + height + 12,
+                 ui::fitTextEllipsis(kDetailFont, r.detail, title_width));
+    height += kColumnDetailLineHeight;
   }
   return height;
 }
@@ -256,7 +265,7 @@ void drawAgendaColumn(ui::Canvas& canvas, const std::vector<AgendaDay>& agenda,
                       options.note, nullptr, options.note_alert);
   if (agenda.empty()) return;
 
-  // Today: as many events as fit in single lines; then places and long
+  // Today: as many events as fit in single lines; then small lines and long
   // titles as long as all of them still fit.
   const DisplayConfig& display = options.display;
   int y = ui::kColumnTitleBaseline + kRowsBelowTitle;
@@ -292,7 +301,8 @@ void drawAgendaColumn(ui::Canvas& canvas, const std::vector<AgendaDay>& agenda,
 
   // The rest of the week, one line per event (2026-11-16): the weekday on
   // the first line of each day, the title from the same x as the titles of
-  // today and the next day, the time (or the calendar sheet) right-aligned.
+  // today and the next day, the time, the end of an event of several days (or
+  // the calendar sheet) right-aligned.
   const int time_width = ui::textWidth(kWeekTimeFont, "00:00");
   bool rule = false;
   for (size_t i = next + 1; i < agenda.size(); i++) {
@@ -313,15 +323,19 @@ void drawAgendaColumn(ui::Canvas& canvas, const std::vector<AgendaDay>& agenda,
                      ui::weekdayShort(lang, weekdayFromDays(agenda[i].day)));
         first = false;
       }
-      if (e.kind == Entry::Kind::kTimed) {
-        ui::drawText(canvas, kWeekTimeFont, width, y, e.time, Color::kBlack, ui::Align::kRight);
+      std::string right = e.time;
+      if (!e.until.empty()) right += (right.empty() ? "" : " ") + e.until;
+      if (!right.empty()) {
+        ui::drawText(canvas, kWeekTimeFont, width, y, right, Color::kBlack, ui::Align::kRight);
       } else {
         ui::drawIcon(canvas, width - ui::kCalendarIcon.width, y - 13, ui::kCalendarIcon);
       }
       // A second line only if it still fits above the bottom edge.
       const bool room =
           display.wrap && y + kColumnWeekLineHeight + kWeekTitleFont.descent <= bottom;
-      const int title_width = width - title_x - time_width - kWeekTimeGap;
+      const int title_width = width - title_x -
+                              std::max(time_width, ui::textWidth(kWeekTimeFont, right)) -
+                              kWeekTimeGap;
       const std::vector<std::string> lines =
           titleLines(kWeekTitleFont, e.title, title_width, room ? 2 : 1);
       for (size_t l = 0; l < lines.size(); l++) {

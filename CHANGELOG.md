@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New cloud in all weather symbols: no longer symmetrical, with an even
   outline; sun and cloud stand a little further apart. The two drops above
   the umbrella for light rain are at different heights.
+- Calendar: an event of several days (holiday, trade fair) is listed only
+  once instead of on every day: today if it is already running, else on
+  its first day, with its end below the title ("bis Fr", "bis 31.10.",
+  "bis heute") or, in the lines of the week, on the right. This leaves room
+  for the other events.
 
 ## [1.3.0] - 2026-12-19
 

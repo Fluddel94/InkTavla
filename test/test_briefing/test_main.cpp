@@ -974,6 +974,19 @@ void test_preview_calendar_columns() {
   check(bitmap, "briefing_calendar_columns");
 }
 
+// Events of several days: once, with their end below the title; in the lines
+// of the week on the right.
+void test_preview_calendar_several_days() {
+  ui::Bitmap bitmap(3 * 214 + 2 * 20, 260);
+  bitmap.clear(ui::Color::kWhite);
+  drawCalendar(bitmap, 0, "several_days.ics", kMorning);
+  cal::DisplayConfig place;
+  place.location = true;
+  drawCalendar(bitmap, 234, "several_days.ics", kMorning, "KW 43", false, place);
+  drawCalendar(bitmap, 468, "several_days.ics", kMorning - 4 * kDay, "KW 42");  // the week
+  check(bitmap, "briefing_calendar_several_days");
+}
+
 // Emoji in titles: icons, and the unknown ones left out.
 void test_preview_calendar_emoji() {
   ui::Bitmap bitmap(214, 260);
@@ -3048,6 +3061,7 @@ int main() {
   RUN_TEST(test_chart_curve_is_smoothed);
   RUN_TEST(test_preview_weather_extremes);
   RUN_TEST(test_preview_calendar_columns);
+  RUN_TEST(test_preview_calendar_several_days);
   RUN_TEST(test_preview_calendar_emoji);
   RUN_TEST(test_preview_emoji_icons);
   RUN_TEST(test_preview_calendar_settings);

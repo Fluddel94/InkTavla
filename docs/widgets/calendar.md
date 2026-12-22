@@ -24,7 +24,12 @@ time on the right, as many as fit. The widget fits in every column.
 All events are in the same weight; a long title wraps once onto a second
 line where there is room (today only as long as every event of today that
 fits still has its line), with long words hyphenated, else it is shortened
-with "…". All-day events have a small calendar symbol. In a column of step
+with "…". All-day events have a small calendar symbol. An event of several
+days (a holiday, a trade fair) is listed only once, today if it is already
+running, else on its first day, with its end in small letters below the
+title: "bis Fr", "bis 31.10." from a week on, "bis heute" on the last day;
+in the lines of the week the end is on the right. An event that only runs
+past midnight has no such note. In a column of step
 L (367 px, band + 2) today and the next day show the end time as well
 ("10:00–11:30"; not for events that end on a later day).
 
@@ -55,7 +60,7 @@ described above.
 | Key | Values | Default | Meaning |
 |---|---|---|---|
 | `days` | `1`, `2`, `3`, `7` | `7` | Days of the agenda: today only, today and tomorrow, the next 3 or the next 7 days (counting today). Today and tomorrow are always there (with "Keine Termine"), later days only if they have events. |
-| `all_day` | `true`, `false` | `true` | All-day events, and the later days of events that last several days. `false` leaves them out. |
+| `all_day` | `true`, `false` | `true` | All-day events, and running events that began on an earlier day. `false` leaves them out. |
 | `past` | `true`, `false` | `true` | Events of today that are over stay until midnight. `false` removes them as soon as they end. |
 | `location` | `true`, `false` | `false` | The place of an event (`LOCATION`) in small letters below the title, today and on the next day. |
 | `more` | `true`, `false` | `false` | If not all events of today or of the next day fit, "+ 2 weitere Termine" in small letters below them, right-aligned. Past events that give way are not counted. |
@@ -66,10 +71,11 @@ described above.
 
 How the column uses its room: today first gets as many events as fit in one
 line each (past events give way first, then the last ones; with `more` the
-hint line is kept free). The space that is left goes first to the places,
+hint line is kept free). The space that is left goes first to the small
+lines below the titles (the end of an event of several days, the place),
 then to second title lines, from the top; they can push the next day out of
 the column. The next day is filled the same way with `more`; without it,
-row by row, each with its place and second line as long as they fit. The
+row by row, each with its small line and second line as long as they fit. The
 rest of the week has one line per event and no places. A title that is too
 long ends with "…" where the line is full, also in the middle of a word
 ("Mittagessen mit Jonas und Mare…").
