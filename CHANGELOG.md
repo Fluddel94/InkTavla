@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "bis heute") or, in the lines of the week, on the right. This leaves room
   for the other events.
 
+### Fixed
+
+- Line breaks: two names with a slash ("Anna/Paul") are broken after the
+  slash instead of inside a name ("An-na/Paul"), in event titles and
+  disruption messages. Long words next to a slash are still hyphenated.
+
 ## [1.3.0] - 2026-12-19
 
 This version brings the departures of Deutsche Bahn for a station anywhere

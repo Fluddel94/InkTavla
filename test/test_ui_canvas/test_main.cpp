@@ -664,6 +664,10 @@ void test_hyphenation_of_railway_words() {
   TEST_ASSERT_EQUAL_STRING("Mün|chen", hyphenated("München").c_str());
   TEST_ASSERT_EQUAL_STRING("2026", hyphenated("2026").c_str());
   TEST_ASSERT_EQUAL_STRING("S2", hyphenated("S2").c_str());
+  // A slash between letters is a break of its own, also next to short names.
+  TEST_ASSERT_EQUAL_STRING("An|na/|Paul", hyphenated("Anna/Paul").c_str());
+  TEST_ASSERT_EQUAL_STRING("An|na/|Jo", hyphenated("Anna/Jo").c_str());
+  TEST_ASSERT_EQUAL_STRING("2026/27", hyphenated("2026/27").c_str());
   // The hyphen is added only where the word has none.
   const auto points = ui::hyphenationPoints("S-Bahn-Strecke");
   TEST_ASSERT_TRUE(points[0].at_hyphen);
@@ -692,6 +696,24 @@ void test_wrap_with_hyphenation_does_not_cut_words() {
   // A short text is wrapped as before.
   const auto same = ui::wrapText(f, "Bauarbeiten am Bahnhof", 256, 0, nullptr, true);
   TEST_ASSERT_EQUAL_size_t(1, same.size());
+}
+
+// The parts between slashes are wrapped like words of their own: a short one
+// is never hyphenated, a long one fills the line.
+void test_wrap_breaks_at_slash() {
+  const ui::Font& f = ui::fonts::kFraunces20;
+  const auto check = [&](const char* text, const char* fits, int less, const char* first,
+                         const char* second) {
+    const auto lines = ui::wrapText(f, text, ui::textWidth(f, fits) - less, 0, nullptr, true);
+    TEST_ASSERT_EQUAL_size_t(2, lines.size());
+    TEST_ASSERT_EQUAL_STRING(first, lines[0].c_str());
+    TEST_ASSERT_EQUAL_STRING(second, lines[1].c_str());
+  };
+  check("Essen Anna/Paul", "Essen Anna/", 0, "Essen Anna/", "Paul");
+  check("Essen Anna/Paul", "Essen Anna/", 1, "Essen", "Anna/Paul");
+  // A long part before or after the slash is hyphenated as without it.
+  check("Neue Besprechung/Anna", "Neue Bespre-", 0, "Neue Bespre-", "chung/Anna");
+  check("Essen Anna/Besprechung", "Essen Anna/Bespre-", 0, "Essen Anna/Bespre-", "chung");
 }
 
 // The last line may not be hyphenated into a line that is not there: with
@@ -821,6 +843,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_hyphenation_of_railway_words);
   RUN_TEST(test_wrap_with_hyphenation_does_not_cut_words);
+  RUN_TEST(test_wrap_breaks_at_slash);
   RUN_TEST(test_wrap_with_hyphenation_respects_max_lines);
   RUN_TEST(test_wrap_cut_at_letter);
   RUN_TEST(test_bitmap_layout_msb_first_black_is_set);

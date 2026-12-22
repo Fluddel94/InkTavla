@@ -156,7 +156,7 @@ std::vector<HyphenPoint> hyphenationPoints(std::string_view word) {
   for (char32_t& c : w) c = lower(c);
   const size_t n = w.size();
 
-  // 0 = no break, 1 = syllable break, 2 = compound boundary, 3 = after a hyphen
+  // 0 = no break, 1 = syllable break, 2 = compound boundary, 3 = after a hyphen or slash
   std::vector<uint8_t> kind(n + 1, 0);
   std::vector<bool> from_dictionary(n + 1, false);    // syllable breaks of a stem
   std::vector<std::pair<size_t, size_t>> stem_spans;  // where a stem was found
@@ -170,6 +170,8 @@ std::vector<HyphenPoint> hyphenationPoints(std::string_view word) {
     if (!isLetter(w[i])) {
       if (w[i] == '-' && i > 0 && i + 1 < n && isLetter(w[i - 1]) && isLetter(w[i + 1])) {
         mark(i + 1, 3);
+      } else if (w[i] == '/' && i > 0 && i + 1 < n && isLetter(w[i - 1]) && isLetter(w[i + 1])) {
+        kind[i + 1] = 3;  // also next to short names ("Anna/Jo")
       }
       i++;
       continue;

@@ -18,8 +18,9 @@ namespace ui {
 
 struct HyphenPoint {
   size_t offset = 0;  // byte offset in the word where the second part starts
-  // True: the break comes after a hyphen the word already has ("S-Bahn-
-  // Strecke"), so no hyphen is added. False: a hyphen is added.
+  // True: the break comes after a hyphen or slash the word already has
+  // ("S-Bahn-Strecke", "Anna/Paul"), so no hyphen is added. False: a hyphen
+  // is added.
   bool at_hyphen = false;
   // True: a boundary between the parts of a compound word, false: a
   // syllable break.
@@ -27,7 +28,7 @@ struct HyphenPoint {
 };
 
 // Places where the word may be broken, in increasing order. At least two
-// letters stay before and three after a break. Words that are not German
+// letters stay before and three after a break (not at a slash). Words that are not German
 // (numbers, abbreviations) get no or arbitrary but harmless points.
 std::vector<HyphenPoint> hyphenationPoints(std::string_view word);
 

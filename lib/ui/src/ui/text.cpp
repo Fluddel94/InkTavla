@@ -281,22 +281,35 @@ namespace {
 // a whole line.
 constexpr size_t kMinHyphenatedWord = 7;
 
+// The part of `word` between slashes around `offset` ("Anna" in "Anna/Paul").
+std::string_view partAt(std::string_view word, size_t offset) {
+  const size_t before = word.rfind('/', offset - 1);
+  const size_t begin = before == std::string_view::npos ? 0 : before + 1;
+  return word.substr(begin, word.find('/', offset) - begin);
+}
+
 // Breaks `word` so that the first part with its hyphen fits into `room`
-// pixels; compound boundaries are preferred to syllable breaks. False if no
-// break fits.
+// pixels; compound boundaries are preferred to syllable breaks. The parts
+// between slashes count as words of their own: "Anna/Paul" is only broken
+// after the slash, a long part is hyphenated as usual and fills the line
+// ("Anna/Stellwerks-störung"). False if no break fits.
 bool splitForHyphen(const Font& font, const std::string& word, int room, int line_width,
                     std::string& head, std::string& tail) {
-  if (utf8Length(word) < kMinHyphenatedWord && textWidth(font, word) <= line_width) return false;
   const std::vector<HyphenPoint> points = hyphenationPoints(word);
   int best = -1;
   bool best_compound = false;
   for (size_t k = 0; k < points.size(); k++) {
     const HyphenPoint& p = points[k];
+    const bool slash = word[p.offset - 1] == '/';
+    if (!slash) {
+      const std::string_view part = partAt(word, p.offset);
+      if (utf8Length(part) < kMinHyphenatedWord && textWidth(font, part) <= line_width) continue;
+    }
     const std::string first = word.substr(0, p.offset) + (p.at_hyphen ? "" : "-");
     if (textWidth(font, first) > room) continue;
-    if (best < 0 || (p.compound && !best_compound) || (p.compound == best_compound)) {
+    if (best < 0 || slash || p.compound || !best_compound) {
       best = static_cast<int>(k);
-      best_compound = p.compound;
+      best_compound = p.compound && !slash;  // any break of the next part goes further
     }
   }
   if (best < 0) return false;
