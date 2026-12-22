@@ -20,7 +20,7 @@ import math
 import pathlib
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "lib" / "ui" / "src" / "ui" / "icons_data.cpp"
@@ -121,13 +121,18 @@ def sun(d, cx, cy, r, st, ray_len):
         rline(d, p0, p1, st)
 
 
-def cloud_shapes(x0, yb, w, inset):
-    return [
-        ("c", x0 + 0.28 * w, yb - 0.17 * w, 0.17 * w - inset),
-        ("c", x0 + 0.55 * w, yb - 0.30 * w, 0.27 * w - inset),
-        ("c", x0 + 0.80 * w, yb - 0.16 * w, 0.16 * w - inset),
-        ("r", x0 + 0.28 * w, yb - 0.30 * w, x0 + 0.80 * w, yb - inset),
-    ]
+# The cloud as circles standing for its bumps (centre x, centre y above the
+# base, radius) in units of its width: a small one on the left, the highest in
+# the middle and a wide one on the right, so that it is not symmetrical.
+CLOUD = ((0.194, 0.194, 0.194), (0.44, 0.422, 0.26), (0.74, 0.26, 0.26))
+CLOUD_FOOT = 0.28  # height of the filled part between the outer circles
+
+
+def cloud_shapes(x0, yb, w, grow=0):
+    shapes = [("c", x0 + x * w, yb - y * w, r * w + grow) for x, y, r in CLOUD]
+    shapes.append(("r", x0 + CLOUD[0][0] * w, yb - CLOUD_FOOT * w,
+                   x0 + CLOUD[-1][0] * w, yb + grow))
+    return shapes
 
 
 def paint(d, shapes, val):
@@ -140,11 +145,21 @@ def paint(d, shapes, val):
             d.rectangle((a, b, c2, e), fill=val)
 
 
-def cloud(d, x0, yb, w, st, gap=0):
+def cloud(d, n, x0, yb, w, st, gap=0):
+    """Outlined cloud on the n x n drawing; gap clears a margin around it."""
     if gap:
-        paint(d, cloud_shapes(x0, yb, w, -gap), 0)
-    paint(d, cloud_shapes(x0, yb, w, 0), 255)
-    paint(d, cloud_shapes(x0, yb, w, st), 0)
+        paint(d, cloud_shapes(x0, yb, w, gap), 0)
+    outer = Image.new("L", (n, n), 0)
+    paint(ImageDraw.Draw(outer), cloud_shapes(x0, yb, w), 255)
+    # The inside is what keeps the stroke width away from the edge in every
+    # direction: an even outline, also where two circles meet.
+    inner = outer.copy()
+    for i in range(96):
+        a = i * math.pi / 48
+        inner = ImageChops.darker(inner, ImageChops.offset(
+            outer, round(math.cos(a) * st), round(math.sin(a) * st)))
+    d.bitmap((0, 0), outer, fill=255)
+    d.bitmap((0, 0), inner, fill=0)
 
 
 def crescent(d, n, x0, y0, s):
@@ -167,7 +182,7 @@ def weather(kind, size, stroke):
                     inner, outer, width = 1.45, 1.95, st * 0.8
                 else:
                     # Small sizes: a smaller sun, so that longer rays fit.
-                    cx, cy, r = n * 0.33, n * 0.33, n * 0.11
+                    cx, cy, r = n * 0.30, n * 0.30, n * 0.11
                     inner, outer, width = 1.75, 2.75, st
                 d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
                 for i in range(8):
@@ -178,41 +193,41 @@ def weather(kind, size, stroke):
                           (cx + math.cos(a) * r * outer, cy + math.sin(a) * r * outer), width)
             else:
                 crescent(d, n, n * 0.02, n * 0.0, n * 0.62)
-            cloud(d, n * 0.22, n * 0.88, n * 0.76, st, gap=st * 1.3)
+            cloud(d, n, n * 0.29, n * 0.88, n * 0.70, st, gap=st * 1.3)
         elif kind == "cloud":
-            cloud(d, n * 0.06, n * 0.78, n * 0.88, st)
+            cloud(d, n, n * 0.06, n * 0.78, n * 0.88, st)
         elif kind in ("rain_light", "rain", "rain_heavy"):
-            cloud(d, n * 0.06, n * 0.62, n * 0.88, st)
+            cloud(d, n, n * 0.06, n * 0.62, n * 0.88, st)
             strokes(d, n, {"rain_light": (0.52,), "rain": (0.42, 0.62),
                            "rain_heavy": (0.32, 0.52, 0.72)}[kind], st)
         elif kind in ("showers", "showers_light", "showers_moderate"):
             # Sun behind the cloud (rays only where they show), rain below:
             # one, two or three strokes (codes 80, 81, 82).
-            cx, cy, r = n * 0.33, n * 0.30, n * 0.11
+            cx, cy, r = n * 0.30, n * 0.27, n * 0.11
             d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
             for i in range(3, 8):
                 a = i * math.pi / 4
                 rline(d, (cx + math.cos(a) * r * 1.75, cy + math.sin(a) * r * 1.75),
                       (cx + math.cos(a) * r * 2.75, cy + math.sin(a) * r * 2.75), st)
-            cloud(d, n * 0.22, n * 0.70, n * 0.76, st, gap=st * 1.3)
-            xs = {"showers_light": (0.62,), "showers_moderate": (0.52, 0.72),
-                  "showers": (0.44, 0.62, 0.80)}[kind]
+            cloud(d, n, n * 0.29, n * 0.73, n * 0.70, st, gap=st * 1.3)
+            xs = {"showers_light": (0.65,), "showers_moderate": (0.55, 0.75),
+                  "showers": (0.47, 0.65, 0.83)}[kind]
             for x in xs:
-                rline(d, (n * x, n * 0.80), (n * (x - 0.06), n * 0.94), st)
+                rline(d, (n * x, n * 0.83), (n * (x - 0.06), n * 0.97), st)
         elif kind == "freezing":
-            cloud(d, n * 0.06, n * 0.62, n * 0.88, st)
+            cloud(d, n, n * 0.06, n * 0.62, n * 0.88, st)
             strokes(d, n, (0.30, 0.74), st)
             star(d, n * 0.50, n * 0.84, n * 0.085, st * 0.75)
         elif kind == "snow":
-            cloud(d, n * 0.06, n * 0.62, n * 0.88, st)
+            cloud(d, n, n * 0.06, n * 0.62, n * 0.88, st)
             for x, y in ((0.28, 0.82), (0.52, 0.86), (0.76, 0.82)):
                 star(d, n * x, n * y, n * 0.085, st * 0.75)
         elif kind == "snow_light":
-            cloud(d, n * 0.06, n * 0.62, n * 0.88, st)
+            cloud(d, n, n * 0.06, n * 0.62, n * 0.88, st)
             star(d, n * 0.52, n * 0.84, n * 0.095, st * 0.75)
         elif kind == "thunder_hail":
             # The bolt moved to the left, three hail grains on the right.
-            cloud(d, n * 0.06, n * 0.62, n * 0.88, st)
+            cloud(d, n, n * 0.06, n * 0.62, n * 0.88, st)
             d.polygon([(n * 0.46, n * 0.60), (n * 0.30, n * 0.80), (n * 0.42, n * 0.80),
                        (n * 0.34, n * 0.98), (n * 0.56, n * 0.72), (n * 0.44, n * 0.72),
                        (n * 0.52, n * 0.60)], fill=255)
@@ -220,12 +235,12 @@ def weather(kind, size, stroke):
             for x, y in ((0.70, 0.78), (0.84, 0.84), (0.72, 0.94)):
                 d.ellipse((n * x - r, n * y - r, n * x + r, n * y + r), fill=255)
         elif kind == "thunder":
-            cloud(d, n * 0.06, n * 0.62, n * 0.88, st)
+            cloud(d, n, n * 0.06, n * 0.62, n * 0.88, st)
             d.polygon([(n * 0.56, n * 0.60), (n * 0.40, n * 0.80), (n * 0.52, n * 0.80),
                        (n * 0.44, n * 0.98), (n * 0.66, n * 0.72), (n * 0.54, n * 0.72),
                        (n * 0.62, n * 0.60)], fill=255)
         elif kind == "fog":
-            cloud(d, n * 0.06, n * 0.60, n * 0.88, st)
+            cloud(d, n, n * 0.06, n * 0.60, n * 0.88, st)
             for y, (a, b) in ((0.74, (0.12, 0.88)), (0.88, (0.24, 0.76))):
                 rline(d, (n * a, n * y), (n * b, n * y), st)
     return mask(size, painter)
@@ -359,7 +374,7 @@ def band(kind):
     """Weather picture for the band (BAND_W x BAND_H, 1 bit)."""
     img = Image.new("1", (BAND_W, BAND_H), 0)
     drops = {"rain": ((30, 2), (58, 12), (86, 0), (114, 10)),
-             "rain_light": ((48, 6), (94, 4)),
+             "rain_light": ((38, 12), (88, 0)),
              "rain_heavy": ((10, 6), (32, 0), (54, 10), (76, 2), (98, 10), (120, 0))}
     if kind in drops:
         img.paste(1, ((BAND_W - 104) // 2, BAND_H - 104), umbrella(104))

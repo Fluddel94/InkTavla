@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- New cloud in all weather symbols: no longer symmetrical, with an even
+  outline; sun and cloud stand a little further apart. The two drops above
+  the umbrella for light rain are at different heights.
+
 ## [1.3.0] - 2026-12-19
 
 This version brings the departures of Deutsche Bahn for a station anywhere
