@@ -1840,6 +1840,27 @@ void test_preview_start_screen() {
   check(bitmap, "start_screen");
 }
 
+// The version does not move when the status above it changes.
+void test_start_screen_version_stays() {
+  ui::Bitmap waiting(800, 480);
+  ui::BitmapCanvas waiting_canvas(waiting, 0, 0, 800, 480);
+  widgets::briefing::drawStartScreen(waiting_canvas, ui::Language::kGerman, {"0.1.0", "Heimnetz"},
+                                     true);
+  ui::Bitmap loading(800, 480);
+  ui::BitmapCanvas loading_canvas(loading, 0, 0, 800, 480);
+  widgets::briefing::drawStartScreen(loading_canvas, ui::Language::kGerman, {"0.1.0", "Heimnetz"},
+                                     false);
+  const int top = 480 - ui::kMarginBottom - ui::fonts::kRobotoCondensedMedium16.cap_height;
+  int black = 0;
+  for (int y = top; y < 480; ++y) {
+    for (int x = 0; x < 800; ++x) {
+      TEST_ASSERT_TRUE(waiting.get(x, y) == loading.get(x, y));
+      black += waiting.get(x, y) == ui::Color::kBlack;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(0, black);
+}
+
 void test_preview_bands() {
   ui::Bitmap bitmap(800, 3 * 205 + 2 * 10);
   bitmap.clear(ui::Color::kWhite);
@@ -1983,8 +2004,8 @@ void test_sentence_lengths() {
   // The weather goes before a jam: a long weather sentence and the
   // jam do not fit together, the jam gives way (and then the greeting).
   const widgets::Part storm = {10,
-                               "Es regnet bis etwa 12 Uhr – Kapuze statt Schirm. Stürmisch, "
-                               "Sturmböen möglich."};
+                               "Es regnet bis etwa 12 Uhr – Kapuze statt Schirm. Sturmböen "
+                               "möglich. Am Abend 11°."};
   const widgets::Part jam = {30, "9 min Stau auf der A99.", "A99: 9 min Stau."};
   br::layoutParts("Guten Morgen.", {storm, jam}, &used);
   TEST_ASSERT_EQUAL_STRING(storm.text.c_str(), used.c_str());
@@ -2981,14 +3002,14 @@ void test_wind_sentence() {
   setHours(f, 13, 13, -1, 50);
   std::string shorter;
   const std::string windy = br::weatherSentence(f, kMorning, ui::Language::kGerman, &shorter);
-  const std::string end = " Dazu windig mit kräftigen Böen.";
+  const std::string end = " Dazu kräftige Böen.";
   TEST_ASSERT_TRUE(windy.size() > end.size());
   TEST_ASSERT_EQUAL_STRING(end.c_str(), windy.substr(windy.size() - end.size()).c_str());
   TEST_ASSERT_TRUE(shorter.empty() || shorter.find("Böen") == std::string::npos);
-  // From 65: stormy, also in the shorter form; from 105 the warning.
+  // From 65: gale-force gusts, also in the shorter form; from 105 the warning.
   setHours(f, 13, 13, -1, 70);
   const std::string stormy = br::weatherSentence(f, kMorning, ui::Language::kGerman, &shorter);
-  TEST_ASSERT_TRUE(stormy.find(" Stürmisch, Sturmböen möglich.") != std::string::npos);
+  TEST_ASSERT_TRUE(stormy.find(" Sturmböen möglich.") != std::string::npos);
   TEST_ASSERT_TRUE(shorter.empty() || shorter.find("Sturmböen") != std::string::npos);
   setHours(f, 13, 13, -1, 105);
   TEST_ASSERT_TRUE(text(f, kMorning).find("Achtung, orkanartige Böen.") != std::string::npos);
@@ -3011,11 +3032,11 @@ void test_wind_sentence() {
                            evening.c_str());
   // The morning of the saved storm: snow, gusts of 75 km/h from 17 h.
   const std::string morning = text(saved, kSnowDay + 7 * 3600);
-  TEST_ASSERT_TRUE_MESSAGE(morning.find("Stürmisch, Sturmböen möglich.") != std::string::npos,
+  TEST_ASSERT_TRUE_MESSAGE(morning.find("Sturmböen möglich.") != std::string::npos,
                            morning.c_str());
   TEST_ASSERT_EQUAL_STRING("", br::windText(49, false, ui::Language::kGerman).c_str());
   // Tomorrow without a second "Morgen": the sentence about tomorrow says it.
-  TEST_ASSERT_EQUAL_STRING("Stürmisch, Sturmböen möglich.",
+  TEST_ASSERT_EQUAL_STRING("Sturmböen möglich.",
                            br::windText(65, true, ui::Language::kGerman).c_str());
   TEST_ASSERT_EQUAL_STRING("Hurricane-force gusts possible.",
                            br::windText(105, true, ui::Language::kEnglish).c_str());
@@ -3077,6 +3098,7 @@ int main() {
   RUN_TEST(test_incidents_only_of_drawn_departures);
   RUN_TEST(test_incident_text_two_lines_with_two_departures_each);
   RUN_TEST(test_preview_start_screen);
+  RUN_TEST(test_start_screen_version_stays);
   RUN_TEST(test_preview_system_page);
   RUN_TEST(test_wifi_failed_text);
   RUN_TEST(test_system_page_longest_texts_fit);

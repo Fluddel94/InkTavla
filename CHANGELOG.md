@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New cloud in all weather symbols: no longer symmetrical, with an even
   outline; sun and cloud stand a little further apart. The two drops above
   the umbrella for light rain are at different heights.
+- Shorter wind sentences that no longer say the same thing twice:
+  "Sturmböen möglich." instead of "Stürmisch, Sturmböen möglich." and "Dazu
+  kräftige Böen." instead of "Dazu windig mit kräftigen Böen." (English
+  likewise).
+- Start screen: the version is on a line of its own below the status.
 - Calendar: an event of several days (holiday, trade fair) is listed only
   once instead of on every day: today if it is already running, else on
   its first day, with its end below the title ("bis Fr", "bis 31.10.",
@@ -20,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Start screen: the version no longer moves when the status changes from
+  the Wi-Fi connection to loading the data.
 - Line breaks: two names with a slash ("Anna/Paul") are broken after the
   slash instead of inside a name ("An-na/Paul"), in event titles and
   disruption messages. Long words next to a slash are still hyphenated.

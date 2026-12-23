@@ -55,9 +55,9 @@ namespace widgets::briefing {
 
 inline constexpr int kMaybeRainPercent = 30;
 inline constexpr int kRainPercent = 70;
-// Wind: a sentence from weather::kWindyGustKmh ("Dazu windig
-// mit kräftigen Böen.", only in the full form), from kStormGustKmh
-// ("Stürmisch, Sturmböen möglich.", "– Kapuze statt Schirm." instead of
+// Wind: a sentence from weather::kWindyGustKmh ("Dazu kräftige
+// Böen.", only in the full form), from kStormGustKmh
+// ("Sturmböen möglich.", "– Kapuze statt Schirm." instead of
 // "– Schirm mit.") and from kHurricaneGustKmh ("Achtung, orkanartige
 // Böen."); gusts of the hours ahead today, in the evening of tomorrow from
 // kWindFirstHour to kWindLastHour. No speeds (design decision).

@@ -127,13 +127,13 @@ Morgen" until 11:00, "Guten Tag" until 18:00, then "Guten Abend"), then
    refresh.
 
    Wind (gusts from Open-Meteo, as the warning levels of the German
-   weather service, without speeds): from 50 km/h "Dazu windig mit
-   kräftigen Böen." (only if there is room), from 65 km/h "Stürmisch,
-   Sturmböen möglich." and "Kapuze statt Schirm" instead of "Schirm mit",
-   from 105 km/h "Achtung, orkanartige Böen."; today the hours still
-   ahead, in the evening tomorrow 06:00 to 22:00 (after the sentence about
-   tomorrow, so without "Morgen": "Morgen ab 10 Uhr Regen – Kapuze statt
-   Schirm. Stürmisch, Sturmböen möglich.").
+   weather service, without speeds): from 50 km/h "Dazu kräftige
+   Böen." (only if there is room), from 65 km/h "Sturmböen möglich." and
+   "Kapuze statt Schirm" instead of "Schirm mit", from 105 km/h "Achtung,
+   orkanartige Böen."; today the hours still ahead, in the evening
+   tomorrow 06:00 to 22:00 (after the sentence about tomorrow, so without
+   "Morgen": "Morgen ab 10 Uhr Regen – Kapuze statt Schirm. Sturmböen
+   möglich.").
 
    Ice: "es kann glatt werden" joins the weather sentence only when rain,
    sleet, snow or a thunderstorm is likely (70 %) and a wet hour (70 % or

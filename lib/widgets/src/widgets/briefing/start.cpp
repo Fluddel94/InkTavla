@@ -15,7 +15,8 @@ namespace fonts = ui::fonts;
 constexpr char kWordMark[] = "InkTavla";
 // Baseline of the word mark in the logo (Fraunces 96, chosen 2026-10-31).
 constexpr int kWordMarkBaseline = 270;
-constexpr char kSeparator[] = "  ·  ";
+// From the baseline of the version up to that of the status.
+constexpr int kStatusAboveVersion = 26;
 
 // "„Heimnetz“" or "\"Home\"".
 std::string quoted(ui::Language language, const std::string& text) {
@@ -59,29 +60,30 @@ void drawStartScreen(ui::Canvas& canvas, ui::Language language, const StartInfo&
   const int width = canvas.width();
   drawLogo(canvas, fonts::kFraunces96Bold, width / 2, kWordMarkBaseline);
 
-  // Footer: "Version 0.1.0  ·  Daten werden geladen …", or the saved Wi-Fi
-  // the device waits for (a long name is shortened).
+  // Bottom: the version on a line of its own, so it stays in place when the
+  // status above it changes: "Daten werden geladen …", or the saved Wi-Fi the
+  // device waits for (a long name is shortened).
   const ui::Font& font = fonts::kRobotoCondensedMedium16;
-  const int max_width = width - 2 * ui::kMargin;
-  std::string footer;
+  const int bottom = canvas.height() - ui::kMarginBottom;
+  const auto draw_centred = [&](int baseline, const std::string& text) {
+    ui::drawText(canvas, font, (width - ui::textWidth(font, text)) / 2, baseline, text);
+  };
   if (!info.version.empty()) {
-    footer =
-        std::string(ui::text(language, ui::Text::kStartVersion)) + " " + info.version + kSeparator;
+    draw_centred(bottom,
+                 std::string(ui::text(language, ui::Text::kStartVersion)) + " " + info.version);
   }
-  if (!waiting_for_wifi) {
-    footer += ui::text(language, ui::Text::kStartLoading);
-  } else {
-    footer += ui::text(language, ui::Text::kStartConnecting);
+  std::string status =
+      ui::text(language, waiting_for_wifi ? ui::Text::kStartConnecting : ui::Text::kStartLoading);
+  if (waiting_for_wifi) {
+    const std::string after = " …";
     if (!info.network.empty()) {
-      const std::string after = " …";
-      const int room = max_width - ui::textWidth(font, footer + " " + quoted(language, "") + after);
-      footer += " " + quoted(language, ui::fitTextEllipsis(font, info.network, room));
+      const int room = width - 2 * ui::kMargin -
+                       ui::textWidth(font, status + " " + quoted(language, "") + after);
+      status += " " + quoted(language, ui::fitTextEllipsis(font, info.network, room));
     }
-    footer += " …";
+    status += after;
   }
-  footer = ui::fitTextEllipsis(font, footer, max_width);
-  ui::drawText(canvas, font, (width - ui::textWidth(font, footer)) / 2,
-               canvas.height() - ui::kMarginBottom, footer);
+  draw_centred(bottom - kStatusAboveVersion, status);
 }
 
 }  // namespace widgets::briefing

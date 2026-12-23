@@ -944,10 +944,10 @@ std::string windText(int gust, bool tomorrow, ui::Language language) {
                     : (de ? "Achtung, orkanartige Böen." : "Beware of hurricane-force gusts.");
   }
   if (gust >= weather::kStormGustKmh) {
-    return de ? "Stürmisch, Sturmböen möglich." : "Stormy, gale-force gusts possible.";
+    return de ? "Sturmböen möglich." : "Gale-force gusts possible.";
   }
   if (gust >= weather::kWindyGustKmh) {
-    return de ? "Dazu windig mit kräftigen Böen." : "Windy, with strong gusts.";
+    return de ? "Dazu kräftige Böen." : "Strong gusts.";
   }
   return "";
 }
@@ -1052,7 +1052,7 @@ std::string weatherSentence(const Forecast& forecast, int64_t now_s, ui::Languag
       }
       if (!wind.empty()) {
         // Right after the weather, before the temperature clause that the
-        // shorter form leaves out ("… Schirm. Stürmisch, … Am Abend 11°.").
+        // shorter form leaves out ("… Schirm. Sturmböen möglich. Am Abend 11°.").
         if (full.compare(0, short_form.size(), short_form) == 0 && full != short_form) {
           full.insert(short_form.size(), " " + wind);
         } else {

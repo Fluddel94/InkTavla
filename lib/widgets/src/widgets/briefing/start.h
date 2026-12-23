@@ -2,8 +2,9 @@
 
 // Start screen after power-on and every restart, until the first data has
 // arrived (see core::DisplayController::enableStartScreen()): the logo
-// (grid, word mark "InkTavla", rule) in the middle, at the bottom the firmware version and what the
-// device is waiting for (the data, or the saved Wi-Fi).
+// (grid, word mark "InkTavla", rule) in the middle, at the bottom what the
+// device is waiting for (the data, or the saved Wi-Fi) and below it the
+// firmware version, always in the same place.
 
 #include <string>
 
